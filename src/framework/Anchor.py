@@ -99,7 +99,7 @@ def AnchorOverWindow(hwndGetter: Callable[[], int]) -> Provider:
     return Provider
 
 
-def ForceForeground(hwnd: int) -> None:
+def ForceForeground(hwnd: int, keepTopmost: bool = False) -> None:
     """Force `hwnd` to the front AND give it focus, over a borderless-fullscreen
     game that owns the foreground. A background process (the GUI host is a child
     of AHK, not the foreground app) cannot SetForegroundWindow on its own: Windows'
@@ -108,7 +108,8 @@ def ForceForeground(hwnd: int) -> None:
     AttachThreadInput to the foreground thread so we share its input state (which
     satisfies SetForegroundWindow's caller check), plus a TOPMOST->NOTOPMOST toggle
     to lift the z-order without pinning the window always-on-top. No-op off Windows
-    or when the window has no native handle yet (headless/offscreen)."""
+    or when the window has no native handle yet (headless/offscreen).
+    keepTopmost skips the NOTOPMOST step: it would clear a stays-on-top window's flag."""
     if sys.platform != "win32" or not hwnd:
         return
     user32 = ctypes.windll.user32
@@ -128,7 +129,8 @@ def ForceForeground(hwnd: int) -> None:
         if attached:
             user32.AttachThreadInput(targetThread, thisThread, True)
         user32.SetWindowPos(handle, HWND_TOPMOST, 0, 0, 0, 0, flags)
-        user32.SetWindowPos(handle, HWND_NOTOPMOST, 0, 0, 0, 0, flags)
+        if not keepTopmost:
+            user32.SetWindowPos(handle, HWND_NOTOPMOST, 0, 0, 0, 0, flags)
         user32.BringWindowToTop(handle)
         user32.SetForegroundWindow(handle)
         if attached:

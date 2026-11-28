@@ -120,7 +120,8 @@ class GuiApp(QMainWindow):
         self.show()
         self.raise_()
         self.activateWindow()
-        ForceForeground(int(self.winId()))
+        staysOnTop = bool(self.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
+        ForceForeground(int(self.winId()), staysOnTop)
 
     def closeEvent(self, event) -> None:
         if self.OnClose():
