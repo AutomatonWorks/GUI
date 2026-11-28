@@ -9,6 +9,7 @@ from automaton_gui.Fakes import (
     FakeConfig,
 )
 from automaton_gui.Game import PRESET_SKIP_KEY, PRESET_STAGE_KEY, PRESET_TYPE_KEY
+from automaton_gui.screens import PresetRow
 from automaton_gui.screens.IniFile import IniApply, IniRead
 from automaton_gui.screens.Launch import (
     LaunchGUI,
@@ -344,3 +345,18 @@ def test_NonPresetModeClickIsUnaffectedByARealConfig(qapp, tmp_path):
 
     assert window._presetPicker is None
     assert reply.replies == [("launch_selected", {"mode": FAKE_OPTIONS[0].id})]
+
+
+def test_AccountRowHasNoStagePickerWithoutPresetKeys(qapp, tmp_path, monkeypatch):
+    for key in ("PRESET_SKIP_KEY", "PRESET_TYPE_KEY", "PRESET_STAGE_KEY"):
+        monkeypatch.setattr(PresetRow, key, "")
+    conf = tmp_path / "g.conf"
+    IniApply(conf, {("General", "activeAccount"): "0"})
+    accounts = tmp_path / "Accounts.ini"
+    IniApply(accounts, {("Account0", "mail"): "a@example.com", ("Account1", "mail"): "b@example.com"})
+    window = LaunchGUI(FAKE_OPTIONS, config=FakeConfig(confFile=str(conf), accountsFile=str(accounts)))
+    assert window._accountCombo.count() == 2
+    assert window._presetButton is None
+    assert window._skipCheck is None
+    window._accountCombo.setCurrentIndex(1)
+    assert window._accountCombo.currentData() == "Account1"

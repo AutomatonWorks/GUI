@@ -7,6 +7,8 @@ from automaton_gui.Fakes import (
     BuildKeybindsPreview,
 )
 from automaton_gui.screens.ConfCommon import (
+    GENERAL_TITLE,
+    KEYBINDS_TITLE,
     GeneralEditor,
     KeybindsEditor,
 )
@@ -101,3 +103,21 @@ def test_GeneralAndKeybindsWriteSameFile(qapp, tmp_path):
 def test_PreviewsBuild(qapp):
     assert isinstance(BuildGeneralPreview(), IniEditor)
     assert isinstance(BuildKeybindsPreview(), IniEditor)
+
+
+def test_GeneralIsSingleColumn(qapp, tmp_path):
+    editor = _General(tmp_path / "g.conf")
+    assert editor._columns == 1
+    assert editor.title == GENERAL_TITLE
+
+
+def test_LogLevelsMatchAhk(qapp, tmp_path):
+    editor = _General(tmp_path / "g.conf")
+    combo = editor._controls["General.log_level"]
+    assert [combo.itemText(i) for i in range(combo.count())] == LOG_LEVELS
+
+
+def test_KeybindsAreTwoColumns(qapp, tmp_path):
+    editor = KeybindsEditor(tmp_path / "k.conf")
+    assert editor._columns == 2
+    assert editor.title == KEYBINDS_TITLE

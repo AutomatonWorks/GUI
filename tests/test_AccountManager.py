@@ -287,3 +287,30 @@ def test_LoginFieldsAreInTheForm(qapp, tmp_path):
     editor = AccountManagerEditor(tmp_path / "Accounts.ini")
     assert "Account0.mail" in editor._controls
     assert editor._controls["Account0.passwd"].echoMode() == QLineEdit.EchoMode.Password
+
+
+def test_SelectedAccountIsTheOnlyOneLoaded(qapp, tmp_path):
+    f = _AccountsFile(tmp_path, {"Account0": {"mail": "a"}, "Account2": {"mail": "c"}})
+    editor = AccountManagerEditor(f, selected="Account2")
+    assert _AccountsInDropdown(editor) == ["Account0", "Account2"]
+    assert editor._accountCombo.currentData() == "Account2"
+    assert all(name.startswith("Account2.") for name in editor._controls)
+
+
+def test_RemoveIsDisabledOnAccount0(qapp, tmp_path):
+    f = _AccountsFile(tmp_path, {"Account0": {"mail": "a"}, "Account1": {"mail": "b"}})
+    editor = AccountManagerEditor(f)
+    assert not editor._removeBtn.isEnabled()
+    _Pick(editor, "Account1")
+    assert editor._removeBtn.isEnabled()
+
+
+def test_RemoveDeletesSectionAndRebuilds(qapp, tmp_path):
+    f = _AccountsFile(tmp_path, {"Account0": {"mail": "a"}, "Account2": {"mail": "c@example.com"}})
+    editor = AccountManagerEditor(f, selected="Account2")
+    editor._ConfirmRemove = lambda s: True
+    editor._Remove()
+    assert ExistingAccounts(f) == ["Account0"]
+    # rebuilt: Account2 is gone from the dropdown and Account0 is shown
+    assert _AccountsInDropdown(editor) == ["Account0"]
+    assert editor._accountCombo.currentData() == "Account0"
