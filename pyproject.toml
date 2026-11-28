@@ -1,6 +1,6 @@
 [project]
 name = "automaton-gui"
-version = "0.1.5"
+version = "0.1.6"
 description = "Qt GUI shared by the automatons"
 requires-python = ">=3.14"
 dependencies = ["PySide6>=6.11.2"]
@@ -8,6 +8,22 @@ dependencies = ["PySide6>=6.11.2"]
 [build-system]
 requires = ["setuptools>=80"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.package-data]
+# the fake game the test suites register; its schema is a .py and ships anyway
+"automaton_gui.FakeGame" = ["VERSION", ".img/*", ".img/characters/*"]
+
+[dependency-groups]
+dev = [
+    "complexipy>=9.0.0",
+    "pytest>=8",
+    "ruff>=0.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = "--import-mode=importlib"
 
 [tool.ruff]
 line-length = 120

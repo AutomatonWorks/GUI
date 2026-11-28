@@ -1,0 +1,165 @@
+import pytest
+
+from automaton_gui.Fakes import FAKE_SECTIONS, FakeConfig
+from automaton_gui.Game import PRESET_SKIP_KEY
+from automaton_gui.screens.IniFile import IniApply, IniRead
+from automaton_gui.screens.Macro import (
+    MacroItem,
+    MacroMenu,
+    MacroSection,
+    OpenMacroGui,
+)
+from automaton_gui.screens.StageTeam import StageTeamsConfig, TeamOption
+
+
+class FakeReply:
+    def __init__(self):
+        self.replies = []
+
+    def __call__(self, kind, data):
+        self.replies.append((kind, data))
+
+
+def _NoNotify(message):
+    return None
+
+
+def _AllItems():
+    return [item for section in FAKE_SECTIONS for item in section.items]
+
+
+def test_ButtonGridMatchesSections(qapp):
+    window = MacroMenu(FAKE_SECTIONS)
+    items = _AllItems()
+    assert len(window._buttons) == len(items)
+    assert [b.text() for b in window._buttons] == [i.label for i in items]
+
+
+@pytest.mark.parametrize(("signal", "run"), [("singleClicked", False), ("doubleClicked", True)])
+def test_ClickChoosesAndDoubleClickRunsNow(qapp, signal, run):
+    chosen = []
+    window = MacroMenu(FAKE_SECTIONS, onChoose=lambda i, r: chosen.append((i, r)))
+    getattr(window._buttons[0], signal).emit()
+    assert chosen == [(_AllItems()[0].id, run)]
+
+
+@pytest.mark.parametrize(("signal", "run"), [("singleClicked", False), ("doubleClicked", True)])
+def test_OpenMacroGuiRepliesChosen(qapp, signal, run):
+    reply = FakeReply()
+    window = OpenMacroGui(reply, _NoNotify, sections=FAKE_SECTIONS)
+    getattr(window._buttons[1], signal).emit()
+    item = _AllItems()[1]
+    assert reply.replies == [("macro_chosen", {"id": item.id, "run": run})]
+
+
+def test_DismissRepliesGuiClosed(qapp):
+    reply = FakeReply()
+    window = OpenMacroGui(reply, _NoNotify, sections=FAKE_SECTIONS)
+    window.close()
+    assert reply.replies == [("gui_closed", {"which": "macro"})]
+
+
+def test_ChooseThenCloseDoesNotDoubleReport(qapp):
+    reply = FakeReply()
+    window = OpenMacroGui(reply, _NoNotify, sections=FAKE_SECTIONS)
+    window._buttons[0].singleClicked.emit()
+    window.close()
+    assert reply.replies == [
+        ("macro_chosen", {"id": _AllItems()[0].id, "run": False})
+    ]
+
+
+def test_RowsSpanTheFullWidth(qapp):
+    items = [MacroItem(str(n), str(n)) for n in range(7)]
+    window = MacroMenu([MacroSection("Rows", 3, items, [4, 3])])
+    assert len(window._buttons) == 7
+    grid = window._SectionGrid(MacroSection("Rows", 3, items, [4, 3]))
+    spans = [grid.getItemPosition(i) for i in range(grid.count())]
+    assert spans[:4] == [(0, c, 1, 3) for c in (0, 3, 6, 9)]
+    assert spans[4:] == [(1, c, 1, 4) for c in (0, 4, 8)]
+
+
+def _MacroConfig(tmp_path):
+    conf = tmp_path / "z.conf"
+    IniApply(conf, {("General", "activeAccount"): "0"})
+    accountsFile = tmp_path / "Accounts.ini"
+    IniApply(accountsFile, {("Account0", "mail"): "a@x.com"})
+    return FakeConfig(confFile=str(conf), accountsFile=str(accountsFile))
+
+
+def test_PresetRowHiddenByDefault(qapp, tmp_path):
+    window = MacroMenu(FAKE_SECTIONS, config=_MacroConfig(tmp_path))
+    assert window._accountCombo is None
+
+
+def test_PresetRowShownWhenRequested(qapp, tmp_path):
+    window = MacroMenu(FAKE_SECTIONS, config=_MacroConfig(tmp_path), showPresetRow=True)
+    assert window._accountCombo.currentData() == "Account0"
+    assert window._presetButton is not None
+
+
+def test_MacroSkipToggleWritesTheAccountsKey(qapp, tmp_path):
+    cfg = _MacroConfig(tmp_path)
+    window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True)
+    window._skipCheck.setChecked(True)
+    assert IniRead(cfg.accountsFile, "Account0", PRESET_SKIP_KEY) == "1"
+
+
+TEAMS = (
+    TeamOption(1, "Alpha", enabledKey="HasAlpha"),
+    TeamOption(2, "Beta", enabledKey="HasBeta"),
+    TeamOption(3, "Gamma", enabledKey="HasGamma"),
+)
+
+
+def _TeamConfig(tmp_path, **account):
+    cfg = _MacroConfig(tmp_path)
+    cfg.stageTeams = StageTeamsConfig(teams=TEAMS, defaultKey="DefaultTeam")
+    IniApply(cfg.accountsFile, {("Account0", key): value for key, value in account.items()})
+    return cfg
+
+
+def _ComboLabels(window):
+    combo = window._defaultTeamCombo
+    return [combo.itemText(i) for i in range(combo.count())]
+
+
+def test_DefaultTeamRowHiddenWithoutStageTeams(qapp, tmp_path):
+    window = MacroMenu(FAKE_SECTIONS, config=_MacroConfig(tmp_path), showPresetRow=True)
+    assert window._defaultTeamCombo is None
+
+
+def test_DefaultTeamRowListsOnlyEnabledTeams(qapp, tmp_path):
+    cfg = _TeamConfig(tmp_path, HasAlpha=1, HasBeta=0, HasGamma=1, DefaultTeam=3)
+    window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True)
+    assert _ComboLabels(window) == ["Alpha", "Gamma"]
+    assert window._defaultTeamCombo.currentData() == 3
+
+
+def test_DefaultTeamBlankWhenSavedTeamNotEnabled(qapp, tmp_path):
+    cfg = _TeamConfig(tmp_path, HasAlpha=1, HasBeta=0, DefaultTeam=2)
+    window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True)
+    assert window._defaultTeamCombo.currentIndex() == -1
+
+
+def test_DefaultTeamPickWritesTheAccountKey(qapp, tmp_path):
+    cfg = _TeamConfig(tmp_path, HasAlpha=1, HasBeta=1)
+    window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True)
+    window._defaultTeamCombo.setCurrentIndex(1)
+    assert IniRead(cfg.accountsFile, "Account0", "DefaultTeam") == "2"
+
+
+def test_DefaultTeamReloadsOnAccountChange(qapp, tmp_path):
+    cfg = _TeamConfig(tmp_path, HasAlpha=1, DefaultTeam=1)
+    IniApply(cfg.accountsFile, {("Account1", "mail"): "[EMAIL]", ("Account1", "HasBeta"): 1, ("Account1", "DefaultTeam"): 2})
+    window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True)
+    window._accountCombo.setCurrentIndex(window._accountCombo.findData("Account1"))
+    assert _ComboLabels(window) == ["Beta"]
+    assert window._defaultTeamCombo.currentData() == 2
+
+
+def test_DefaultTeamDisabledWhenNoTeamEnabled(qapp, tmp_path):
+    cfg = _TeamConfig(tmp_path, HasAlpha=0)
+    window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True)
+    assert not window._defaultTeamCombo.isEnabled()
+    assert _ComboLabels(window) == ["No team enabled"]
