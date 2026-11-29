@@ -22,6 +22,7 @@ from automaton_gui.framework.Widgets import ApplyFont, Separator
 from automaton_gui.framework.Window import GuiApp
 from automaton_gui.I18n import T
 from automaton_gui.ipc import Message, Notify, Reply
+from automaton_gui.screens.About import WithVersionFooter
 from automaton_gui.screens.DefaultTeamRow import DefaultTeamRowMixin
 from automaton_gui.screens.PresetRow import PresetRowMixin
 from automaton_gui.Version import VersionedTitle
@@ -179,7 +180,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
                 root.addWidget(Separator())
 
         root.addStretch(1)
-        self.setCentralWidget(central)
+        self.setCentralWidget(WithVersionFooter(central))
 
     def _SectionTitle(self, text: str) -> QLabel:
         label = QLabel(text)

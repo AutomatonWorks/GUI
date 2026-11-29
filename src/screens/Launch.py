@@ -14,6 +14,7 @@ from automaton_gui.framework.Window import GuiApp
 from automaton_gui.Game import PRESET_SKIP_KEY, PRESET_TYPE_KEY
 from automaton_gui.I18n import T
 from automaton_gui.ipc import Reply
+from automaton_gui.screens.About import WithVersionFooter
 from automaton_gui.screens.DefaultTeamRow import DefaultTeamRowMixin, TeamComboRow
 from automaton_gui.screens.IniFile import IniApply, IniRead
 from automaton_gui.screens.PresetRow import PresetRowMixin
@@ -160,7 +161,7 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
             self._buttons.append(button)
             root.addWidget(button, 1)
 
-        self.setCentralWidget(central)
+        self.setCentralWidget(WithVersionFooter(central))
 
     # A preset-mode click (Do dailies and battery / Do everything) picks its
     # stage IN this still-open window before replying at all: replying is

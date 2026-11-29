@@ -7,6 +7,7 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 
 from automaton_gui.I18n import T
+from automaton_gui.screens.About import AboutDialog
 from automaton_gui.screens.AccountManager import AccountManagerEditor
 from automaton_gui.screens.ClipboardCopy import CopyLastRunLog
 from automaton_gui.screens.ConfCommon import (
@@ -247,6 +248,10 @@ def _AddHelpMenu(window, data: ConfigMenuData) -> None:
             menu.addAction(T(strings, "config_menu.copy_log", "Copy current log")).triggered.connect(
                 lambda checked=False: CopyLastRunLog(window, data.logFile, strings)
             )
+        menu.addSeparator()
+        menu.addAction(T(strings, "config_menu.about", "About")).triggered.connect(
+            lambda checked=False: AboutDialog(window, strings=strings).exec()
+        )
 
     window.AddDynamicMenu(T(strings, "menu.help", "&Help"), Populate)
 
