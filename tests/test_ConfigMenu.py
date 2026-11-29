@@ -114,6 +114,27 @@ def test_GeneralOpensEditorInProcess(qapp, tmp_path):
         win.close()
 
 
+def test_SecondOpenRaisesTheOpenEditor(qapp, tmp_path):
+    conf = tmp_path / "z.conf"
+    conf.write_text("[General]\r\n", encoding="utf-8")
+    cfg = FakeConfig(confFile=str(conf))
+    cfg.accountsFile = ""
+    launch = LaunchGUI(FAKE_OPTIONS, config=cfg)
+    macro = MacroMenu(FAKE_SECTIONS, config=cfg)
+    try:
+        _Trigger(launch, "Configuration", "Hotkey settings")
+        _Trigger(launch, "Configuration", "Hotkey settings")
+        _Trigger(macro, "Configuration", "Hotkey settings")
+        assert len(launch._configEditors) == 1
+        assert macro._configEditors == []
+        launch._configEditors[0].close()
+        _Trigger(macro, "Configuration", "Hotkey settings")
+        assert len(macro._configEditors) == 1
+    finally:
+        launch.close()
+        macro.close()
+
+
 def _ChangeHotkey(editor):
     editor._controls["HotkeySettings.MacroMenuHK"].SetValue("^+F12")
 

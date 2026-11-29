@@ -117,6 +117,12 @@ class GuiApp(QMainWindow):
         """Center over the anchor (game window, else primary work area) and show.
         The GuiWindow.Show analogue."""
         CenterWindow(self, offsetX, offsetY)
+        self.BringToFront()
+
+    def BringToFront(self) -> None:
+        """Show where it already is (restoring it if minimized) and take the foreground."""
+        if self.isMinimized():
+            self.showNormal()
         self.show()
         self.raise_()
         self.activateWindow()

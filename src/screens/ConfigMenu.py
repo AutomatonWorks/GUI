@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Callable
 
+import shiboken6
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 
@@ -97,14 +98,24 @@ def BuildConfigMenus(window, data: ConfigMenuData) -> None:
     if data.locks:
         _AddLocksMenu(window, data)
     if data.backupsDir:
-        AddDataMenu(window, data, lambda factory: _OpenEditor(window, factory))
+        AddDataMenu(window, data, lambda kind, factory: _OpenEditor(window, kind, factory))
     _AddThemeMenu(window, data)
     _AddHelpMenu(window, data)
 
 
-def _OpenEditor(window, factory: Callable[[], object]) -> None:
+# One editor of each kind across every window that carries this menu bar (launch, macro menu, tray):
+# opening it again brings the open one to the front instead of stacking a second copy.
+_openEditors: dict[str, object] = {}
+
+
+def _OpenEditor(window, kind: str, factory: Callable[[], object]) -> None:
+    existing = _openEditors.get(kind)
+    if (existing is not None) and shiboken6.isValid(existing) and existing.isVisible():
+        existing.BringToFront()
+        return
     editor = factory()
     window._configEditors.append(editor)
+    _openEditors[kind] = editor
     editor.ShowCentered()
 
 
@@ -142,6 +153,7 @@ def _AccountSettingsSaved(window) -> None:
 def _ConfigurationItems(window, data: ConfigMenuData) -> list[dict]:
     strings = data.strings
     items = [{
+        "kind": "general",
         "name": T(strings, "config_menu.general_settings", "General settings"),
         "factory": lambda: GeneralEditor(
             data.confFile,
@@ -156,6 +168,7 @@ def _ConfigurationItems(window, data: ConfigMenuData) -> list[dict]:
     }]
     if data.accountsFile:
         items.append({
+            "kind": "account",
             "name": T(strings, "config_menu.account_settings", "Account settings"),
             "factory": lambda: AccountManagerEditor(
                 data.accountsFile,
@@ -173,6 +186,7 @@ def _ConfigurationItems(window, data: ConfigMenuData) -> list[dict]:
         })
     if data.accountsFile and data.stageTeams and data.stageTeams.teams:
         items.append({
+            "kind": "team",
             "name": T(strings, "config_menu.team_settings", "Team settings"),
             "factory": lambda: TeamSettingsGUI(
                 data.accountsFile,
@@ -184,6 +198,7 @@ def _ConfigurationItems(window, data: ConfigMenuData) -> list[dict]:
             ),
         })
     items.append({
+        "kind": "hotkey",
         "name": T(strings, "config_menu.hotkey_settings", "Hotkey settings"),
         "factory": lambda: KeybindsEditor(
             data.confFile, strings=strings, onSave=lambda: _SettingsSaved(data), parent=window
@@ -200,6 +215,7 @@ def _AddConfigurationMenu(window, data: ConfigMenuData) -> None:
     strings = data.strings
     items = _ConfigurationItems(window, data)
     devItem = {
+        "kind": "dev",
         "name": T(strings, "config_menu.dev_settings", "Dev settings"),
         "factory": lambda: DevEditor(
             data.confFile, strings=strings, onSave=lambda: _SettingsSaved(data), parent=window
@@ -209,7 +225,7 @@ def _AddConfigurationMenu(window, data: ConfigMenuData) -> None:
     def Populate(menu) -> None:
         for item in items + ([devItem] if _DevMode(data) else []):
             menu.addAction(item["name"]).triggered.connect(
-                lambda checked=False, factory=item["factory"]: _OpenEditor(window, factory)
+                lambda checked=False, kind=item["kind"], factory=item["factory"]: _OpenEditor(window, kind, factory)
             )
 
     window.AddDynamicMenu(T(strings, "menu.configuration", "&Configuration"), Populate)

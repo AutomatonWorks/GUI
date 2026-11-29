@@ -26,7 +26,7 @@ BACKUP_AND_RESTORE = "backup_and_restore"
 RESTORE_ONLY = "restore_only"
 
 
-def AddDataMenu(window, data: ConfigMenuData, openEditor: Callable[[Callable[[], object]], None]) -> None:
+def AddDataMenu(window, data: ConfigMenuData, openEditor: Callable[[str, Callable[[], object]], None]) -> None:
     strings = data.strings
 
     def Populate(menu) -> None:
@@ -41,7 +41,7 @@ def AddDataMenu(window, data: ConfigMenuData, openEditor: Callable[[Callable[[],
             lambda checked=False: _OpenFolder(data.backupsDir)
         )
         menu.addAction(T(strings, "data.auto_settings", "Automatic backups...")).triggered.connect(
-            lambda checked=False: openEditor(lambda: BackupSettingsEditor(data, parent=window))
+            lambda checked=False: openEditor("backups", lambda: BackupSettingsEditor(data, parent=window))
         )
 
     window.AddDynamicMenu(T(strings, "menu.data", "&Data"), Populate)
