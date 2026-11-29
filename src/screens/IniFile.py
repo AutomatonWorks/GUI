@@ -6,6 +6,7 @@ Sections and keys are looked up ignoring case, like the Windows INI API, and kee
 from __future__ import annotations
 
 import configparser
+from collections.abc import Callable
 from pathlib import Path
 
 
@@ -21,6 +22,16 @@ def _Load(path: str | Path) -> configparser.ConfigParser:
 def _Save(parser: configparser.ConfigParser, path: str | Path) -> None:
     with open(path, "w", encoding="utf-8") as handle:
         parser.write(handle, space_around_delimiters=False)
+    for fn in _afterWrite:
+        fn()
+
+
+# Runs after every write: the app caches what it read from these files and drops it here.
+_afterWrite: list[Callable[[], None]] = []
+
+
+def OnWrite(fn: Callable[[], None]) -> None:
+    _afterWrite.append(fn)
 
 
 def _Find(names: list[str], wanted: str) -> str | None:
