@@ -4,7 +4,6 @@ requires-python = ">=3.14"
 
 [[package]]
 name = "automaton-gui"
-version = "0.1.7"
 source = { editable = "." }
 dependencies = [
     { name = "pyside6" },

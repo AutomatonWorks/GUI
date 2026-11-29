@@ -1,6 +1,6 @@
 [project]
 name = "automaton-gui"
-version = "0.1.8"
+dynamic = ["version"]
 description = "Qt GUI shared by the automatons"
 requires-python = ">=3.14"
 dependencies = ["PySide6>=6.11.2"]
@@ -9,7 +9,11 @@ dependencies = ["PySide6>=6.11.2"]
 requires = ["setuptools>=80"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools.dynamic]
+version = { file = "src/VERSION" }
+
 [tool.setuptools.package-data]
+automaton_gui = ["VERSION"]
 # the fake game the test suites register; its schema is a .py and ships anyway
 "automaton_gui.FakeGame" = ["VERSION", ".img/*", ".img/characters/*"]
 
