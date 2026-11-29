@@ -1,23 +1,40 @@
-"""Help > About and the version footer: the game's version and each library's, read from their VERSION files."""
+"""Help > About and the version footer: the game's version and each library's, read from their VERSION files,
+then the system sections."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication, QLabel
+import pytest
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 import automaton_gui
 from automaton_gui.Fakes import FAKE_OPTIONS, FAKE_SECTIONS, FakeConfig
 from automaton_gui.screens.About import AboutDialog
 from automaton_gui.screens.Launch import LaunchGUI
 from automaton_gui.screens.Macro import MacroMenu
+from automaton_gui.system import SystemReport
+from automaton_gui.system.SystemReport import GameFacts, Sections
 from automaton_gui.Version import APP_VERSION, Components
 
 GUI_VERSION = (Path(automaton_gui.__file__).parent / "VERSION").read_text(encoding="ascii").strip()
+FAKE_FACTS = GameFacts(window="2560x1440 on Monitor 1", ocrEngine="Windows.Media.Ocr", ocrLanguages="en-US, es-ES",
+                       clientVersion="2.4.0", mods="on")
 
 
 def _Labels(widget) -> list[str]:
     return [label.text() for label in widget.findChildren(QLabel)]
+
+
+def _Buttons(widget) -> list[str]:
+    return [button.text() for button in widget.findChildren(QPushButton)]
+
+
+@pytest.fixture
+def gameFacts():
+    SystemReport.RegisterGameFacts(lambda strings: FAKE_FACTS)
+    yield FAKE_FACTS
+    SystemReport.RegisterGameFacts(None)
 
 
 def test_components_list_the_game_then_the_libraries():
@@ -46,10 +63,41 @@ def test_help_menu_has_about(qapp):
     window.close()
 
 
-def test_about_copy_puts_every_version_on_the_clipboard(qapp):
+def test_about_shows_every_system_row(qapp, gameFacts):
+    dialog = AboutDialog()
+    labels = _Labels(dialog)
+    for section in Sections():
+        assert section.title in labels
+        for row in section.rows:
+            assert row.label in labels
+            assert row.value in labels
+    dialog.close()
+
+
+def test_about_without_a_game_side_has_no_game_section(qapp):
+    dialog = AboutDialog()
+    labels = _Labels(dialog)
+    assert "Windows" in labels
+    assert "Game" not in labels
+    assert "Game window" not in labels
+    dialog.close()
+
+
+def test_about_copy_puts_versions_then_system_on_the_clipboard(qapp, gameFacts):
     dialog = AboutDialog()
     dialog._Copy()
     copied = QApplication.clipboard().text()
     for name, version in Components():
         assert f"{name} {version}" in copied
+    assert "  Client version: 2.4.0" in copied
+    assert copied.index("Yorha") < copied.index("System")
     dialog.close()
+
+
+def test_open_logs_folder_only_with_a_log_file(qapp, tmp_path):
+    withLog = AboutDialog(logFile=str(tmp_path / "Fake.log"))
+    withoutLog = AboutDialog()
+    assert "Open logs folder" in _Buttons(withLog)
+    assert "Open logs folder" not in _Buttons(withoutLog)
+    withLog.close()
+    withoutLog.close()

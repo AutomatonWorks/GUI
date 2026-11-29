@@ -266,7 +266,7 @@ def _AddHelpMenu(window, data: ConfigMenuData) -> None:
             )
         menu.addSeparator()
         menu.addAction(T(strings, "config_menu.about", "About")).triggered.connect(
-            lambda checked=False: AboutDialog(window, strings=strings).exec()
+            lambda checked=False: AboutDialog(window, strings=strings, logFile=data.logFile).exec()
         )
 
     window.AddDynamicMenu(T(strings, "menu.help", "&Help"), Populate)

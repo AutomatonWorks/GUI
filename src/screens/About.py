@@ -1,24 +1,29 @@
-"""What the game and its libraries are at: the thin footer under the launch and macro menus, and Help > About."""
+"""What the game and its libraries are at: the thin footer under the launch and macro menus, and Help > About,
+which adds the system the automaton runs on."""
 
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont
+from pathlib import Path
+
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices, QFont
 from PySide6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from automaton_gui import Game as game_conf
 from automaton_gui.framework.Widgets import ApplyFont, Separator
 from automaton_gui.I18n import T
 from automaton_gui.screens.ClipboardCopy import CopyFenced
+from automaton_gui.system.SystemReport import Section, Sections, SectionsText
 from automaton_gui.Version import APP_VERSION, Components, VersionedTitle
 
 FOOTER_FONT_SIZE = 10
 FOOTER_SEPARATOR = "  |  "
 FOOTER_CORNER_MARGINS = (0, 0, 8, 4)
 
-ABOUT_DIALOG_WIDTH = 340
+ABOUT_DIALOG_WIDTH = 400
 ABOUT_ROOT_MARGINS = (20, 15, 20, 15)
 ABOUT_ROOT_SPACING = 6
+ABOUT_SECTION_GAP = 8
 ABOUT_TITLE_FONT_SIZE = 16
 ABOUT_HEADER_FONT_SIZE = 11
 
@@ -46,11 +51,14 @@ def WithVersionFooter(content: QWidget) -> QWidget:
 
 
 class AboutDialog(QDialog):
-    """The game's version, then each library's, with Copy putting the same lines on the clipboard."""
+    """The game's version and each library's, a separator, then the system sections; Copy puts the same
+    lines on the clipboard and Open logs folder shows the folder `logFile` is in."""
 
-    def __init__(self, parent: QWidget | None = None, strings: dict | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, strings: dict | None = None, logFile: str = "") -> None:
         super().__init__(parent)
         self._strings = strings
+        self._logFile = logFile
+        self._sections = Sections(strings)
         self.setWindowTitle(VersionedTitle(T(strings, "about.window_title", f"{game_conf.APP_NAME} | About")))
         self.setMinimumWidth(ABOUT_DIALOG_WIDTH)
 
@@ -68,19 +76,28 @@ class AboutDialog(QDialog):
         version.setProperty("subtle", True)
         root.addWidget(version)
 
+        root.addWidget(self._Header(T(strings, "about.dependencies", "Dependencies")))
+        root.addLayout(self._ValueGrid(Components()[1:]))
         root.addWidget(Separator())
-
-        header = QLabel(T(strings, "about.dependencies", "Dependencies"))
-        ApplyFont(header, ABOUT_HEADER_FONT_SIZE, bold=True)
-        root.addWidget(header)
-        root.addLayout(self._LibraryGrid())
+        for index, section in enumerate(self._sections):
+            if index > 0:
+                root.addSpacing(ABOUT_SECTION_GAP)
+            self._AddSection(root, section)
 
         root.addLayout(self._Buttons())
 
-    def _LibraryGrid(self) -> QGridLayout:
+    def _AddSection(self, root: QVBoxLayout, section: Section) -> None:
+        root.addWidget(self._Header(section.title))
+        root.addLayout(self._ValueGrid([(row.label, row.value) for row in section.rows]))
+
+    def _Header(self, text: str) -> QLabel:
+        header = QLabel(text)
+        ApplyFont(header, ABOUT_HEADER_FONT_SIZE, bold=True)
+        return header
+
+    def _ValueGrid(self, rows: list[tuple[str, str]]) -> QGridLayout:
         grid = QGridLayout()
-        libraries = Components()[1:]
-        for row, (name, version) in enumerate(libraries):
+        for row, (name, version) in enumerate(rows):
             label = QLabel(name)
             label.setProperty("subtle", True)
             value = QLabel(version)
@@ -93,6 +110,10 @@ class AboutDialog(QDialog):
     def _Buttons(self) -> QHBoxLayout:
         row = QHBoxLayout()
         row.addStretch(1)
+        if self._logFile:
+            logs = QPushButton(T(self._strings, "about.open_logs_folder", "Open logs folder"))
+            logs.clicked.connect(self._OpenLogsFolder)
+            row.addWidget(logs)
         copy = QPushButton(T(self._strings, "about.copy", "Copy"))
         copy.clicked.connect(self._Copy)
         close = QPushButton(T(self._strings, "about.close", "Close"))
@@ -102,6 +123,12 @@ class AboutDialog(QDialog):
         row.addWidget(close)
         return row
 
+    def CopyText(self) -> str:
+        versions = "\n".join(f"{name} {version}" for name, version in Components())
+        return versions + "\n\n" + SectionsText(self._sections)
+
     def _Copy(self) -> None:
-        text = "\n".join(f"{name} {version}" for name, version in Components())
-        CopyFenced(self, text, T(self._strings, "about.copied", "Versions copied"))
+        CopyFenced(self, self.CopyText(), T(self._strings, "about.copied", "Copied"))
+
+    def _OpenLogsFolder(self) -> None:
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(self._logFile).parent)))
