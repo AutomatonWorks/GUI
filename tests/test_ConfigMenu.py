@@ -114,13 +114,19 @@ def test_GeneralOpensEditorInProcess(qapp, tmp_path):
         win.close()
 
 
-@pytest.mark.parametrize("item, content", [
-    ("Hotkey settings", "[GameKeySettings]\r\ncharacters_key=c\r\n"),
-    ("General settings", "[General]\r\n"),
+def _ChangeHotkey(editor):
+    editor._controls["HotkeySettings.MacroMenuHK"].SetValue("^+F12")
+
+
+def _ChangeLogLevel(editor):
+    editor._controls["General.log_level"].setCurrentIndex(0)
+
+
+@pytest.mark.parametrize("item, content, change", [
+    ("Hotkey settings", "[GameKeySettings]\r\ncharacters_key=c\r\n", _ChangeHotkey),
+    ("General settings", "[General]\r\n", _ChangeLogLevel),
 ])
-
-
-def test_ConfigEditorSaveFiresSettingsSaved(qapp, tmp_path, item, content):
+def test_ConfigEditorSaveFiresSettingsSaved(qapp, tmp_path, item, content, change):
     conf = tmp_path / "z.conf"
     conf.write_text(content, encoding="utf-8")
     fired: list[bool] = []
@@ -130,9 +136,9 @@ def test_ConfigEditorSaveFiresSettingsSaved(qapp, tmp_path, item, content):
     win = LaunchGUI(FAKE_OPTIONS, config=cfg)
     try:
         _Trigger(win, "Configuration", item)
-        if item == "Hotkey settings":
-            win._configEditors[0]._controls["HotkeySettings.MacroMenuHK"].SetValue("^+F12")
-        win._configEditors[0].Save()
+        editor = win._configEditors[0]
+        change(editor)
+        editor.Save()
         assert fired == [True]
     finally:
         win.close()

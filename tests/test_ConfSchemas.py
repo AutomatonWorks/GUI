@@ -108,16 +108,19 @@ def test_PreviewsBuild(qapp):
 def test_GeneralIsSingleColumn(qapp, tmp_path):
     editor = _General(tmp_path / "g.conf")
     assert editor._columns == 1
+    assert editor._contents[0].layout().count() == 1
     assert editor.title == GENERAL_TITLE
 
 
 def test_LogLevelsMatchAhk(qapp, tmp_path):
     editor = _General(tmp_path / "g.conf")
     combo = editor._controls["General.log_level"]
-    assert [combo.itemText(i) for i in range(combo.count())] == LOG_LEVELS
+    levels = [combo.itemText(i) for i in range(combo.count())]
+    assert levels == ["VERBOSE", "DEBUG", "INFO", "WARNING", "ERROR", "FATAL"]
 
 
 def test_KeybindsAreTwoColumns(qapp, tmp_path):
     editor = KeybindsEditor(tmp_path / "k.conf")
     assert editor._columns == 2
+    assert [content.layout().count() for content in editor._contents] == [2] * len(editor._contents)
     assert editor.title == KEYBINDS_TITLE

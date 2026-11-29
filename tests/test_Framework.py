@@ -115,19 +115,30 @@ def test_CenterWindowCentersOverAnchorRect():
 
 
 def test_CurrentAnchorDefaultsToPrimaryWorkArea():
-    BuildApp()
+    app = BuildApp()
     Anchor.SetAnchorProvider(None)
-    x, y, w, h = Anchor.CurrentAnchor()
-    assert w > 0 and h > 0
+    geometry = app.primaryScreen().availableGeometry()
+    expected = (geometry.x(), geometry.y(), geometry.width(), geometry.height())
+    assert Anchor.CurrentAnchor() == expected
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="GetWindowRect is Win32-only")
 def test_WindowRectReadsARealWindow():
-    desktop = ctypes.windll.user32.GetDesktopWindow()
-    rect = Anchor.WindowRect(desktop)
-    assert rect is not None
-    _x, _y, w, h = rect
-    assert w > 0 and h > 0
+    user32 = ctypes.windll.user32
+    user32.CreateWindowExW.restype = ctypes.c_void_p
+    user32.CreateWindowExW.argtypes = [
+        ctypes.c_ulong, ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_ulong,
+        ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+    ]
+    user32.DestroyWindow.argtypes = [ctypes.c_void_p]
+    WS_POPUP = 0x80000000
+    hwnd = user32.CreateWindowExW(0, "STATIC", "", WS_POPUP, 120, 90, 333, 222, None, None, None, None)
+    assert hwnd
+    try:
+        assert Anchor.WindowRect(hwnd) == (120, 90, 333, 222)
+    finally:
+        user32.DestroyWindow(hwnd)
 
 
 def test_WindowRectNoneForZeroHwnd():

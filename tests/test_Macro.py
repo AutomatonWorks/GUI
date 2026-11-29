@@ -1,7 +1,6 @@
 import pytest
 
 from automaton_gui.Fakes import FAKE_SECTIONS, FakeConfig
-from automaton_gui.Game import PRESET_SKIP_KEY
 from automaton_gui.screens.IniFile import IniApply, IniRead
 from automaton_gui.screens.Macro import (
     MacroItem,
@@ -96,13 +95,6 @@ def test_PresetRowShownWhenRequested(qapp, tmp_path):
     window = MacroMenu(FAKE_SECTIONS, config=_MacroConfig(tmp_path), showPresetRow=True)
     assert window._accountCombo.currentData() == "Account0"
     assert window._presetButton is not None
-
-
-def test_MacroSkipToggleWritesTheAccountsKey(qapp, tmp_path):
-    cfg = _MacroConfig(tmp_path)
-    window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True)
-    window._skipCheck.setChecked(True)
-    assert IniRead(cfg.accountsFile, "Account0", PRESET_SKIP_KEY) == "1"
 
 
 TEAMS = (

@@ -40,7 +40,7 @@ def test_BadgeIsPaintedNotAddedToTheLabel(qapp):
     assert not hasattr(window._buttons[1], "_badge")
 
 
-def test_DoubleClickSelectsMode(qapp):
+def test_ClickingAModeButtonSelectsThatMode(qapp):
     picked = []
     window = LaunchGUI(FAKE_OPTIONS, onSelect=picked.append)
     window._buttons[3].click()

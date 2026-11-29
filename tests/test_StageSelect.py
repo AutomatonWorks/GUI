@@ -408,16 +408,21 @@ def test_StepperButtonsAreHalfTheFieldHeight(qapp):
 
 def test_HoldingAStepperButtonKeepsStepping(qapp):
     from PySide6.QtCore import Qt
-    from PySide6.QtTest import QTest
+    from PySide6.QtTest import QSignalSpy, QTest
 
     window = _HsrWindow(amount=10)
     window.show()
     plus, _minus = _StepperButtons(window)
     assert plus.autoRepeat()
+    repeats = QSignalSpy(plus.clicked)
     QTest.mousePress(plus, Qt.MouseButton.LeftButton)
-    QTest.qWait(plus.autoRepeatDelay() + 5 * plus.autoRepeatInterval())
+    for _attempt in range(8):
+        if repeats.count() >= 4:
+            break
+        repeats.wait(1000)
     QTest.mouseRelease(plus, Qt.MouseButton.LeftButton)
-    assert int(window._amount.text()) >= 40
+    assert repeats.count() >= 4
+    assert int(window._amount.text()) == 10 + (10 * repeats.count())
 
 
 def _LockedTypes():

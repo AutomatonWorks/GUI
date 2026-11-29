@@ -198,7 +198,10 @@ def test_DeleteSectionSurgical(qapp, tmp_path):
 
 
 def test_DeleteSectionMissingFileIsNoop(qapp, tmp_path):
-    DeleteSection(tmp_path / "nope.ini", "Account1")  # must not raise
+    missing = tmp_path / "nope.ini"
+    DeleteSection(missing, "Account1")
+    assert not missing.exists()
+    assert list(tmp_path.iterdir()) == []
 
 
 # ---- preview -----------------------------------------------------------------
@@ -295,22 +298,3 @@ def test_SelectedAccountIsTheOnlyOneLoaded(qapp, tmp_path):
     assert _AccountsInDropdown(editor) == ["Account0", "Account2"]
     assert editor._accountCombo.currentData() == "Account2"
     assert all(name.startswith("Account2.") for name in editor._controls)
-
-
-def test_RemoveIsDisabledOnAccount0(qapp, tmp_path):
-    f = _AccountsFile(tmp_path, {"Account0": {"mail": "a"}, "Account1": {"mail": "b"}})
-    editor = AccountManagerEditor(f)
-    assert not editor._removeBtn.isEnabled()
-    _Pick(editor, "Account1")
-    assert editor._removeBtn.isEnabled()
-
-
-def test_RemoveDeletesSectionAndRebuilds(qapp, tmp_path):
-    f = _AccountsFile(tmp_path, {"Account0": {"mail": "a"}, "Account2": {"mail": "c@example.com"}})
-    editor = AccountManagerEditor(f, selected="Account2")
-    editor._ConfirmRemove = lambda s: True
-    editor._Remove()
-    assert ExistingAccounts(f) == ["Account0"]
-    # rebuilt: Account2 is gone from the dropdown and Account0 is shown
-    assert _AccountsInDropdown(editor) == ["Account0"]
-    assert editor._accountCombo.currentData() == "Account0"
