@@ -82,7 +82,7 @@ def test_SaveWritesTheAccountKeys(qapp, tmp_path):
     saved = []
     window = _Window(tmp_path, {"Account0": {"mail": "a", "HaveA": 1, "SlotA": 4, "SlotB": 9, "DefaultTeam": 1}})
     window._onSave = lambda: saved.append(True)
-    sunna, other, miyabi = window._cards
+    sunna, _, miyabi = window._cards
     sunna.have.setChecked(False)
     miyabi.have.setChecked(True)
     miyabi.slot.setValue(12)

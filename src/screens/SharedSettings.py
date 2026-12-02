@@ -209,8 +209,8 @@ DEV_ROWS = (
     ),
     (
         (HotkeySetting, "KeyRecorderHK", "key_recorder", "Key recorder",
-         "Press once to start recording keys and camera, again to stop and copy the script to the clipboard. "
-         "Source runs only.", {}),
+         ("Press once to start recording keys and camera, again to stop and copy the script to the clipboard. "
+          "Source runs only."), {}),
         (NumberSetting, "console_colums", "console_colums", "Console columns",
          "Width of the console window in columns.", {"min": 20, "max": 1000}),
     ),
@@ -228,11 +228,11 @@ DEV_ROWS = (
     ),
     (
         (HotkeySetting, "CaptureOverlayHK", "capture_overlay_hk", "Toggle capture overlay",
-         "Switches Capture overlay on and off. The status bar shows a green eye while pixel and OCR reads see "
-         "through the overlay, a red crossed one while they hit it.", {}),
+         ("Switches Capture overlay on and off. The status bar shows a green eye while pixel and OCR reads see "
+          "through the overlay, a red crossed one while they hit it."), {}),
         (BoolSetting, "capture_overlay", "capture_overlay", "Capture overlay",
-         "Let screenshots and screen recordings capture the status overlay and the key hints. Pixel and OCR "
-         "reads can then see them.", {}),
+         ("Let screenshots and screen recordings capture the status overlay and the key hints. Pixel and OCR "
+          "reads can then see them."), {}),
     ),
 )
 # only offered when the game's conf schema has the key

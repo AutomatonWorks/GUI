@@ -283,7 +283,7 @@ def test_IgnoredLockIsMarkedAndTogglesBack(qapp, tmp_path):
     win = LaunchGUI(FAKE_OPTIONS, config=cfg)
     try:
         sub = _Submenu(_LockMenu(win), "dailies [Ignored]")
-        ignore = [a for a in sub.actions() if a.text() == "Ignore"][0]
+        ignore = next(a for a in sub.actions() if a.text() == "Ignore")
         assert ignore.isChecked()
         ignore.trigger()
         assert sent == [("unignore", "dailies", "0")]
@@ -314,7 +314,7 @@ def test_MenuRereadsTheFileEveryTimeItOpens(qapp, tmp_path):
 def test_ReleaseAllIsDisabledWhenNothingIsLocked(qapp, tmp_path):
     win = LaunchGUI(FAKE_OPTIONS, config=FakeConfig(locksFile=str(tmp_path / "missing.json")))
     try:
-        releaseAll = [a for a in _LockMenu(win).actions() if a.text() == RELEASE_ALL][0]
+        releaseAll = next(a for a in _LockMenu(win).actions() if a.text() == RELEASE_ALL)
         assert not releaseAll.isEnabled()
     finally:
         win.close()
@@ -445,7 +445,7 @@ def test_SetCounterAsksForANumberAndSendsIt(qapp, monkeypatch):
     win = LaunchGUI(FAKE_OPTIONS, config=cfg)
     try:
         sub = _Submenu(_LockMenu(win), "mw_extra [Locked] (5/5)")
-        [a for a in sub.actions() if a.text() == "Set counter..."][0].trigger()
+        next(a for a in sub.actions() if a.text() == "Set counter...").trigger()
         assert asked == [("mw_extra", 5, 5)]
         assert sent == [("set_count", "mw_extra", "0", "3")]
     finally:
@@ -462,7 +462,7 @@ def test_CancellingTheCounterDialogSendsNothing(qapp, monkeypatch):
     win = LaunchGUI(FAKE_OPTIONS, config=cfg)
     try:
         sub = _Submenu(_LockMenu(win), "mw_extra [Locked] (5/5)")
-        [a for a in sub.actions() if a.text() == "Set counter..."][0].trigger()
+        next(a for a in sub.actions() if a.text() == "Set counter...").trigger()
         assert sent == []
     finally:
         win.close()
