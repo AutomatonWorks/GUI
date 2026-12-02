@@ -14,31 +14,32 @@ class FieldValues:
 
     def _LoadValue(self, name: str, s: Setting, val: object) -> None:
         ctl = self._controls[name]
-        if s.type == SettingType.BOOL:
-            ctl.setChecked(str(val).strip() == "1")
-        elif s.type == SettingType.NUMBER:
-            ctl.setValue(int(val) if str(val).strip().lstrip("-").isdigit() else 0)
-        elif s.type == SettingType.CHOICE:
-            self._raw[name] = val
-            self._ChooseValue(ctl, s, val)
-        elif s.type == SettingType.INFO:
-            ctl.setText(str(val))
-            if str(val):
-                ctl.setToolTip(str(val))
-        elif s.type in (SettingType.HOTKEY, SettingType.GAME_KEY):
-            ctl.SetValue(str(val))
-        elif s.type == SettingType.DATE:
-            ctl.setDate(self._ParseDate(val))
-        elif s.type == SettingType.DATERANGE:
-            parts = str(val).split("-")
-            ctl.setDate(self._ParseDate(parts[0] if parts else ""))
-            self._controls[f"{name}.end"].setDate(self._ParseDate(parts[1] if len(parts) >= 2 else ""))
-        elif s.type == SettingType.DATETIME:
-            ctl.setDateTime(self._ParseUnixTime(val))
-        elif s.type == SettingType.PASSWORD:
-            ctl.setText(Secrets.Reveal(str(val)))
-        else:
-            ctl.setText(str(val))
+        match s.type:
+            case SettingType.BOOL:
+                ctl.setChecked(str(val).strip() == "1")
+            case SettingType.NUMBER:
+                ctl.setValue(int(val) if str(val).strip().lstrip("-").isdigit() else 0)
+            case SettingType.CHOICE:
+                self._raw[name] = val
+                self._ChooseValue(ctl, s, val)
+            case SettingType.INFO:
+                ctl.setText(str(val))
+                if str(val):
+                    ctl.setToolTip(str(val))
+            case SettingType.HOTKEY | SettingType.GAME_KEY:
+                ctl.SetValue(str(val))
+            case SettingType.DATE:
+                ctl.setDate(self._ParseDate(val))
+            case SettingType.DATERANGE:
+                parts = str(val).split("-")
+                ctl.setDate(self._ParseDate(parts[0] if parts else ""))
+                self._controls[f"{name}.end"].setDate(self._ParseDate(parts[1] if len(parts) >= 2 else ""))
+            case SettingType.DATETIME:
+                ctl.setDateTime(self._ParseUnixTime(val))
+            case SettingType.PASSWORD:
+                ctl.setText(Secrets.Reveal(str(val)))
+            case _:
+                ctl.setText(str(val))
 
     def _ChooseValue(self, combo: QComboBox, s: Setting, val: object) -> None:
         # a value matching no option leaves the select empty (placeholder shown)
