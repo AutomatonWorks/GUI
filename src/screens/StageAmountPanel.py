@@ -2,12 +2,21 @@ from __future__ import annotations
 
 from automaton_gui import Game as game_conf
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QIntValidator, QPixmap
-from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtGui import QIntValidator, QPainter, QPixmap
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from automaton_gui import GUIConstants as gc
 from automaton_gui.framework.SvgArt import IsSvg, ThemedSvgPixmap
-from automaton_gui.framework.Widgets import ApplyFont, StackSprites, TrimTransparent
+from automaton_gui.framework.Widgets import ApplyFont, SpritePieces, StackPieces, TrimTransparent
 from automaton_gui.screens.TeamPicker import TeamPicker, CaptionLabel
 from automaton_gui.screens.StageModel import (
     AMOUNT_RANGE_ENERGY,
@@ -28,7 +37,14 @@ from automaton_gui.screens.WrappingValue import WrappingValue
 AMOUNT_COLUMN_SPACING = 6
 # The stage art is two icons side by side: stacked next to the amount fields while
 # there are any, side by side over the team in the preset pickers.
-ICON_STACKED_SIZE = (96, 200)
+# The art beside the amount fields is sized by its icons, not by the sheet: a lone icon draws
+# larger than each of a pair, so both read with the same weight next to the fields.
+ICON_SINGLE_BOX = (128, 120)
+ICON_PAIR_PIECE_BOX = (104, 96)
+ICON_PAIR_GAP = 10
+# empty space above a pair, so it sits lower in the row
+ICON_PAIR_TOP_PAD = 24
+ICON_STACKED_SIZE = (ICON_SINGLE_BOX[0], (2 * ICON_PAIR_PIECE_BOX[1]) + ICON_PAIR_GAP + ICON_PAIR_TOP_PAD)
 ICON_WIDE_SIZE = (240, 96)
 ICON_GAP = 24
 BONUS_TOP_GAP = 10
@@ -37,14 +53,14 @@ TEAM_PORTRAIT_PX = 60
 TEAM_PORTRAIT_PX_PRESET = 80
 AMOUNT_FIELD_FONT_SIZE = 24
 AMOUNT_FIELD_MIN_HEIGHT = 46
+AMOUNT_FIELD_WIDTH = 200
 AMOUNT_MAX_LEN_ENERGY = 4
 STEPPER_FONT_SIZE = 18
-BONUS_ROW_MARGINS = (6, 0, 6, 0)
 FACT_SPACING = 2
 FACT_NAME_GAP = 12
 # bonus text and the spent / units / runs lines all read as one
 # block of supporting detail, so they share one size
-INFO_FONT_SIZE = 12
+INFO_FONT_SIZE = 14
 PRESET_NOTE_FONT_SIZE = 14
 OPTIMIZE_BUTTON_MIN_HEIGHT = 40
 OPTIMIZE_BUTTON_FONT_SIZE = 13
@@ -66,9 +82,15 @@ class StageAmountPanel:
         col.setSpacing(0)
         col.addWidget(self._PresetNoteLabel())
         top = QHBoxLayout()
-        top.setSpacing(ICON_GAP)
-        top.addLayout(self._AmountFields(), 1)
-        top.addWidget(self._IconSlot(ICON_STACKED_SIZE), 0, Qt.AlignmentFlag.AlignVCenter)
+        top.setSpacing(0)
+        fields = QWidget()
+        fields.setLayout(self._AmountFields())
+        fields.layout().setContentsMargins(0, 0, 0, 0)
+        # the row is as tall as two stacked icons; the fields sit in its middle, so one icon
+        # or two always centre on them
+        top.addWidget(fields, 0, Qt.AlignmentFlag.AlignVCenter)
+        # the art fills the rest of the row and centres in it: even space on all four sides
+        top.addWidget(self._IconSlot(ICON_STACKED_SIZE, fill=True), 1)
         col.addLayout(top)
         col.addStretch(1)
         team = self._TeamBlock(TEAM_PORTRAIT_PX)
@@ -121,11 +143,18 @@ class StageAmountPanel:
         self._teamPicker.SetTeam(self._teamChoice.TeamFor(0, 0))
         return self._teamPicker
 
-    def _IconSlot(self, size: tuple[int, int]) -> QLabel:
+    def _IconSlot(self, size: tuple[int, int], fill: bool = False) -> QLabel:
         self._icon = QLabel()
         self._iconSize = size
         self._icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self._icon.setFixedSize(*size)
+        if fill:
+            # the window's own right margin counts as space beside the art, so it centres
+            # between the field and the window edge
+            self._icon.setContentsMargins(gc.MARGIN_SCREEN_SIDE, 0, 0, 0)
+            self._icon.setMinimumSize(size[0] + (2 * ICON_GAP) + gc.MARGIN_SCREEN_SIDE, size[1])
+            self._icon.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        else:
+            self._icon.setFixedSize(*size)
         self._icon.setProperty("subtle", True)
         return self._icon
 
@@ -149,6 +178,7 @@ class StageAmountPanel:
         amount.setValidator(QIntValidator(*AMOUNT_RANGE_ENERGY, amount))
         ApplyFont(amount, AMOUNT_FIELD_FONT_SIZE)
         amount.setMinimumHeight(AMOUNT_FIELD_MIN_HEIGHT)
+        amount.setFixedWidth(AMOUNT_FIELD_WIDTH)
         amount.returnPressed.connect(self.OnEnter)
         amount.textChanged.connect(lambda _t: self._RefreshInputs())
         return amount
@@ -160,7 +190,9 @@ class StageAmountPanel:
     def _BreakdownBlock(self) -> QWidget:
         self._breakdown = QWidget()
         facts = QVBoxLayout(self._breakdown)
-        facts.setContentsMargins(*BONUS_ROW_MARGINS)
+        facts.setContentsMargins(0, 0, 0, 0)
+        # as wide as the field: names start on its left edge, values end on its right edge
+        self._breakdown.setFixedWidth(AMOUNT_FIELD_WIDTH)
         facts.setSpacing(FACT_SPACING)
         factNames = {
             FACT_SPENT: self.T("stage_select.energy_spent", "Energy spent"),
@@ -200,7 +232,7 @@ class StageAmountPanel:
     def _AmountRow(self) -> QHBoxLayout:
         row = QHBoxLayout()
         row.setSpacing(AMOUNT_COLUMN_SPACING)
-        row.addWidget(self._amount, 1)
+        row.addWidget(self._amount)
 
         self._stepper = QWidget()
         buttons = QVBoxLayout(self._stepper)
@@ -243,7 +275,7 @@ class StageAmountPanel:
     # The text carries the live preview; only the box's checked state rides back to AHK.
     def _BonusRow(self) -> QHBoxLayout:
         row = QHBoxLayout()
-        row.setContentsMargins(*BONUS_ROW_MARGINS)
+        row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(ROW_SPACING)
         if self._bonus.state == BONUS_CHOOSE:
             self._bonusCheck = QCheckBox()
@@ -375,7 +407,10 @@ class StageAmountPanel:
         if pixmap.isNull():
             return False
         self._icon.setText("")
-        art = StackSprites(pixmap) if height > width else TrimTransparent(pixmap)
+        if height > width:
+            self._icon.setPixmap(_StackedArt(pixmap))
+            return True
+        art = TrimTransparent(pixmap)
         self._icon.setPixmap(
             art.scaled(width, height, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
         )
@@ -414,3 +449,21 @@ class StageAmountPanel:
 
     def _BonusChoice(self) -> bool:
         return bool(self._bonusCheck is not None and self._bonusCheck.isChecked())
+
+
+def _Fit(piece: QPixmap, box: tuple[int, int]) -> QPixmap:
+    return piece.scaled(*box, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation)
+
+
+# One icon fills the single box; two or more each fit the smaller pair box and stack.
+def _StackedArt(pixmap: QPixmap) -> QPixmap:
+    pieces = SpritePieces(pixmap)
+    if len(pieces) == 1:
+        return _Fit(pieces[0], ICON_SINGLE_BOX)
+    stacked = StackPieces([_Fit(piece, ICON_PAIR_PIECE_BOX) for piece in pieces], ICON_PAIR_GAP)
+    padded = QPixmap(stacked.width(), stacked.height() + ICON_PAIR_TOP_PAD)
+    padded.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(padded)
+    painter.drawPixmap(0, ICON_PAIR_TOP_PAD, stacked)
+    painter.end()
+    return padded

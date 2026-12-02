@@ -121,6 +121,45 @@ def _AlphaColumns(image: QImage, threshold: int) -> list[bool]:
     return filled
 
 
+def SpritePieces(pixmap: QPixmap, threshold: int = 8) -> list[QPixmap]:
+    """The icons on a transparent sheet, each cropped to its own pixels: the sheet is split
+    on its empty columns. A sheet with one icon (or none) gives one trimmed piece."""
+    if pixmap.isNull():
+        return [pixmap]
+    image = pixmap.toImage().convertToFormat(QImage.Format.Format_ARGB32)
+    filled = _AlphaColumns(image, threshold)
+
+    spans: list[tuple[int, int]] = []
+    start = None
+    for x, hasContent in enumerate(filled):
+        if hasContent and (start is None):
+            start = x
+        elif (not hasContent) and (start is not None):
+            spans.append((start, x - 1))
+            start = None
+    if start is not None:
+        spans.append((start, len(filled) - 1))
+
+    if len(spans) < 2:
+        return [TrimTransparent(pixmap, threshold)]
+    return [TrimTransparent(pixmap.copy(x0, 0, x1 - x0 + 1, pixmap.height()), threshold) for x0, x1 in spans]
+
+
+def StackPieces(pieces: list[QPixmap], gap: int) -> QPixmap:
+    """The pieces one under the other, each centred, `gap` pixels apart."""
+    width = max(piece.width() for piece in pieces)
+    height = sum(piece.height() for piece in pieces) + (gap * (len(pieces) - 1))
+    stacked = QPixmap(width, height)
+    stacked.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(stacked)
+    y = 0
+    for piece in pieces:
+        painter.drawPixmap((width - piece.width()) // 2, y, piece)
+        y += piece.height() + gap
+    painter.end()
+    return stacked
+
+
 def StackSprites(pixmap: QPixmap, threshold: int = 8, gap: int | None = None) -> QPixmap:
     """Split a sprite sheet on its empty columns and restack the pieces vertically.
 
@@ -137,39 +176,13 @@ def StackSprites(pixmap: QPixmap, threshold: int = 8, gap: int | None = None) ->
     """
     if pixmap.isNull():
         return pixmap
-    image = pixmap.toImage().convertToFormat(QImage.Format.Format_ARGB32)
-    filled = _AlphaColumns(image, threshold)
-
-    spans: list[tuple[int, int]] = []
-    start = None
-    for x, hasContent in enumerate(filled):
-        if hasContent and start is None:
-            start = x
-        elif not hasContent and start is not None:
-            spans.append((start, x - 1))
-            start = None
-    if start is not None:
-        spans.append((start, len(filled) - 1))
-
-    if len(spans) < 2:
-        return TrimTransparent(pixmap, threshold)
-
-    pieces = [TrimTransparent(pixmap.copy(x0, 0, x1 - x0 + 1, pixmap.height()), threshold)
-              for x0, x1 in spans]
-    width = max(piece.width() for piece in pieces)
+    pieces = SpritePieces(pixmap, threshold)
+    if len(pieces) < 2:
+        return pieces[0]
     if gap is None:
         tallest = max(piece.height() for piece in pieces)
         gap = max(GAP_MIN_PX, round(tallest * GAP_RATIO))
-    height = sum(piece.height() for piece in pieces) + gap * (len(pieces) - 1)
-    stacked = QPixmap(width, height)
-    stacked.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(stacked)
-    y = 0
-    for piece in pieces:
-        painter.drawPixmap((width - piece.width()) // 2, y, piece)
-        y += piece.height() + gap
-    painter.end()
-    return stacked
+    return StackPieces(pieces, gap)
 
 
 # ---- dialog pieces (confirm, report) ----

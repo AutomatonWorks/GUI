@@ -1,4 +1,4 @@
-from automaton_gui.Energy import SPLIT_EVEN, SPLIT_FILL, RoundEnergy, SplitEnergy
+from automaton_gui.Energy import SPLIT_EVEN, SPLIT_FILL, PlanRefill, RoundEnergy, SplitEnergy
 
 
 def _ZzzBatteryToArray(value, denominations):
@@ -67,3 +67,24 @@ def test_RoundWithBonus():
     assert RoundEnergy(181, 60, 9960, 80, 40) == 160
     assert RoundEnergy(0, 20, 9980, 60, 20) == 0
     assert RoundEnergy(115, 20, 9980, 60, 20) == 100
+
+
+# ZZZ: backup charge (1 each) then ether batteries (60 each)
+def test_RefillSpendsTheFirstItemBeforeTheNextLikeTheGame():
+    assert PlanRefill(236, 960, [1, 60], [79, 323]) == [79, 11]
+
+
+def test_RefillTakesOnlyTheGapOfTheFirstItem():
+    assert PlanRefill(50, 80, [1, 60], [79, 323]) == [30, 0]
+
+
+def test_RefillIsEmptyWhenTheEnergyOnHandIsEnough():
+    assert PlanRefill(300, 240, [1, 60], [79, 323]) == [0, 0]
+
+
+def test_RefillLeavesAnUnknownLeadingItemAtZero():
+    assert PlanRefill(236, 960, [1, 60], [None, None]) == [0, 13]
+
+
+def test_RefillCapsTheLastItemAtWhatYouOwn():
+    assert PlanRefill(0, 960, [1, 60], [0, 5]) == [0, 5]

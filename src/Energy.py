@@ -53,3 +53,22 @@ def _EvenSplit(value: int, denominations: list[int]) -> list[int]:
         runs.extend([denom] * count)
     runs.sort(reverse=True)
     return runs
+
+
+def PlanRefill(onHand: int, target: int, units: list[int], owned: list[int | None]) -> list[int]:
+    """How many of each refill item cover target - onHand, items spent in order like the game's own
+    Quick Use: each takes what the rest of the gap needs, capped by what you own. An item of unknown
+    stock (None) defaults to 0 unless it is the last one, so a guess never lands on a resource that
+    may not be there."""
+    remaining = target - onHand
+    counts = []
+    for index, unit in enumerate(units):
+        isLast = index == (len(units) - 1)
+        if (owned[index] is None) and not isLast:
+            counts.append(0)
+            continue
+        need = max(0, -(-remaining // unit))
+        count = need if (owned[index] is None) else min(owned[index], need)
+        counts.append(count)
+        remaining -= count * unit
+    return counts
