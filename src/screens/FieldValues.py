@@ -4,7 +4,7 @@ from PySide6.QtCore import QDate, QDateTime
 from PySide6.QtWidgets import QComboBox
 
 from automaton_gui import Secrets
-from automaton_gui.screens.SettingsSchema import Setting, SettingType, NormalizeChoices
+from automaton_gui.screens.SettingsSchema import NormalizeChoices, Setting, SettingType
 
 
 class FieldValues:

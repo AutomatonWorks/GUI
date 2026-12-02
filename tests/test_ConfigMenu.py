@@ -13,7 +13,6 @@ from automaton_gui.Fakes import (
     FAKE_TYPES,
     FakeConfig,
 )
-
 from automaton_gui.screens.AccountsFile import DisplayAccountName
 from automaton_gui.screens.ConfigEditor import IniEditor
 from automaton_gui.screens.Launch import LaunchGUI

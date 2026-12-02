@@ -1,8 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-
-from typing import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -287,6 +286,7 @@ class SettingFields:
 
     def _Browse(self, name: str, s: Setting) -> None:
         from PySide6.QtWidgets import QFileDialog
+
         from automaton_gui.Version import VersionedTitle
 
         current = self._controls[name].text().strip()

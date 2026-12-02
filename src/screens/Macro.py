@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
-from automaton_gui import Game as game_conf
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QApplication,
@@ -17,6 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from automaton_gui import Game as game_conf
 from automaton_gui import GUIConstants as gc
 from automaton_gui.framework.Widgets import ApplyFont, Separator
 from automaton_gui.framework.Window import GuiApp

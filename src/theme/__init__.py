@@ -2,13 +2,13 @@ from automaton_gui.theme import Palettes
 from automaton_gui.theme.Palettes import (
     DEFAULT,
     STRUCTURE,
-    Palette,
     AllIds,
     Darken,
     Get,
     Has,
     HexOf,
     Mix,
+    Palette,
 )
 from automaton_gui.theme.Theme import ThemeEngine, theme
 

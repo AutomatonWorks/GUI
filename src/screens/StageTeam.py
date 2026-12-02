@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
 
 from automaton_gui.screens.AccountsFile import ACCOUNT_PREFIX
 from automaton_gui.screens.IniFile import IniApply, IniRead

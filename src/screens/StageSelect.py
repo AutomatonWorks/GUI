@@ -1,9 +1,7 @@
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
-from automaton_gui.ipc import Reply
-from automaton_gui import Game as game_conf
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIntValidator
 from PySide6.QtWidgets import (
@@ -16,10 +14,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from automaton_gui import Game as game_conf
 from automaton_gui import GUIConstants as gc
 from automaton_gui.framework.Widgets import ApplyFont
 from automaton_gui.framework.Window import EnterRouter, GuiApp
 from automaton_gui.I18n import T
+from automaton_gui.ipc import Reply
 from automaton_gui.screens.StageAmountPanel import AMOUNT_MAX_LEN_ENERGY, StageAmountPanel
 from automaton_gui.screens.StageList import GroupedList
 from automaton_gui.screens.StageModel import (
@@ -31,10 +31,10 @@ from automaton_gui.screens.StageModel import (
     StageDefaults,
     StageType,
 )
-from automaton_gui.screens.StageTeam import TeamChoice, ActiveAccountSection, TeamChoiceFor
-from automaton_gui.screens.WrappingValue import WrappingValue
+from automaton_gui.screens.StageTeam import ActiveAccountSection, TeamChoice, TeamChoiceFor
 from automaton_gui.screens.StageTypeChips import TypeChips
 from automaton_gui.screens.TeamPicker import TeamPicker
+from automaton_gui.screens.WrappingValue import WrappingValue
 
 # ---- layout constants (edit these to restyle this screen) ----
 ROOT_MARGINS = (gc.MARGIN_SCREEN_SIDE, 14, gc.MARGIN_SCREEN_SIDE, 18)

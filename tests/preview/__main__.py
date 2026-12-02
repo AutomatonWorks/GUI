@@ -19,7 +19,6 @@ Game.Register(GameConf)
 from automaton_gui.App import BuildApp  # noqa: E402
 from automaton_gui.theme import Palettes  # noqa: E402
 from automaton_gui.theme.Theme import theme  # noqa: E402
-
 from preview import Registry  # noqa: E402
 
 DEFAULT_OUT = TESTS_DIR / "_preview"

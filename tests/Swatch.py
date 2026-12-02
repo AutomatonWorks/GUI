@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.theme import Palettes
-from automaton_gui.theme.Palettes import Palette, HexOf
+from automaton_gui.theme.Palettes import HexOf, Palette
 from automaton_gui.theme.Theme import theme
 
 # Standalone palette preview: a grid of color swatches plus sample widgets, with

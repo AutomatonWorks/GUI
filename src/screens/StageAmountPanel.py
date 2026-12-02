@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from automaton_gui import Game as game_conf
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QIntValidator, QPainter, QPixmap
 from PySide6.QtWidgets import (
@@ -14,10 +13,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from automaton_gui import Game as game_conf
 from automaton_gui import GUIConstants as gc
 from automaton_gui.framework.SvgArt import IsSvg, ThemedSvgPixmap
 from automaton_gui.framework.Widgets import ApplyFont, SpritePieces, StackPieces, TrimTransparent
-from automaton_gui.screens.TeamPicker import TeamPicker, CaptionLabel
 from automaton_gui.screens.StageModel import (
     AMOUNT_RANGE_ENERGY,
     BONUS_CHOOSE,
@@ -31,6 +30,7 @@ from automaton_gui.screens.StageModel import (
     StageType,
 )
 from automaton_gui.screens.StagePreview import OptimalRuns, RunsSummary, SpentAndRuns
+from automaton_gui.screens.TeamPicker import CaptionLabel, TeamPicker
 from automaton_gui.screens.WrappingValue import WrappingValue
 
 # ---- layout constants (edit these to restyle the amount column) ----

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import sys
-from typing import Callable
+from collections.abc import Callable
 
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QWidget
 
+from automaton_gui import Game as game_conf
 from automaton_gui.framework.Anchor import AnchorOverWindow, SetAnchorProvider
 from automaton_gui.framework.Assets import AppIcon, SetTaskbarIdentity
 from automaton_gui.framework.WheelGuard import InstallWheelGuard
@@ -17,9 +18,7 @@ from automaton_gui.Payloads import (
     ParseMacroSections,
     ParseStageDefaults,
 )
-from automaton_gui.Perf import PerfTimer, MetricsEnabled
-
-from automaton_gui import Game as game_conf
+from automaton_gui.Perf import MetricsEnabled, PerfTimer
 
 WINDOW_TITLE = f"{game_conf.APP_NAME} (Python GUI)"
 

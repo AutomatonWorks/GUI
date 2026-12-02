@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QWidget
 
 from automaton_gui.framework.Widgets import ApplyFont
+from automaton_gui.Game import PRESET_SKIP_KEY
 from automaton_gui.screens.PresetStage import (
     PresetStagePicker,
     ReadPresetStage,
@@ -13,7 +14,6 @@ from automaton_gui.screens.PresetStage import (
     StageName,
 )
 from automaton_gui.screens.SettingsSchema import Setting, SettingType
-from automaton_gui.Game import PRESET_SKIP_KEY
 from automaton_gui.theme.Palettes import HexOf
 from automaton_gui.theme.Theme import theme
 

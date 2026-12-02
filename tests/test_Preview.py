@@ -1,4 +1,5 @@
 import preview
+
 from automaton_gui.framework.Window import GuiApp
 from automaton_gui.theme import Palettes
 

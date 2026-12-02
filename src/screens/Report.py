@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont
@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
 
 from automaton_gui import GUIConstants as gc
 from automaton_gui.framework.ResultDialog import DIALOG_ROOT_MARGINS, ResultDialog
-from automaton_gui.framework.Widgets import HeaderLayout, ApplyFont, DetailHeader, MakeButton
+from automaton_gui.framework.Widgets import ApplyFont, DetailHeader, HeaderLayout, MakeButton
 from automaton_gui.screens.ClipboardCopy import CopyFenced, CopyLastRunLog
 
 # ---- layout constants (edit these to restyle this screen) ----

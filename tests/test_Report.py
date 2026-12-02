@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QApplication, QPlainTextEdit, QPushButton
 
-from automaton_gui.screens.Report import ReportGUI, OpenReportGui
+from automaton_gui.screens.Report import OpenReportGui, ReportGUI
 
 
 def _Dismissals():

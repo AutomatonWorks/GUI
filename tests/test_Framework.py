@@ -2,13 +2,13 @@ import ctypes
 import sys
 
 import pytest
+from Demo import DemoWindow
 from PySide6.QtCore import QEvent, QRect, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import QApplication, QWidget
 
 from automaton_gui.App import BuildApp
 from automaton_gui.framework import Anchor
-from Demo import DemoWindow
 from automaton_gui.framework.Window import EnterRouter, GuiApp
 from automaton_gui.theme import Palettes
 from automaton_gui.theme.Theme import theme

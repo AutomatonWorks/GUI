@@ -1,7 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QPainter, QPainterPath, QPixmap
@@ -16,10 +16,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from automaton_gui.ipc import Reply
 from automaton_gui import GUIConstants as gc
 from automaton_gui.framework.ResultDialog import DIALOG_ROOT_MARGINS, ResultDialog
 from automaton_gui.framework.Widgets import ApplyFont, MakeButton, Separator
+from automaton_gui.ipc import Reply
 
 # ---- layout constants (edit these to restyle this screen) ----
 WIN_WIDTH = 600

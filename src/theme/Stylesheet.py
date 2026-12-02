@@ -8,7 +8,7 @@ from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPolygonF
 
 from automaton_gui import GUIConstants as gc
-from automaton_gui.theme.Palettes import Palette, Darken, HexOf, Mix
+from automaton_gui.theme.Palettes import Darken, HexOf, Mix, Palette
 
 # The app-wide QSS built from one palette. Qt lets us drive the whole UI from one
 # stylesheet string, so each control group below gets the same derived colors

@@ -1,14 +1,13 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
+from automaton_gui import Game as game_conf
 from automaton_gui.I18n import T
 from automaton_gui.screens.AccountsFile import ACCOUNT_PREFIX, DisplayAccountName, ExistingAccounts
 from automaton_gui.screens.ConfigEditor import IniEditor
 from automaton_gui.screens.GameExe import ExeProblem
-
-from automaton_gui import Game as game_conf
 from automaton_gui.screens.SharedSettings import DevSection
 
 # The generic parts of the two conf editors (ConfSchemas.ahk2's ConfSchema +

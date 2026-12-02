@@ -1,16 +1,16 @@
+from dataclasses import replace
+
+import pytest
+from PySide6.QtWidgets import QPushButton
+
 from automaton_gui import Game as game_conf
+from automaton_gui.Energy import SPLIT_FILL
 from automaton_gui.Fakes import (
     FAKE_DEFAULTS,
     FAKE_STAGES,
     FAKE_TYPES,
 )
 from automaton_gui.Payloads import ParseStageTables
-from dataclasses import replace
-
-import pytest
-from PySide6.QtWidgets import QPushButton
-
-from automaton_gui.Energy import SPLIT_FILL
 from automaton_gui.screens.StageList import BADGE_ROLE
 from automaton_gui.screens.StageModel import (
     BONUS_CHOOSE,
@@ -26,8 +26,7 @@ from automaton_gui.screens.StageModel import (
     StageDefaults,
     StageType,
 )
-from automaton_gui.screens.StageSelect import StageSelectGUI, OpenStageSelectGui
-
+from automaton_gui.screens.StageSelect import OpenStageSelectGui, StageSelectGUI
 
 # What ZZZ's StageDatabase energy hooks send for these three types.
 COFFEE_TYPES = [

@@ -5,7 +5,7 @@ import itertools
 from PySide6.QtGui import QAction
 
 from automaton_gui.framework.Window import GuiApp
-from automaton_gui.screens.ConfigMenu import ConfigMenuData, BuildConfigMenus
+from automaton_gui.screens.ConfigMenu import BuildConfigMenus, ConfigMenuData
 
 
 class TrayMenuHost(GuiApp):

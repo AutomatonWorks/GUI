@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import ctypes
-import sys
 import re
+import sys
 from dataclasses import dataclass
 
 from automaton_gui.framework import KeyNames

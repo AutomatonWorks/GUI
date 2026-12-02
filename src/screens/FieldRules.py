@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from automaton_gui.screens.SettingsSchema import Setting, SettingType
 

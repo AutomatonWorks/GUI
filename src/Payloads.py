@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from automaton_gui.ipc import Message
 
@@ -53,7 +53,7 @@ def ParseStageTables(rawTypes: list, rawStages: dict, rawBadges: dict):
 def ParseEnergy(raw: dict):
     """EnergyConfig from the payload's `energy` block (StageDatabaseCore.EnergyPayloadJson)."""
     from automaton_gui.Energy import SPLIT_EVEN
-    from automaton_gui.screens.StageModel import BONUS_NONE, BonusConfig, EnergyConfig, FACT_RUNS, FACT_SPENT
+    from automaton_gui.screens.StageModel import BONUS_NONE, FACT_RUNS, FACT_SPENT, BonusConfig, EnergyConfig
 
     rawBonus = raw.get("bonus", {})
     return EnergyConfig(

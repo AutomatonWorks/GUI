@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import ctypes
 import sys
+from collections.abc import Callable, Iterable
 from ctypes import wintypes
-from typing import Callable, Iterable
 
 from PySide6.QtGui import QScreen
 from PySide6.QtWidgets import QApplication, QWidget

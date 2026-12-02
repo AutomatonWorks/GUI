@@ -4,7 +4,7 @@ import pytest
 
 from automaton_gui.App import BuildApp
 from automaton_gui.theme import Palettes
-from automaton_gui.theme.Palettes import Palette, Darken, HexOf, Mix
+from automaton_gui.theme.Palettes import Darken, HexOf, Mix, Palette
 from automaton_gui.theme.Theme import ThemeEngine
 
 _ROLES = [

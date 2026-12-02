@@ -6,7 +6,7 @@ import unicodedata
 import warnings
 from functools import lru_cache
 
-from PySide6.QtCore import QKeyCombination, QLibraryInfo, QTranslator, Qt
+from PySide6.QtCore import QKeyCombination, QLibraryInfo, Qt, QTranslator
 from PySide6.QtGui import QKeySequence
 
 LANGUAGE_ID_MASK = 0xFFFF
