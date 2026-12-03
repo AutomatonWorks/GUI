@@ -150,7 +150,7 @@ def ConfigFromPayload(data: dict, notifyAhk: Callable[[Message], None]):
         stageTypes=stageTypes,
         stageStages=stageStages,
         placeholder=cfg.get("placeholder", ""),
-        stageTeams=ParseStageTeams(cfg["stage_teams"]) if cfg.get("stage_teams") else None,
+        stageTeams=ParseStageTeams(cfg["stage_teams"], cfg.get("conf_file", "")) if cfg.get("stage_teams") else None,
         locks=cfg.get("locks", []),
         locksFile=cfg.get("locks_file", ""),
         backupsDir=cfg.get("backups_dir", ""),

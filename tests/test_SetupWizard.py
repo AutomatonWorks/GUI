@@ -21,7 +21,7 @@ from automaton_gui.screens.wizard.SummaryStep import SummaryStep
 from automaton_gui.screens.wizard.WelcomeStep import WelcomeStep
 
 TEAMS = (TeamOption(1, "Sunna team", (), "SlotA", "HaveA", "MindSunna", "Sunna"),)
-TEAM_CONFIG = StageTeamsConfig(key="StageTeams", teams=TEAMS, defaultKey="DefaultTeam")
+TEAM_CONFIG = StageTeamsConfig(key="StageTeams", allTeams=TEAMS, defaultKey="DefaultTeam")
 
 
 @pytest.fixture

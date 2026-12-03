@@ -48,6 +48,16 @@ def test_DisabledTeamsFallBack():
     assert choice.TeamFor(1, 2) == 1
 
 
+def test_DevOnlyTeamFollowsDevModeLive(tmp_path):
+    conf = tmp_path / "game.conf"
+    testTeam = TeamOption(98, "Corin, Nekomata and Piper", slotKey="TestTeam", devOnly=True)
+    config = StageTeamsConfig("StageTeams", 3, (MIYABI, testTeam), confFile=str(conf))
+    conf.write_text("[Dev]\nDev=0\n", encoding="utf-8")
+    assert config.teams == (MIYABI,)
+    conf.write_text("[Dev]\nDev=1\n", encoding="utf-8")
+    assert config.teams == (MIYABI, testTeam)
+
+
 def test_OnlyTeamsWithASlotAreOffered(tmp_path):
     accounts = _Accounts(tmp_path, "MiyabiTeam=0\nYsgTeam2=5\nRemielleTeam=16\n")
     choice = TeamChoiceFor(CONFIG, accounts, "Account0")

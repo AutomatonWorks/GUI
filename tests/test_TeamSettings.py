@@ -9,7 +9,7 @@ TEAMS = (
     TeamOption(2, "Sunna other", (), "SlotB", "HaveB", "MindSunna", "Sunna"),
     TeamOption(3, "Miyabi team", (), "SlotC", "HaveC", "MindMiyabi", "Miyabi"),
 )
-CONFIG = StageTeamsConfig(key="StageTeams", teams=TEAMS, defaultKey="DefaultTeam")
+CONFIG = StageTeamsConfig(key="StageTeams", allTeams=TEAMS, defaultKey="DefaultTeam")
 
 
 def _Window(tmp_path, accounts: dict, account: str = "Account0") -> TeamSettingsGUI:

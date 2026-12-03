@@ -27,6 +27,7 @@ class TeamOption:
     mindscapeKey: str = ""  # the account key of the main agent's mindscape; shared by teams with the same agent
     mindscapeLabel: str = ""
     variants: tuple[tuple[str, tuple[str, ...]], ...] = ()  # (label, images) per mindscape level, 0 first
+    devOnly: bool = False  # offered only while dev mode is on
 
     def AtMindscape(self, mindscape: int) -> tuple[str, tuple[str, ...]]:
         """The label and portraits the team plays with at `mindscape`; the payload's own when it sent no variants."""
@@ -46,9 +47,17 @@ def _Variants(raw: list | None) -> tuple[tuple[str, tuple[str, ...]], ...]:
 class StageTeamsConfig:
     key: str = ""
     defaultTeam: int = 0
-    teams: tuple[TeamOption, ...] = ()
+    allTeams: tuple[TeamOption, ...] = ()
     placeholder: str = ""  # art shown where the portraits go until a stage is picked
     defaultKey: str = ""  # the account key of the team the launcher and the macro menu fight with
+    confFile: str = ""  # where dev mode is read
+
+    @property
+    def teams(self) -> tuple[TeamOption, ...]:
+        """The teams to offer, dev-only ones included only while dev mode is on: read on every
+        call, so a window opened after toggling dev mode already follows it."""
+        devMode = bool(self.confFile) and (IniRead(self.confFile, "Dev", "Dev", "0").strip() == "1")
+        return tuple(team for team in self.allTeams if devMode or (not team.devOnly))
 
 
 @dataclass
@@ -68,7 +77,7 @@ class TeamChoice:
         return self.defaultTeam if self.defaultTeam in ids else ids[0]
 
 
-def ParseStageTeams(raw: dict | None) -> StageTeamsConfig:
+def ParseStageTeams(raw: dict | None, confFile: str = "") -> StageTeamsConfig:
     raw = raw or {}
     teams = tuple(
         TeamOption(
@@ -80,12 +89,13 @@ def ParseStageTeams(raw: dict | None) -> StageTeamsConfig:
             str(t.get("mindscape_key", "")),
             str(t.get("mindscape_label", "")),
             _Variants(t.get("by_mindscape")),
+            bool(t.get("dev_only", False)),
         )
         for t in raw.get("teams", [])
     )
     return StageTeamsConfig(
         str(raw.get("key", "")), int(raw.get("default", 0) or 0), teams, str(raw.get("placeholder", "")),
-        str(raw.get("default_key", "")))
+        str(raw.get("default_key", "")), confFile)
 
 
 def DecodeStageTeams(text: str) -> dict[tuple[int, int], int]:

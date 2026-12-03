@@ -21,7 +21,7 @@ TEAMS = (
     TeamOption(2, M1[0], M1[1], "SlotB", "HaveB", "MindMiyabi", "Miyabi", VARIANTS),
     TeamOption(3, "Plain team", (ASTRA,), "SlotC", "HaveC", "", ""),
 )
-CONFIG = StageTeamsConfig(key="StageTeams", teams=TEAMS, defaultKey="DefaultTeam")
+CONFIG = StageTeamsConfig(key="StageTeams", allTeams=TEAMS, defaultKey="DefaultTeam")
 
 
 def _Window(tmp_path, keys: dict) -> TeamSettingsGUI:

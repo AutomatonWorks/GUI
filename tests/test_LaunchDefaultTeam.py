@@ -17,7 +17,7 @@ def _Config(tmp_path, **account):
     accountsFile = tmp_path / "Accounts.ini"
     IniApply(accountsFile, {("Account0", "mail"): "a@b.c", **{("Account0", k): v for k, v in account.items()}})
     cfg = FakeConfig(confFile=str(conf), accountsFile=str(accountsFile))
-    cfg.stageTeams = StageTeamsConfig(teams=TEAMS, defaultKey="DefaultTeam")
+    cfg.stageTeams = StageTeamsConfig(allTeams=TEAMS, defaultKey="DefaultTeam")
     return cfg
 
 

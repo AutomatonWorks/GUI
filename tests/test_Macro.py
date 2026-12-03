@@ -106,7 +106,7 @@ TEAMS = (
 
 def _TeamConfig(tmp_path, **account):
     cfg = _MacroConfig(tmp_path)
-    cfg.stageTeams = StageTeamsConfig(teams=TEAMS, defaultKey="DefaultTeam")
+    cfg.stageTeams = StageTeamsConfig(allTeams=TEAMS, defaultKey="DefaultTeam")
     IniApply(cfg.accountsFile, {("Account0", key): value for key, value in account.items()})
     return cfg
 
