@@ -51,7 +51,7 @@ FAKE_OPTIONS = [
     LaunchItem("log_in", "Log in", "Starts ZZZ, logs in and leaves you in the open world."),
     LaunchItem("dailies", "Do dailies", "Starts ZZZ, logs in and claims your Battle Pass, mail, and daily missions."),
     LaunchItem(
-        "dailies_battery", "Do dailies and battery",
+        "dailies_energy", "Do dailies and battery",
         "Starts ZZZ, logs in, does your dailies, then uses all battery.\nCurrently configured auto-farm stage: Lumina Square",
         preset=True, badge="x2",
     ),
