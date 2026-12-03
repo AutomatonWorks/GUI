@@ -45,7 +45,7 @@ class LaunchItem:
     id: int
     label: str
     tip: str = ""
-    # True for the preset launch modes (LaunchOption.PRESET_AUTO/OUTPOSTS) -
+    # True for the preset launch modes (LaunchOption.DAILIES_ENERGY/EVERYTHING) -
     # AHK sets this, Python never hardcodes the numeric mode ids (see _select).
     preset: bool = False
     badge: str = ""  # drop-bonus pill ("x2"/"x3"), empty for none

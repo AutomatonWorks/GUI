@@ -127,6 +127,24 @@ def test_ParseStageTablesAppliesOnlyListedBadges():
     assert [s.badge for s in stages[2]] == ["", "x3"]
 
 
+def _ChipIds(window):
+    return [window._typeChips.Chip(i).typeID for i in range(window._typeChips.count())]
+
+
+def test_PresetPickerLeavesOutTheTypesThePresetCannotFarm(qapp):
+    types, stages = ParseStageTables(
+        [{"id": 1, "name": "Area Patrol"}, {"id": 6, "name": "Notorious Hunt", "presetAllowed": 0},
+         {"id": 7, "name": "Expert Challenge", "presetAllowed": 0}],
+        {"1": [{"id": 1, "name": "a"}], "6": [{"id": 1, "name": "b"}], "7": [{"id": 1, "name": "c"}]},
+        {},
+    )
+    savedOnAHiddenType = StageDefaults(6, 1, 0)
+    preset = StageSelectGUI(types, stages, savedOnAHiddenType, preset=True)
+    assert _ChipIds(preset) == [1]
+    assert preset._CurrentTypeId() == 1
+    assert _ChipIds(StageSelectGUI(types, stages, savedOnAHiddenType)) == [1, 6, 7]
+
+
 def test_SelectingTypeFiltersStages(qapp):
     window = _Window()
     window._SelectTypeById(2)

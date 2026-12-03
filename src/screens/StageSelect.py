@@ -136,7 +136,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         if teamChoice is None:
             teamChoice = TeamChoiceFromConfig(config)
         self._teamChoice = teamChoice
-        self._types = list(types)
+        self._types = PickerTypes(types, self._preset)
         self._stages = {int(k): list(v) for k, v in stages.items()}
         self._defaults = defaults or StageDefaults()
         self._onConfirm = onConfirm
@@ -409,10 +409,17 @@ def TeamChoiceFromConfig(config) -> TeamChoice | None:
     return TeamChoiceFor(config.stageTeams, config.accountsFile, ActiveAccountSection(config.confFile))
 
 
+def PickerTypes(types, preset: bool) -> list[StageType]:
+    """The type chips the picker shows: a preset picker leaves out what the game's preset run cannot farm."""
+    if not preset:
+        return list(types)
+    return [stageType for stageType in types if stageType.presetAllowed]
+
+
 def StageLayoutKey(types, energy, preset: bool, pickOnly: bool, teamChoice, config) -> tuple:
     """What the window's widgets are built from; two payloads with the same key build the same window."""
     energy = energy or EnergyConfig()
-    chips = tuple((stageType.id, stageType.name, stageType.badge) for stageType in types)
+    chips = tuple((stageType.id, stageType.name, stageType.badge) for stageType in PickerTypes(types, preset))
     teams = None if (teamChoice is None) else (tuple(teamChoice.teams), teamChoice.placeholder)
     strings = tuple(sorted(config.strings.items())) if (config is not None) else None
     return (bool(preset), bool(pickOnly), chips, tuple(energy.facts), energy.stepper, energy.bonus.state, teams, strings)

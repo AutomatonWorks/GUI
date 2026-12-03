@@ -86,7 +86,7 @@ FAKE_SECTIONS = [
         "Individual macros",
         3,
         [
-            MacroItem("do_dailies", "Do Errands"),
+            MacroItem("do_errands", "Do Errands"),
             MacroItem("claim_mail", "Claim Mail"),
             MacroItem("claim_bp", "Claim BP"),
             MacroItem("do_temple", "Do Temple"),
@@ -102,8 +102,8 @@ FAKE_SECTIONS = [
         "Combination macros",
         4,
         [
-            MacroItem("base_auto", "Do dailies"),
-            MacroItem("preset_auto", "Do dailies and battery"),
+            MacroItem("do_dailies", "Do dailies"),
+            MacroItem("do_dailies_energy", "Do dailies and battery"),
             MacroItem("do_everything", "Do everything"),
             MacroItem("clean_inventory", "Clean Inventory"),
         ],
@@ -172,7 +172,7 @@ FAKE_CONFIRM_MESSAGE = (
     "The following was selected:\n\n"
     "Type\t\t\tArea Patrol\n"
     "Stage\t\t\tWind & Pyrois\n"
-    "Full Auto Mode:\t\tEnabled\n"
+    "Dailies and battery:\tEnabled\n"
     "Coffee:\t\t\tSpecial (+80)\n"
     "Inputted battery:\t\t160\n"
     "Total battery:\t\t240\n"
