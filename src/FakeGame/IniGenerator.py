@@ -22,7 +22,7 @@ CONF = IniFile(
             Key("log_level", "INFO"),
             Key("language", "en"),
             Key("theme", "Win11Light"),
-            Key("launchMode", 0),
+            Key("launchMode", "launch_menu"),
             Key("show_report", 1),
             *OverlayKeys(),
             Key("activeAccount", 0),

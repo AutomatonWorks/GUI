@@ -42,11 +42,11 @@ LAUNCH_BUTTON_FONT_SIZE = 15
 
 @dataclass(frozen=True)
 class LaunchItem:
-    id: int
+    id: str  # the launch mode's key
     label: str
     tip: str = ""
     # True for the preset launch modes (LaunchOption.DAILIES_ENERGY/EVERYTHING) -
-    # AHK sets this, Python never hardcodes the numeric mode ids (see _select).
+    # the game sets this, Python never hardcodes the mode keys (see _select).
     preset: bool = False
     badge: str = ""  # drop-bonus pill ("x2"/"x3"), empty for none
 
@@ -170,14 +170,14 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
     # picker leaves nothing on screen. Only once a stage is actually
     # confirmed - or the account already has one and opted out of asking -
     # does the window close and the reply go out.
-    def _Select(self, mode: int) -> None:
+    def _Select(self, mode: str) -> None:
         item = next((o for o in self._options if o.id == mode), None)
         if item is not None and item.preset and not self._PresetReadyToLaunch():
             self._PickPresetStageThen(mode)
             return
         self._ConfirmAndClose(mode)
 
-    def _ConfirmAndClose(self, mode: int) -> None:
+    def _ConfirmAndClose(self, mode: str) -> None:
         self._confirmed = True
         if self._onSelect is not None:
             self._onSelect(mode)
@@ -222,7 +222,7 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         typeID = int(IniRead(accountsFile, section, PRESET_TYPE_KEY, "0") or 0)
         return skip and bool(typeID)
 
-    def _PickPresetStageThen(self, mode: int) -> None:
+    def _PickPresetStageThen(self, mode: str) -> None:
         section = self._CurrentAccountSection()
         if section is None:
             self._ConfirmAndClose(mode)
@@ -262,7 +262,7 @@ def OpenLaunchGui(
 
     selectedTeam = currentTeam
 
-    def OnSelect(mode: int) -> None:
+    def OnSelect(mode: str) -> None:
         data: dict = {"mode": mode}
         if selectedTeam is not None:
             data["team"] = selectedTeam

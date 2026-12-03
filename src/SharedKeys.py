@@ -98,7 +98,7 @@ def ModsToggleKey(default: str = "F6", note: str = "") -> Key:
 
 def RemoteKeys() -> list[Key]:
     return [
-        Key("remoteLaunch", "", "Set by Ultra-Automaton to start one run, the automaton clears it"),
+        Key("remoteLaunch", "", "Set by Ultra-Automaton to start one run by launch mode key, the automaton clears it"),
         Key("remoteMacro", "", "Set by Ultra-Automaton to run one macro, the automaton clears it"),
     ]
 

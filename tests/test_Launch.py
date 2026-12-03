@@ -34,7 +34,7 @@ def test_ButtonGridMatchesOptions(qapp):
 
 
 def test_BadgeIsPaintedNotAddedToTheLabel(qapp):
-    window = LaunchGUI([LaunchItem(4, "Full farm", preset=True, badge="x3"), LaunchItem(1, "Open")])
+    window = LaunchGUI([LaunchItem("farm", "Full farm", preset=True, badge="x3"), LaunchItem("open", "Open")])
     assert [b.text() for b in window._buttons] == ["Full farm", "Open"]
     assert window._buttons[0]._badge == "x3"
     assert not hasattr(window._buttons[1], "_badge")

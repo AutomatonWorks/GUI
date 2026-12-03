@@ -45,20 +45,20 @@ atexit.register(_FAKE_FILES_DIR.cleanup)
 
 # ---- Launch ------------------------------------------------------------------
 
-# Mirrors LaunchOption.BUTTONS from types/LaunchOption.ahk2.
+# Mirrors ZZZ's LaunchOption.BUTTONS.
 FAKE_OPTIONS = [
-    LaunchItem(1, "Open the game", "Just starts ZZZ and stops at the login screen so you can log in yourself."),
-    LaunchItem(2, "Log in", "Starts ZZZ, logs in and leaves you in the open world."),
-    LaunchItem(3, "Do dailies", "Starts ZZZ, logs in and claims your Battle Pass, mail, and daily missions."),
+    LaunchItem("open_game", "Open the game", "Just starts ZZZ and stops at the login screen so you can log in yourself."),
+    LaunchItem("log_in", "Log in", "Starts ZZZ, logs in and leaves you in the open world."),
+    LaunchItem("dailies", "Do dailies", "Starts ZZZ, logs in and claims your Battle Pass, mail, and daily missions."),
     LaunchItem(
-        4, "Do dailies and battery",
+        "dailies_battery", "Do dailies and battery",
         "Starts ZZZ, logs in, does your dailies, then uses all battery.\nCurrently configured auto-farm stage: Lumina Square",
         preset=True, badge="x2",
     ),
-    LaunchItem(5, "Do outpost", "Starts ZZZ, logs in and runs your Outpost commissions."),
-    LaunchItem(6, "Do HZ Withered Domain", "Starts ZZZ, logs in and runs Hollow Zero until this week's rewards are all claimed."),
+    LaunchItem("outposts", "Do outpost", "Starts ZZZ, logs in and runs your Outpost commissions."),
+    LaunchItem("hollow_zero", "Do HZ Withered Domain", "Starts ZZZ, logs in and runs Hollow Zero until this week's rewards are all claimed."),
     LaunchItem(
-        7, "Do everything",
+        "everything", "Do everything",
         "Starts ZZZ, logs in, does your dailies, uses all battery, runs Hollow Zero and completes your Outpost commissions.\n"
         "Currently configured auto-farm stage: Lumina Square",
         preset=True, badge="x2",
@@ -225,7 +225,8 @@ def BuildConfigEditorPreview() -> IniEditor:
 
 FAKE_LANGUAGES = ["English", "Espanol", "Francais", "Deutsch", "Portugues"]
 FAKE_LANGUAGE_DEFAULT = "English"
-FAKE_LAUNCH_MODES = [[option.id, option.label] for option in FAKE_OPTIONS] + [[0, "Ask every time (open this menu)"]]
+FAKE_LAUNCH_MODES = ([[option.id, option.label] for option in FAKE_OPTIONS]
+                     + [["launch_menu", "Ask every time (open this menu)"]])
 
 FAKE_DAILIES_AREAS = [[1, "Sixth Street"], [2, "Waifei"], [3, "Roscaelifer"]]
 

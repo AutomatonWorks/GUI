@@ -56,13 +56,13 @@ def test_GeneralRoundTripsToConf(qapp, tmp_path):
     editor._controls["General.log_level"].setCurrentIndex(LOG_LEVELS.index("DEBUG"))
     editor._controls["General.activeAccount"].setCurrentIndex(1)  # Account2 -> "2"
     editor._controls["General.show_report"].setChecked(False)
-    editor._controls["General.launchMode"].setCurrentIndex(0)  # value 1
+    editor._controls["General.launchMode"].setCurrentIndex(0)  # open_game
     editor.Save()
 
     assert IniRead(conf, "General", "log_level") == "DEBUG"
     assert IniRead(conf, "General", "activeAccount") == "2"
     assert IniRead(conf, "General", "show_report") == "0"
-    assert IniRead(conf, "General", "launchMode") == "1"
+    assert IniRead(conf, "General", "launchMode") == "open_game"
 
 
 # ---- keybinds schema structure ----
