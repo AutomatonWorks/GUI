@@ -115,13 +115,15 @@ class SettingGroup:
     section the screen is writing. `rows` is a list of side-by-side settings, so
     a group can put "Column" and "Row" on one line under one "Training target"
     title instead of spelling the prefix out on every label. An empty title
-    draws no separator."""
+    draws no separator. `tab` is the manager's tab for the group, by its shown
+    name; "" keeps it on the General tab."""
     title: str
     rows: list[list[Setting]]
+    tab: str = ""
 
 
-def Group(title: str, *rows: list[Setting]) -> SettingGroup:
-    return SettingGroup(title, [list(r) for r in rows])
+def Group(title: str, *rows: list[Setting], tab: str = "") -> SettingGroup:
+    return SettingGroup(title, [list(r) for r in rows], tab)
 
 
 def NormalizeChoices(s: Setting, choices: list) -> None:
