@@ -583,9 +583,6 @@ def test_GameKeysClashWithHotkeysToo(qapp, tmp_path):
     )
     bag = editor._controls["GameKeySettings.bag"]
     bag.edit.StartListening()
-    _Tap(bag.edit, 0x4D)
-    assert editor.ValueOf("GameKeySettings.bag") == "b"
-    assert "Map" in bag.warning.text()
     _Tap(bag.edit, VK_F5)
     assert editor.ValueOf("GameKeySettings.bag") == "b"
     assert "Macro" in bag.warning.text()

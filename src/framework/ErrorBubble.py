@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QAbstractScrollArea, QLabel, QStackedWidget, QWidg
 # ---- look (edit these to restyle every validation message) ----
 ERROR_COLOR = "#C42B1C"
 BUBBLE_STYLE = f"background: {ERROR_COLOR}; color: #FFFFFF; border-radius: 4px; padding: 3px 7px;"
+NOTE_STYLE = "background: #DCEBFA; color: #0B3D6E; border: 1px solid #A9CBEF; border-radius: 4px; padding: 2px 6px;"
 BUBBLE_GAP = 2
 REPOSITION_EVENTS = (QEvent.Type.Move, QEvent.Type.Resize, QEvent.Type.Show)
 
@@ -25,9 +26,17 @@ class ErrorBubble(QLabel):
         anchor.destroyed.connect(self.deleteLater)
 
     def ShowMessage(self, message: str) -> None:
+        self._Show(message, BUBBLE_STYLE)
+
+    def ShowNote(self, message: str) -> None:
+        """Same bubble in blue: something changed on its own, nothing is wrong."""
+        self._Show(message, NOTE_STYLE)
+
+    def _Show(self, message: str, style: str) -> None:
         if not message:
             self.hide()
             return
+        self.setStyleSheet(style)
         self.setText(message)
         self._Attach()
         self.adjustSize()

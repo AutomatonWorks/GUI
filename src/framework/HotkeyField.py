@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QEvent, QPoint, Qt, Signal
+from PySide6.QtCore import QEvent, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QCursor, QIcon, QPalette
 from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QMenu, QPushButton, QScrollArea, QWidget
 
@@ -29,7 +29,11 @@ MOUSE_BUTTON_NUMBERS = {
 # Keys a field cannot take by pressing them: Tab and Shift+Tab move between fields, a bare right-click opens this menu
 KEY_MENU_HOTKEYS = (Hotkeys.Hotkey("Tab"), Hotkeys.Hotkey("Tab", "+"), Hotkeys.Hotkey("RButton"))
 
+SWAP_NOTE_MS = 3000
+
 ConflictChecker = Callable[[str], str]
+# Hands the field's current key to the row holding the candidate; returns that row's label, "" if no swap.
+SwapHandler = Callable[[str], str]
 
 
 class HotkeyEdit(QLineEdit):
@@ -61,6 +65,7 @@ class HotkeyEdit(QLineEdit):
         self.onCandidate: Callable[[str], bool] = lambda value: True
         self.onInvalid: Callable[[Hotkeys.Hotkey | None], None] = lambda hotkey: None
         self.prefixSource: Callable[[], str] = lambda: self._value
+        self.advanceAfterCapture: Callable[[], bool] = lambda: True
         self.runKeyMenu: Callable[[QMenu, QPoint], QAction | None] = lambda menu, position: menu.exec(position)
         self._ShowIdle()
 
@@ -120,7 +125,8 @@ class HotkeyEdit(QLineEdit):
         self._value = value
         self.StopListening()
         self.capturedValue.emit(value)
-        self._AdvanceToNextField()
+        if self.advanceAfterCapture():
+            self._AdvanceToNextField()
 
     # Setting every key in a row: the next field on screen starts listening, Tab still skips it.
     def _AdvanceToNextField(self) -> None:
@@ -267,12 +273,16 @@ class HotkeyField(QWidget):
         self._strings = strings
         self._gameKey = gameKey
         self._conflictChecker: ConflictChecker | None = None
+        self._swapHandler: SwapHandler | None = None
+        self._swappedOnCapture = False
 
         self.edit = HotkeyEdit(strings, gameKey, allowModifiers)
         self._default = self.edit.Normalize(default)
         self.edit.onCandidate = self._AcceptCandidate
         self.edit.onInvalid = self._ShowInvalid
         self.edit.prefixSource = self._PrefixSource
+        # Listening clears the next field's text, which would hide the key the swap just gave it.
+        self.edit.advanceAfterCapture = lambda: not self._swappedOnCapture
         self.edit.capturedValue.connect(self._Captured)
 
         self.clearButton = self._IconButton(ICON_CLEAR, self._Text("hotkey.clear", "Clear"))
@@ -310,6 +320,21 @@ class HotkeyField(QWidget):
     def SetConflictChecker(self, checker: ConflictChecker | None) -> None:
         self._conflictChecker = checker
 
+    def SetSwapHandler(self, handler: SwapHandler | None) -> None:
+        self._swapHandler = handler
+
+    def Accepts(self, value: str) -> bool:
+        parsed = Hotkeys.Parse(value)
+        return (parsed is not None) and (self.edit._ValueFrom(parsed) is not None)
+
+    def ShowNote(self, message: str) -> None:
+        self.warning.ShowNote(message)
+        QTimer.singleShot(SWAP_NOTE_MS, lambda: self._HideNote(message))
+
+    def _HideNote(self, message: str) -> None:
+        if self.warning.text() == message:
+            self._Warn("")
+
     def _Text(self, key: str, default: str, **kwargs) -> str:
         return T(self._strings, key, default, **kwargs)
 
@@ -336,6 +361,11 @@ class HotkeyField(QWidget):
         )
 
     def _AcceptCandidate(self, value: str) -> bool:
+        swappedWith = self._swapHandler(value) if self._swapHandler is not None else ""
+        self._swappedOnCapture = bool(swappedWith)
+        if swappedWith:
+            self.ShowNote(self._Text("hotkey.swapped", "Swapped with {name}.", name=swappedWith))
+            return True
         conflict = self._conflictChecker(value) if self._conflictChecker is not None else ""
         if conflict:
             self._Warn(self._Text("hotkey.conflict", "Already used by {name}. Pick another one.", name=conflict))

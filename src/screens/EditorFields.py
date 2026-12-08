@@ -232,6 +232,8 @@ class SettingFields:
             self._strings, str(s.default).strip(), s.type == SettingType.GAME_KEY, s.allowModifiers
         )
         fieldWidget.SetConflictChecker(lambda value: self._HotkeyConflict(name, value))
+        if s.type == SettingType.GAME_KEY:
+            fieldWidget.SetSwapHandler(lambda value: self._SwapGameKey(name, value))
         self._controls[name] = fieldWidget
         return fieldWidget
 
@@ -250,6 +252,11 @@ class SettingFields:
         return container
 
     def _HotkeyConflict(self, name: str, value: str) -> str:
+        other = self._ClashingKey(name, value)
+        return self.settings[other].label if other is not None else ""
+
+    def _ClashingKey(self, name: str, value: str) -> str | None:
+        """The other key setting already holding `value` that `name` may not share it with."""
         candidate = Hotkeys.Parse(value)
         for other, setting in self.settings.items():
             if (other == name) or not Clashes(self.settings[name], setting):
@@ -261,8 +268,22 @@ class SettingFields:
             else:
                 same = existing.strip().lower() == value.strip().lower()
             if same and existing.strip():
-                return setting.label
-        return ""
+                return other
+        return None
+
+    def _SwapGameKey(self, name: str, value: str) -> str:
+        """Picking a game key another game key holds gives that one this row's old key.
+        Returns the other row's label, or "" when there is nothing to swap with (a hotkey, an empty key)."""
+        other = self._ClashingKey(name, value)
+        if (other is None) or (self.settings[other].type != SettingType.GAME_KEY):
+            return ""
+        otherField = self._controls[other]
+        previous = self._controls[name].value()
+        if not otherField.Accepts(previous):
+            return ""
+        otherField.SetValue(previous)
+        otherField.ShowNote(self.T("hotkey.swapped", "Swapped with {name}.", name=self.settings[name].label))
+        return self.settings[other].label
 
     def _DatePicker(self) -> QDateEdit:
         picker = QDateEdit()
