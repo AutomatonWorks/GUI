@@ -1,3 +1,4 @@
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QPlainTextEdit, QPushButton
 
 from automaton_gui.screens.Report import OpenReportGui, ReportGUI
@@ -46,6 +47,12 @@ def test_CopyErrorFencesClipboard(qapp):
     window = ReportGUI(_Payload({"summary": "Boom", "text": "line1\nline2"}))
     window._CopyError()
     assert QApplication.clipboard().text() == "```\nline1\nline2\n```"
+
+
+def test_StaysOnTopUnlessPayloadSaysNot(qapp):
+    onTop = Qt.WindowType.WindowStaysOnTopHint
+    assert bool(ReportGUI(_Payload()).windowFlags() & onTop)
+    assert not bool(ReportGUI({**_Payload(), "on_top": False}).windowFlags() & onTop)
 
 
 def test_EnterAndCloseDismissOnce(qapp):

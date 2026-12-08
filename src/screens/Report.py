@@ -78,7 +78,7 @@ QPlainTextEdit#reportConsole QScrollBar::add-page, QPlainTextEdit#reportConsole 
 
 # ReportGUI: the end-of-macro report. AHK sends FIELDS (never pre-formatted text):
 #   title, header {image, heading, subheading, rows[{label,value}]} | null,
-#   items[{status, name, detail}], error {summary, text} | null, logFile, strings.
+#   items[{status, name, detail}], error {summary, text} | null, logFile, strings, on_top.
 # AHK does not wait for it, so nothing is sent back; on_result only tells the host it was dismissed.
 
 
@@ -95,6 +95,8 @@ class ReportGUI(ResultDialog):
         self._error = payload.get("error") or None
         self._logFile = payload.get("log_file", "")
         self._onResult = onResult
+        # A manager run ends with the next game of the queue starting; a report on top would cover it.
+        self.staysOnTop = bool(payload.get("on_top", True))
         self.title = payload.get("title") or "Report"
         super().__init__(parent, strings=strings if strings is not None else payload.get("strings"))
 

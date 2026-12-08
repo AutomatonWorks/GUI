@@ -18,6 +18,7 @@ class ResultDialog(GuiApp):
     winWidth = 540
     winHeight = 320
     themed = True
+    staysOnTop = True
 
     def __init__(self, parent: QWidget | None = None, strings: dict | None = None) -> None:
         self._resolved = False
@@ -25,7 +26,7 @@ class ResultDialog(GuiApp):
 
     def OnBuilt(self) -> None:
         # Sit above the game so a prompt that proceeds on its own can't be buried.
-        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, True)
+        self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, self.staysOnTop)
         # These dialogs carry anything from one line to a stage summary, so the
         # height follows the content rather than padding a short notice out to a
         # fixed box. Width stays put so they all look like the same dialog.
