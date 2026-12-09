@@ -100,7 +100,10 @@ def ParseMacroSections(data: dict) -> list:
         MacroSection(
             s["title"],
             s.get("columns", 1),
-            [MacroItem(it["id"], it["label"]) for it in s.get("items", [])],
+            [
+                MacroItem(it["id"], it["label"], tuple(it.get("portraits", [])), it.get("tooltip", ""))
+                for it in s.get("items", [])
+            ],
             s.get("rows", []),
         )
         for s in data.get("sections", [])

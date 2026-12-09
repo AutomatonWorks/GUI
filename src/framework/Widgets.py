@@ -13,6 +13,8 @@ BADGE_PAD_X = 6
 BADGE_PAD_X_RATIO = 0.45
 BADGE_PAD_Y = 1
 BADGE_GAP = 8
+SECTION_DIVIDER_GAP = 12
+SECTION_DIVIDER_FONT_SIZE = 12
 
 
 def ElideText(widget: QWidget, text: str, width: int) -> str:
@@ -35,6 +37,29 @@ def Separator() -> QFrame:
         "stop:0 #CECECE, stop:1 rgba(43,43,43,0)); }"
     )
     return line
+
+
+def SectionDivider(title: str) -> QWidget:
+    """A section title centred between two hairlines; it divides the sections
+    itself, so screens using it need no Separator between them."""
+    divider = QWidget()
+    row = QHBoxLayout(divider)
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(SECTION_DIVIDER_GAP)
+    label = QLabel(title)
+    label.setProperty("role", "sectionTitle")
+    ApplyFont(label, SECTION_DIVIDER_FONT_SIZE, bold=True)
+    row.addWidget(_DividerRule(), 1)
+    row.addWidget(label)
+    row.addWidget(_DividerRule(), 1)
+    return divider
+
+
+def _DividerRule() -> QFrame:
+    rule = QFrame()
+    rule.setProperty("role", "dividerRule")
+    rule.setFixedHeight(1)
+    return rule
 
 
 def ApplyFont(widget: QWidget, size: int | None = None, *, bold: bool = False,

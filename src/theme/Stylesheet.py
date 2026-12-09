@@ -420,6 +420,13 @@ def _TooltipAndSeparatorRules(c: ChromeColors) -> str:
 
     QFrame[role="separator"] {{
         background-color: {c.sep};
+    }}
+    QFrame[role="dividerRule"] {{
+        background-color: {c.border};
+        border: none;
+    }}
+    QLabel[role="sectionTitle"] {{
+        color: {c.subtle};
     }}"""
 
 

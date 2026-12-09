@@ -18,7 +18,8 @@ from PySide6.QtWidgets import (
 
 from automaton_gui import Game as game_conf
 from automaton_gui import GUIConstants as gc
-from automaton_gui.framework.Widgets import ApplyFont, Separator
+from automaton_gui.framework.NotchButton import NotchButton
+from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
 from automaton_gui.framework.Window import GuiApp
 from automaton_gui.I18n import T
 from automaton_gui.ipc import Message, Notify, Reply
@@ -31,7 +32,6 @@ from automaton_gui.Version import VersionedTitle
 ROOT_MARGINS = (gc.MARGIN_SCREEN_SIDE, 16, gc.MARGIN_SCREEN_SIDE, 30)
 ROOT_SPACING = gc.SPACING_SCREEN
 HEADING_FONT_SIZE = 28
-SECTION_TITLE_FONT_SIZE = 14
 SECTION_GRID_SPACING = 8
 MACRO_BUTTON_MIN_HEIGHT = 66
 MACRO_BUTTON_FONT_SIZE = 12
@@ -59,6 +59,9 @@ HELP_HEADER_FONT_SIZE = gc.APP_FONT_POINT_SIZE
 class MacroItem:
     id: str
     label: str
+    # image paths shown in a row instead of the label (a team's agents)
+    portraits: tuple[str, ...] = ()
+    tooltip: str = ""
 
 
 @dataclass(frozen=True)
@@ -70,7 +73,7 @@ class MacroSection:
     rows: list[int] = field(default_factory=list)
 
 
-class MacroButton(QPushButton):
+class MacroButton(NotchButton):
     """A macro button that distinguishes single- from double-click. QPushButton
     fires `clicked` on the first release of a double-click, so a naive wiring
     would emit BOTH the single and the double action. A short timer (the OS
@@ -119,6 +122,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._picked = False
         self._buttons: list[MacroButton] = []
         self._grids: list[QGridLayout] = []
+        self._sectionBoxes: list[QWidget] = []
         self._heading = heading
         self._showHelp = showHelp
         self._showPresetRow = showPresetRow
@@ -159,8 +163,6 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         ApplyFont(heading, HEADING_FONT_SIZE, bold=True)
         root.addWidget(heading)
 
-        root.addWidget(Separator())
-
         presetRow = self._PresetRow() if self._showPresetRow else None
         teamRow = self._DefaultTeamRow()
         if presetRow is not None or teamRow is not None:
@@ -171,28 +173,32 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
                     centered.addLayout(row)
                     centered.addStretch(1)
                     root.addLayout(centered)
-            root.addWidget(Separator())
 
-        for index, section in enumerate(self._sections):
-            root.addWidget(self._SectionTitle(section.title))
-            root.addLayout(self._SectionGrid(section))
-            if index < len(self._sections) - 1:
-                root.addWidget(Separator())
+        for section in self._sections:
+            root.addWidget(self._SectionBox(section))
+        self._ShowFilledSections()
 
         root.addStretch(1)
         self.setCentralWidget(WithVersionFooter(central))
 
-    def _SectionTitle(self, text: str) -> QLabel:
-        label = QLabel(text)
-        ApplyFont(label, SECTION_TITLE_FONT_SIZE, bold=True)
-        return label
-
-    def _SectionGrid(self, section: MacroSection) -> QGridLayout:
+    def _SectionBox(self, section: MacroSection) -> QWidget:
+        box = QWidget()
+        layout = QVBoxLayout(box)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(ROOT_SPACING)
+        layout.addWidget(SectionDivider(section.title))
         grid = QGridLayout()
         grid.setSpacing(SECTION_GRID_SPACING)
         self._grids.append(grid)
         self._FillGrid(grid, section)
-        return grid
+        layout.addLayout(grid)
+        self._sectionBoxes.append(box)
+        return box
+
+    # A section whose buttons are all hidden (e.g. no team enabled) drops out with its title
+    def _ShowFilledSections(self) -> None:
+        for box, section in zip(self._sectionBoxes, self._sections):
+            box.setVisible(bool(section.items))
 
     def _ClearGrid(self, grid: QGridLayout) -> None:
         for col in range(grid.columnCount()):
@@ -216,6 +222,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
                 self._ClearGrid(grid)
                 self._FillGrid(grid, new)
                 self._sections[index] = new
+        self._ShowFilledSections()
 
     def _FillGrid(self, grid: QGridLayout, section: MacroSection) -> None:
         columns = max(1, section.columns)
@@ -231,7 +238,8 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
             for slot in range(len(section.items)):
                 placements.append((slot // columns, slot % columns, 1))
         for (row, col, span), item in zip(placements, section.items):
-            button = MacroButton(item.label)
+            button = MacroButton(item.label, item.portraits)
+            button.setToolTip(item.tooltip)
             button.setMinimumHeight(MACRO_BUTTON_MIN_HEIGHT)
             ApplyFont(button, MACRO_BUTTON_FONT_SIZE)
             button.singleClicked.connect(

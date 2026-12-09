@@ -1,4 +1,5 @@
 import pytest
+from PySide6.QtGui import QImage
 
 from automaton_gui.Fakes import FAKE_SECTIONS, FakeConfig
 from automaton_gui.screens.IniFile import IniApply, IniRead
@@ -72,10 +73,36 @@ def test_RowsSpanTheFullWidth(qapp):
     items = [MacroItem(str(n), str(n)) for n in range(7)]
     window = MacroMenu([MacroSection("Rows", 3, items, [4, 3])])
     assert len(window._buttons) == 7
-    grid = window._SectionGrid(MacroSection("Rows", 3, items, [4, 3]))
+    grid = window._grids[0]
     spans = [grid.getItemPosition(i) for i in range(grid.count())]
     assert spans[:4] == [(0, c, 1, 3) for c in (0, 3, 6, 9)]
     assert spans[4:] == [(1, c, 1, 4) for c in (0, 4, 8)]
+
+
+def test_EmptySectionHidesWithItsTitle(qapp):
+    filled = [MacroItem("a", "a")]
+    window = MacroMenu([MacroSection("One", 4, filled), MacroSection("Empty", 4, []), MacroSection("Two", 4, filled)])
+    assert [box.isHidden() for box in window._sectionBoxes] == [False, True, False]
+
+
+def test_SectionReappearsWhenRefreshedWithButtons(qapp):
+    filled = [MacroItem("a", "a")]
+    window = MacroMenu([MacroSection("One", 4, filled), MacroSection("Teams", 4, [])])
+    window.SetSections([MacroSection("One", 4, filled), MacroSection("Teams", 4, filled)])
+    assert not window._sectionBoxes[1].isHidden()
+
+
+def test_PortraitButtonCarriesTooltipAndFitsItsPortraits(qapp, tmp_path):
+    portrait = tmp_path / "agent.png"
+    image = QImage(60, 60, QImage.Format.Format_ARGB32)
+    image.fill(0xFF808080)
+    image.save(str(portrait))
+    paths = (str(portrait),) * 3
+    window = MacroMenu([MacroSection("Teams", 4, [MacroItem("t", "A-B-C", paths, "A - B - C")])])
+    button = window._buttons[0]
+    assert button.toolTip() == "A - B - C"
+    assert button.minimumSizeHint().width() >= 3 * 44
+    assert not button.grab().isNull()
 
 
 def _MacroConfig(tmp_path):
