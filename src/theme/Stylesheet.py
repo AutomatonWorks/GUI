@@ -178,6 +178,22 @@ def _ButtonRules(c: ChromeColors) -> str:
     }}
     QPushButton[chip="true"][focused="true"] {{
         border: 2px solid {c.accentHi};
+    }}
+    QPushButton[role="iconButton"] {{
+        background-color: transparent;
+        color: {c.subtle};
+        border: none;
+        padding: 0px;
+        font-family: {gc.CHROME_ICON_FONT_FAMILIES};
+        font-size: {gc.CHROME_ICON_FONT_SIZE}pt;
+    }}
+    QPushButton[role="iconButton"]:hover {{
+        background-color: {c.hover};
+        color: {c.text};
+    }}
+    QPushButton[role="iconButton"]:disabled {{
+        background-color: transparent;
+        color: {c.disabledFg};
     }}"""
 
 
@@ -195,6 +211,8 @@ def _InputRules(c: ChromeColors) -> str:
     QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus,
     QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus {{
         border: 1px solid {c.accent};
+        border-bottom: {gc.CHROME_INPUT_FOCUS_LINE}px solid {c.accent};
+        padding: {gc.CHROME_INPUT_FOCUS_PADDING};
     }}
     QLineEdit:disabled, QSpinBox:disabled, QComboBox:disabled {{
         color: {c.disabledFg};
@@ -325,6 +343,7 @@ def _TabRules(c: ChromeColors) -> str:
     }}
     QTabBar::tab:hover {{
         color: {c.text};
+        background-color: {c.hover};
     }}
     QTabBar::tab:selected {{
         color: {c.text};

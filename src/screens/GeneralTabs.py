@@ -114,6 +114,7 @@ def AutomatonSection(
             Gt("language.label", "Language"),
             languages,
             default=languageDefault,
+            fill=True,
             help=Gt("language.help", languageHelp),
         ),
         ChoiceSetting(
@@ -121,6 +122,7 @@ def AutomatonSection(
             Gt("launch_mode.label", "Launch mode"),
             launchModes,
             default=conf.Default("General", "launchMode"),
+            fill=True,
             help=Gt("launch_mode.help", "The way the game is launched when the script starts."),
         ),
         ChoiceSetting(
@@ -128,6 +130,7 @@ def AutomatonSection(
             Gt("active_account.label", "Active account"),
             accountChoices or [("0", "Account0")],
             default=str(conf.Default("General", "activeAccount")),
+            fill=True,
             help=Gt("active_account.help", activeAccountHelp),
         ),
         BoolSetting(
@@ -153,6 +156,7 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
             Gt("launch_resolution.label", "Launch resolution"),
             [gameDefault, *resolutions],
             default=conf.Default("General", "launch_resolution"),
+            fill=True,
             help=Gt("launch_resolution.help", "Resolution the game starts at.") + "\n" + unlockerNote,
         ),
         ChoiceSetting(
@@ -160,6 +164,7 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
             Gt("launch_display.label", "Launch display"),
             [gameDefault, *ListDisplays()],
             default=conf.Default("General", "launch_display"),
+            fill=True,
             help=Gt("launch_display.help", "Monitor the game starts on.") + "\n" + unlockerNote,
         ),
         BoolSetting(

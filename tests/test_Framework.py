@@ -39,6 +39,16 @@ def test_GuiappBuildsHeadless():
     assert window.centralWidget() is window.box
 
 
+def test_WindowsCannotBeResizedByTheUserButCodeStillSizesThem():
+    BuildApp()
+    window = _Probe()
+    flags = window.windowFlags()
+    assert flags & Qt.WindowType.MSWindowsFixedSizeDialogHint
+    assert not (flags & Qt.WindowType.WindowMaximizeButtonHint)
+    window.resize(321, 234)
+    assert (window.width(), window.height()) == (321, 234)
+
+
 def test_ThemedWindowBuildsWithThemeMenu():
     BuildApp()
     window = DemoWindow()

@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QPushBu
 
 from automaton_gui import Game as game_conf
 from automaton_gui.framework.Widgets import ApplyFont, Separator
+from automaton_gui.framework.Window import FIXED_SIZE_DIALOG_FLAGS
 from automaton_gui.I18n import T
 from automaton_gui.screens.ClipboardCopy import CopyFenced
 from automaton_gui.screens.UpdateNotice import UpdateStrip
@@ -59,6 +60,7 @@ class AboutDialog(QDialog):
 
     def __init__(self, parent: QWidget | None = None, strings: dict | None = None, logFile: str = "") -> None:
         super().__init__(parent)
+        self.setWindowFlags(FIXED_SIZE_DIALOG_FLAGS)
         self._strings = strings
         self._logFile = logFile
         self._sections = Sections(strings)

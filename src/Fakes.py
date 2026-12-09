@@ -226,7 +226,7 @@ def BuildConfigEditorPreview() -> IniEditor:
 FAKE_LANGUAGES = ["English", "Espanol", "Francais", "Deutsch", "Portugues"]
 FAKE_LANGUAGE_DEFAULT = "English"
 FAKE_LAUNCH_MODES = ([[option.id, option.label] for option in FAKE_OPTIONS]
-                     + [["launch_menu", "Ask every time (open this menu)"]])
+                     + [["launch_menu", "Ask every time"]])
 
 FAKE_DAILIES_AREAS = [[1, "Sixth Street"], [2, "Waifei"], [3, "Roscaelifer"]]
 

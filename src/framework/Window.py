@@ -14,6 +14,24 @@ from automaton_gui.theme.Palettes import STRUCTURE
 from automaton_gui.theme.Theme import theme
 from automaton_gui.Version import VersionedTitle
 
+# Our windows size themselves to their content and the user cannot resize them: the fixed-size frame
+# drops the resize border and there is no maximize button. Code may still resize them (fitting content).
+FIXED_SIZE_WINDOW_FLAGS = (
+    Qt.WindowType.Window
+    | Qt.WindowType.WindowTitleHint
+    | Qt.WindowType.WindowSystemMenuHint
+    | Qt.WindowType.WindowMinimizeButtonHint
+    | Qt.WindowType.WindowCloseButtonHint
+    | Qt.WindowType.MSWindowsFixedSizeDialogHint
+)
+FIXED_SIZE_DIALOG_FLAGS = (
+    Qt.WindowType.Dialog
+    | Qt.WindowType.WindowTitleHint
+    | Qt.WindowType.WindowSystemMenuHint
+    | Qt.WindowType.WindowCloseButtonHint
+    | Qt.WindowType.MSWindowsFixedSizeDialogHint
+)
+
 # Base window class ported from guis/framework/GuiApp.ahk2 (merged with the
 # project ZzzGui base: themed by default, theme menu, theme persistence hook).
 #
@@ -53,6 +71,8 @@ class GuiApp(QMainWindow):
         self.embedded = embedded
         if embedded:
             self.setWindowFlags(Qt.WindowType.Widget)
+        else:
+            self.setWindowFlags(FIXED_SIZE_WINDOW_FLAGS)
         self._themeActions: dict[str, QAction] = {}
         # Optional sink for theme picks (config_menu wires this to persist
         # [General] theme= to the conf). None on plain/preview windows.

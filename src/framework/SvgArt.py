@@ -44,3 +44,24 @@ def ThemedSvgPixmap(path: str, width: int, height: int) -> QPixmap | None:
     renderer.render(painter, QRectF(0, 0, size.width(), size.height()))
     painter.end()
     return pixmap
+
+
+# Palette-tokened SVG art: each token colour in the file is drawn in that role of the active palette.
+PALETTE_TOKENS = {
+    "#fe0001": "surface",
+    "#fe0002": "border",
+    "#fe0003": "subtle",
+    "#fe0004": "accent",
+}
+
+
+def PaletteSvgRenderer(path: str) -> QSvgRenderer | None:
+    """The art with its palette tokens in the active theme's colours, or None when it cannot be read."""
+    try:
+        text = Path(path).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    for token, role in PALETTE_TOKENS.items():
+        text = text.replace(token, HexOf(getattr(theme.palette, role)))
+    renderer = QSvgRenderer(QByteArray(text.encode("utf-8")))
+    return renderer if renderer.isValid() else None

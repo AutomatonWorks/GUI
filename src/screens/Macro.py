@@ -20,7 +20,7 @@ from automaton_gui import Game as game_conf
 from automaton_gui import GUIConstants as gc
 from automaton_gui.framework.NotchButton import NotchButton
 from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
-from automaton_gui.framework.Window import GuiApp
+from automaton_gui.framework.Window import FIXED_SIZE_DIALOG_FLAGS, GuiApp
 from automaton_gui.I18n import T
 from automaton_gui.ipc import Message, Notify, Reply
 from automaton_gui.screens.About import WithVersionFooter
@@ -286,6 +286,7 @@ class MacroHelpDialog(QDialog):
 
     def __init__(self, parent: QWidget | None = None, strings: dict | None = None) -> None:
         super().__init__(parent)
+        self.setWindowFlags(FIXED_SIZE_DIALOG_FLAGS)
         self.setWindowTitle(VersionedTitle(T(strings, "macro.help.window_title", "Help")))
         self.resize(HELP_DIALOG_WIDTH, HELP_DIALOG_HEIGHT)
 

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from automaton_gui.framework.NotchButton import FooterButton
 from automaton_gui.framework.Widgets import MakeButton
 from automaton_gui.framework.Window import GuiApp
 from automaton_gui.Game import DAILIES_AREA_DEFAULT, AccountSchema
@@ -184,13 +185,13 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
         row = QHBoxLayout(bar)
         row.setContentsMargins(*BAR_MARGINS)
         row.setSpacing(BAR_SPACING)
-        cancel = MakeButton(self.T("common.cancel", "Cancel"))
+        cancel = FooterButton(self.T("common.cancel", "Cancel"))
         cancel.clicked.connect(self.close)
-        self._saveBtn = MakeButton(self.T("common.save", "Save"), primary=True)
+        self._saveBtn = FooterButton(self.T("common.save", "Save"), primary=True)
         self._saveBtn.clicked.connect(self.Save)
         row.addStretch(1)
-        row.addWidget(cancel)
         row.addWidget(self._saveBtn)
+        row.addWidget(cancel)
         return bar
 
     # ---- account selection ----

@@ -5,8 +5,8 @@ from dataclasses import replace
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QWidget
 
-from automaton_gui.framework.Widgets import ApplyFont
 from automaton_gui.Game import PRESET_SKIP_KEY
+from automaton_gui.screens.EditorFields import SectionTitle
 from automaton_gui.screens.PresetStage import (
     PresetStagePicker,
     ReadPresetStage,
@@ -14,16 +14,10 @@ from automaton_gui.screens.PresetStage import (
     StageName,
 )
 from automaton_gui.screens.SettingsSchema import Setting, SettingType
-from automaton_gui.theme.Palettes import HexOf
-from automaton_gui.theme.Theme import theme
 
 # ---- layout constants (edit these to restyle the account form) ----
 FORM_MARGINS = (20, 16, 20, 16)
 FORM_ROW_SPACING = 6
-# group titles: small, subtle, underlined, a little air above all but the first
-GROUP_TITLE_FONT_SIZE = 10
-GROUP_TITLE_TOP_GAP = 8
-GROUP_TITLE_UNDERLINE_GAP = 3
 LABEL_FIELD_GAP = 10
 PAIR_GAP = 26
 # field widths by type; a Setting's own `width` wins
@@ -41,17 +35,6 @@ SLACK_COLUMN = 5
 FORM_COLUMNS = 6
 
 LEFT_ALIGNED = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-
-
-def GroupTitle(text: str, topGap: bool) -> QLabel:
-    label = QLabel(text)
-    ApplyFont(label, GROUP_TITLE_FONT_SIZE, bold=True)
-    label.setProperty("subtle", True)
-    label.setStyleSheet(
-        f"border-bottom: 1px solid {HexOf(theme.palette.sep)}; padding-bottom: {GROUP_TITLE_UNDERLINE_GAP}px;")
-    if topGap:
-        label.setContentsMargins(0, GROUP_TITLE_TOP_GAP, 0, 0)
-    return label
 
 
 def FieldWidth(s: Setting) -> int:
@@ -86,7 +69,7 @@ class AccountForm:
         row = 0
         for index, group in enumerate(self._settingDefs):
             if group.title:
-                grid.addWidget(GroupTitle(group.title, topGap=(index > 0)), row, 0, 1, FORM_COLUMNS)
+                grid.addWidget(SectionTitle(group.title, topGap=(index > 0)), row, 0, 1, FORM_COLUMNS)
                 row += 1
             for rowSettings in group.rows:
                 self._AddSettingsRow(grid, row, section, rowSettings)

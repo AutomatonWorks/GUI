@@ -11,13 +11,10 @@ from automaton_gui.framework.ErrorBubble import ErrorBubble
 from automaton_gui.framework.RightClickIcon import RightClickIcon
 from automaton_gui.I18n import T
 
-ICON_FONT_FAMILY = "Segoe MDL2 Assets"
-ICON_FONT_SIZE = 11
-ICON_BUTTON_STYLE = f"QPushButton {{ font-family: '{ICON_FONT_FAMILY}'; font-size: {ICON_FONT_SIZE}pt; padding: 0px; }}"
 ICON_CLEAR = "\uE74D"
 ICON_RESET = "\uE72C"
-ICON_BUTTON_WIDTH = 34
-ROW_SPACING = 6
+ICON_BUTTON_WIDTH = 24
+ROW_SPACING = 2
 EXTENDED_SCAN_MASK = 0xE000
 NO_TOKEN_VK = 0
 MOUSE_BUTTON_NUMBERS = {
@@ -317,6 +314,11 @@ class HotkeyField(QWidget):
         self._default = self.edit.Normalize(default)
         self._RefreshButtons()
 
+    def RestoreDefault(self) -> None:
+        """Back to the default without the clash check, for resetting a whole group whose defaults never clash."""
+        self._Warn("")
+        self.SetValue(self._default)
+
     def SetConflictChecker(self, checker: ConflictChecker | None) -> None:
         self._conflictChecker = checker
 
@@ -340,7 +342,7 @@ class HotkeyField(QWidget):
 
     def _IconButton(self, glyph: str, tooltip: str) -> QPushButton:
         button = QPushButton(glyph)
-        button.setStyleSheet(ICON_BUTTON_STYLE)
+        button.setProperty("role", "iconButton")
         button.setFixedWidth(ICON_BUTTON_WIDTH)
         button.setToolTip(tooltip)
         # Mouse only: Tab walks the key fields, and Backspace/Delete are keys a field can capture

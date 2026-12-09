@@ -44,8 +44,15 @@ FONT_LIST = 13  # small data rows: StageSelectGUI type/stage lists, team card na
 # so editing one changes that control everywhere it appears, on every screen.
 CHROME_BUTTON_RADIUS = 4
 CHROME_BUTTON_PADDING = "5px 14px"
-CHROME_INPUT_RADIUS = 4
+CHROME_INPUT_RADIUS = 2
 CHROME_INPUT_PADDING = "4px 6px"
+# a focused input gets a thicker accent bottom edge; the padding loses what the edge gains so it does not grow
+CHROME_INPUT_FOCUS_LINE = 2
+CHROME_INPUT_FOCUS_PADDING = "4px 6px 3px 6px"
+# bare glyph buttons beside a field (reset, clear): no frame, only the icon
+# Windows 11's icon font first, Windows 10's after it
+CHROME_ICON_FONT_FAMILIES = '"Segoe Fluent Icons", "Segoe MDL2 Assets"'
+CHROME_ICON_FONT_SIZE = 10
 CHROME_COMBO_DROPDOWN_WIDTH = 24
 CHROME_COMBO_ARROW_SIZE = 12
 CHROME_SPINNER_BUTTON_WIDTH = 16

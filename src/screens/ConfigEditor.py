@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui import GUIConstants as gc
+from automaton_gui.framework.NotchButton import FooterButton
 from automaton_gui.framework.Window import GuiApp
 from automaton_gui.I18n import T
 from automaton_gui.screens.EditorFields import (
@@ -181,7 +182,7 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
         grids: list[QGridLayout] = []
         for i, sec in enumerate(colSecs):
             if sec.label:
-                form.addRow(SectionTitle(sec.label, topGap=i > 0))
+                form.addRow(SectionTitle(sec.label, topGap=(i > 0)))
             if sec.image:
                 form.addRow(self._ImageFields(sec))
                 continue
@@ -256,11 +257,10 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
         row.setSpacing(FOOTER_SPACING)
         row.addStretch(1)
 
-        self._saveBtn = QPushButton(self.T("ini_editor.save", "Save"))
-        self._saveBtn.setProperty("primary", True)
+        self._saveBtn = FooterButton(self.T("ini_editor.save", "Save"), primary=True)
         self._saveBtn.clicked.connect(lambda: self.Save())
 
-        cancel = QPushButton(self.T("ini_editor.cancel", "Cancel"))
+        cancel = FooterButton(self.T("ini_editor.cancel", "Cancel"))
         cancel.clicked.connect(self.close)
 
         row.addWidget(self._saveBtn)

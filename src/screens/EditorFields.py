@@ -4,7 +4,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -16,15 +15,16 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QSizePolicy,
     QSpinBox,
     QWidget,
 )
 
 from automaton_gui.framework import Hotkeys
 from automaton_gui.framework.ErrorBubble import ErrorBubble
-from automaton_gui.framework.HotkeyField import HotkeyField
+from automaton_gui.framework.HotkeyField import ICON_BUTTON_WIDTH, ICON_RESET, HotkeyField
 from automaton_gui.framework.ImageBoard import ImageBoard
-from automaton_gui.framework.Widgets import ApplyFont
+from automaton_gui.framework.Widgets import SectionDivider
 from automaton_gui.screens.FieldErrors import HideOnEdit
 from automaton_gui.screens.SettingsSchema import Section, Setting, SettingType
 
@@ -36,18 +36,16 @@ INLINE_FIELD_SPACING = 6
 GRID_HOTKEY_MIN_WIDTH = 180
 GRID_NUMBER_MIN_WIDTH = 90
 PASSWORD_REVEAL_WIDTH = 64
-SECTION_TITLE_FONT_SIZE = 15
 SECTION_TOP_GAP_MARGINS = (0, 12, 0, 0)
 DATETIME_FORMAT = "yyyy-MM-dd HH:mm"
 
 
-def SectionTitle(text: str, topGap: bool = False) -> QLabel:
-    """The bold title over a group of settings; `topGap` separates it from the group above."""
-    label = QLabel(text)
-    ApplyFont(label, SECTION_TITLE_FONT_SIZE, bold=True)
+def SectionTitle(text: str, topGap: bool = False) -> QWidget:
+    """The ghost divider over a group of settings; `topGap` separates it from the group above."""
+    divider = SectionDivider(text)
     if topGap:
-        label.setContentsMargins(*SECTION_TOP_GAP_MARGINS)
-    return label
+        divider.setContentsMargins(*SECTION_TOP_GAP_MARGINS)
+    return divider
 
 
 KEY_TYPES = (SettingType.HOTKEY, SettingType.GAME_KEY)
@@ -116,15 +114,32 @@ class SettingFields:
         return block
 
     def _ImageFields(self, sec: Section) -> ImageBoard:
-        board = ImageBoard(QPixmap(sec.image))
+        """Key fields over the art. Each field is only its input, centred on its spot; one reset
+        button in the corner restores them all, since a reset button per field would push the
+        inputs off their spots."""
+        board = ImageBoard(sec.image)
+        fields: list[HotkeyField] = []
         for s, (x, y) in zip(sec.settings, sec.spots):
             name = f"{sec.section}.{s.key}"
             # the picture names each field, so the label is never shown; the rules still grey it out
             label, fieldWidget = self._LabelledField(name, s)
             label.setParent(board)
             label.hide()
+            fieldWidget.resetButton.hide()
             self._RegisterRow(name, label, fieldWidget, fieldWidget.setVisible)
             board.Place(fieldWidget, x, y)
+            fields.append(fieldWidget)
+        def RestoreAll() -> None:
+            for field in fields:
+                field.RestoreDefault()
+
+        resetAll = QPushButton(ICON_RESET)
+        resetAll.setProperty("role", "iconButton")
+        resetAll.setFixedSize(ICON_BUTTON_WIDTH, ICON_BUTTON_WIDTH)
+        resetAll.setToolTip(self.T("hotkey.reset_all", "Restore all of these to their defaults"))
+        resetAll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        resetAll.clicked.connect(RestoreAll)
+        board.SetCornerWidget(resetAll)
         return board
 
     def _AddRow(self, form: QFormLayout, section: str, s: Setting) -> None:
@@ -176,6 +191,8 @@ class SettingFields:
             combo.setPlaceholderText(self.T("ini_editor.placeholder", "Select an option"))
             for value, label in zip(s.values, s.labels):
                 combo.addItem(label, value)
+            if s.fill:
+                combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             self._controls[name] = combo
             return combo
 

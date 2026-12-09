@@ -82,6 +82,9 @@ class Setting:
     shownWhen: tuple = ()
     # fixed field width in the account form; 0 = the form's width for the type
     width: int = 0
+    # CHOICE only, in the settings windows: the dropdown spans the whole field column, as wide as a
+    # file field with its Browse button
+    fill: bool = False
     # GAME_KEY only: also accept Ctrl / Alt / Shift held with the key
     allowModifiers: bool = False
     # GAME_KEY only: game keys clash with the others of their group only (a menu key may match a battle
@@ -105,8 +108,9 @@ class Section:
     settings: list[Setting]
     # when set, the settings are drawn as these rows of "label field" pairs sharing one grid
     rows: list[list[Setting]] | None = None
-    # when set, the settings are drawn as fields over this picture, each centred on its spot ((x, y) as
-    # fractions of the picture's size); the picture names them, so their labels are not drawn
+    # when set, the settings are drawn as fields over this palette-tokened SVG (see SvgArt.PALETTE_TOKENS),
+    # each centred on its spot ((x, y) as fractions of the art's size); the art names them, so their
+    # labels are not drawn
     image: str = ""
     spots: list[tuple[float, float]] | None = None
 
@@ -155,7 +159,7 @@ def GridSection(section: str, label: str, *rows: list[Setting]) -> Section:
 
 
 def ImageSection(section: str, label: str, image: str, *placed: tuple[Setting, float, float]) -> Section:
-    """Settings drawn over `image`, each as (setting, x, y) with x and y fractions of the picture."""
+    """Settings drawn over the SVG `image`, each as (setting, x, y) with x and y fractions of the art."""
     return Section(section, label, [s for s, _, _ in placed], image=image, spots=[(x, y) for _, x, y in placed])
 
 
