@@ -92,6 +92,28 @@ def test_SectionReappearsWhenRefreshedWithButtons(qapp):
     assert not window._sectionBoxes[1].isHidden()
 
 
+def test_DisabledItemShowsAsDisabledButton(qapp):
+    items = [MacroItem("here", "Here", enabled=False), MacroItem("there", "There")]
+    window = MacroMenu([MacroSection("Lobbies", 2, items)])
+    assert [b.isEnabled() for b in window._buttons] == [False, True]
+
+
+def test_NoteShowsOnlyWhenSet(qapp):
+    item = [MacroItem("a", "a")]
+    window = MacroMenu([MacroSection("Lobbies", 1, item, note="Currently in: Teyvat"), MacroSection("Places", 1, item)])
+    assert [n.text() for n in window._notes] == ["Currently in: Teyvat", ""]
+    assert [n.isHidden() for n in window._notes] == [False, True]
+
+
+def test_NoteAndEnabledComeFromThePayload():
+    from automaton_gui.Payloads import ParseMacroSections
+
+    sections = ParseMacroSections({"sections": [{"title": "Lobbies", "columns": 3, "note": "Currently in: Teapot",
+                                                 "items": [{"id": "teapot", "label": "Teapot", "enabled": False}]}]})
+    assert sections[0].note == "Currently in: Teapot"
+    assert not sections[0].items[0].enabled
+
+
 def test_PortraitButtonCarriesTooltipAndFitsItsPortraits(qapp, tmp_path):
     portrait = tmp_path / "agent.png"
     image = QImage(60, 60, QImage.Format.Format_ARGB32)

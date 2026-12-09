@@ -35,6 +35,7 @@ HEADING_FONT_SIZE = 28
 SECTION_GRID_SPACING = 8
 MACRO_BUTTON_MIN_HEIGHT = 66
 MACRO_BUTTON_FONT_SIZE = 12
+SECTION_NOTE_FONT_SIZE = 13
 
 HELP_DIALOG_WIDTH = 500
 HELP_DIALOG_HEIGHT = 520
@@ -62,6 +63,7 @@ class MacroItem:
     # image paths shown in a row instead of the label (a team's agents)
     portraits: tuple[str, ...] = ()
     tooltip: str = ""
+    enabled: bool = True
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,8 @@ class MacroSection:
     items: list[MacroItem] = field(default_factory=list)
     # buttons per row; empty = `columns` per row
     rows: list[int] = field(default_factory=list)
+    # a line shown over the buttons (Genshin's navigation: where the player is now)
+    note: str = ""
 
 
 class MacroButton(NotchButton):
@@ -123,6 +127,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._buttons: list[MacroButton] = []
         self._grids: list[QGridLayout] = []
         self._sectionBoxes: list[QWidget] = []
+        self._notes: list[QLabel] = []
         self._heading = heading
         self._showHelp = showHelp
         self._showPresetRow = showPresetRow
@@ -187,6 +192,12 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(ROOT_SPACING)
         layout.addWidget(SectionDivider(section.title))
+        note = QLabel()
+        note.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        ApplyFont(note, SECTION_NOTE_FONT_SIZE)
+        self._notes.append(note)
+        self._ShowNote(note, section)
+        layout.addWidget(note)
         grid = QGridLayout()
         grid.setSpacing(SECTION_GRID_SPACING)
         self._grids.append(grid)
@@ -194,6 +205,11 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         layout.addLayout(grid)
         self._sectionBoxes.append(box)
         return box
+
+    @staticmethod
+    def _ShowNote(note: QLabel, section: MacroSection) -> None:
+        note.setText(section.note)
+        note.setVisible(bool(section.note))
 
     # A section whose buttons are all hidden (e.g. no team enabled) drops out with its title
     def _ShowFilledSections(self) -> None:
@@ -217,8 +233,9 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         """Rebuild only the sections whose buttons changed, in place."""
         if len(sections) != len(self._sections):
             return
-        for index, (grid, old, new) in enumerate(zip(self._grids, self._sections, sections)):
+        for index, (grid, note, old, new) in enumerate(zip(self._grids, self._notes, self._sections, sections)):
             if old != new:
+                self._ShowNote(note, new)
                 self._ClearGrid(grid)
                 self._FillGrid(grid, new)
                 self._sections[index] = new
@@ -240,6 +257,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         for (row, col, span), item in zip(placements, section.items):
             button = MacroButton(item.label, item.portraits)
             button.setToolTip(item.tooltip)
+            button.setEnabled(item.enabled)
             button.setMinimumHeight(MACRO_BUTTON_MIN_HEIGHT)
             ApplyFont(button, MACRO_BUTTON_FONT_SIZE)
             button.singleClicked.connect(
