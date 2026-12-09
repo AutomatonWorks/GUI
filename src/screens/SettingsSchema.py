@@ -106,7 +106,7 @@ class Section:
     # when set, the settings are drawn as these rows of "label field" pairs sharing one grid
     rows: list[list[Setting]] | None = None
     # when set, the settings are drawn as fields over this picture, each centred on its spot ((x, y) as
-    # fractions of the picture's size) with its label under the picture
+    # fractions of the picture's size); the picture names them, so their labels are not drawn
     image: str = ""
     spots: list[tuple[float, float]] | None = None
 

@@ -24,7 +24,7 @@ def _Editor(tmp_path) -> IniEditor:
     return IniEditor(tmp_path / "keys.conf", [section])
 
 
-def test_FieldsSitOnTheirSpotsWithTheirLabelsUnderThePicture(qapp, tmp_path):
+def test_FieldsSitOnTheirSpotsWithoutLabels(qapp, tmp_path):
     editor = _Editor(tmp_path)
     editor.resize(900, 500)
     editor.show()
@@ -33,13 +33,14 @@ def test_FieldsSitOnTheirSpotsWithTheirLabelsUnderThePicture(qapp, tmp_path):
     right = editor._controls["Keys.right"]
     board = left.parentWidget()
     assert board is right.parentWidget()
+    # the picture keeps its bottom edge on the board's
     imageHeight = round((board.width() * IMAGE_HEIGHT) / IMAGE_WIDTH)
+    imageTop = board.height() - imageHeight
     for field, x in ((left, SPOTS["left"]), (right, SPOTS["right"])):
         assert abs(field.geometry().center().x() - (board.width() * x)) <= 1
-        assert abs(field.geometry().center().y() - (imageHeight * KEY_Y)) <= 1
-    labels, _ = editor._rowWidgets["Keys.left"]
-    assert labels.text() == "Left lane"
-    assert labels.geometry().top() >= imageHeight
+        assert abs(field.geometry().center().y() - (imageTop + (imageHeight * KEY_Y))) <= 1
+    label, _ = editor._rowWidgets["Keys.left"]
+    assert not label.isVisible()
     assert left.geometry().right() < right.geometry().left()
 
 

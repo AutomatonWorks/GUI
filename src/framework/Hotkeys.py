@@ -12,7 +12,7 @@ GAME_KEY_MODIFIERS = "^!+"
 GAME_KEY_NAMED = {
     name.lower(): name
     for name in ("Tab", "Enter", "Space", "Backspace", "Delete", "Insert", "Home", "End", "PgUp", "PgDn", "Up", "Down",
-                 "Left", "Right", "CapsLock", "NumLock", "ScrollLock", "PrintScreen", "Pause", "AppsKey")
+                 "Left", "Right", "CapsLock", "NumLock", "ScrollLock", "PrintScreen", "Pause", "AppsKey", "MButton")
 }
 PASSTHROUGH_CHARS = "~*$"
 MODIFIER_ORDER = "^!+#"

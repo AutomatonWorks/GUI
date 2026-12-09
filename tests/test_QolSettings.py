@@ -14,7 +14,7 @@ def test_EveryQolKeyHasARow():
 
 
 def test_GamesStackTheirOwnRowsBelowInOneColumn():
-    extra = GridSection(QOL_SECTION, "Dialogue", [QolKeySetting(CONF, None, "qol_up", "Up again")])
+    extra = GridSection(QOL_SECTION, "Dialogue", [QolKeySetting(CONF, None, "qol_up", "Up again", group="dialogue")])
     tab = QolButtonsTab(CONF, None, extra)
     assert tab.columns == 1
     assert [sec.label for sec in tab.sections] == ["Menus", "Dialogue"]

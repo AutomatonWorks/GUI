@@ -8,23 +8,26 @@ from automaton_gui.Inischema import IniFile
 from automaton_gui.screens.SettingsSchema import GameKeySetting, GridSection, Section, Setting, SettingTab, Tab
 
 QOL_SECTION = "QoLKeys"
-# the menu keys may match the game's own keys: they are pressed on different screens
-QOL_CONFLICT_GROUP = "qol"
+# QoL keys may match the game's own keys, and each QoL section's keys only clash among themselves:
+# they are pressed on different screens
+QOL_MENUS_GROUP = "qol_menus"
 
 
-def QolKeySetting(conf: IniFile, strings: dict | None, key: str, labelDefault: str, helpDefault: str = "") -> Setting:
+def QolKeySetting(
+    conf: IniFile, strings: dict | None, key: str, labelDefault: str, helpDefault: str = "", *, group: str
+) -> Setting:
     return GameKeySetting(
         key,
         T(strings, f"keybinds.{key}", labelDefault),
         default=conf.Default(QOL_SECTION, key),
         help=T(strings, f"keybinds.{key}_help", helpDefault) if helpDefault else "",
-        conflictGroup=QOL_CONFLICT_GROUP,
+        conflictGroup=group,
     )
 
 
 def QolButtonsTab(conf: IniFile, strings: dict | None = None, *extraSections: Section) -> SettingTab:
     def Qk(key: str, labelDefault: str, helpDefault: str) -> Setting:
-        return QolKeySetting(conf, strings, key, labelDefault, helpDefault)
+        return QolKeySetting(conf, strings, key, labelDefault, helpDefault, group=QOL_MENUS_GROUP)
 
     gridHelp = "Moves the selection in item grids and side menus."
     return Tab(

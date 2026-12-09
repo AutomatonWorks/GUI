@@ -96,8 +96,14 @@ class SettingFields:
         grid.setContentsMargins(*INLINE_FIELD_MARGINS)
         grid.setHorizontalSpacing(FORM_HORIZONTAL_SPACING)
         grid.setVerticalSpacing(FORM_VERTICAL_SPACING)
-        for r, row in enumerate(sec.rows):
-            for c, s in enumerate(row):
+        # built a column at a time: creation order is the order key capture advances in (and Tab's),
+        # so it runs down the first column before the second
+        columnCount = max((len(row) for row in sec.rows), default=0)
+        for c in range(columnCount):
+            for r, row in enumerate(sec.rows):
+                if c >= len(row):
+                    continue
+                s = row[c]
                 name = f"{sec.section}.{s.key}"
                 label, fieldWidget = self._LabelledField(name, s)
                 if s.type == SettingType.HOTKEY:
@@ -113,9 +119,12 @@ class SettingFields:
         board = ImageBoard(QPixmap(sec.image))
         for s, (x, y) in zip(sec.settings, sec.spots):
             name = f"{sec.section}.{s.key}"
+            # the picture names each field, so the label is never shown; the rules still grey it out
             label, fieldWidget = self._LabelledField(name, s)
-            self._RegisterRow(name, label, fieldWidget)
-            board.Place(fieldWidget, x, y, label)
+            label.setParent(board)
+            label.hide()
+            self._RegisterRow(name, label, fieldWidget, fieldWidget.setVisible)
+            board.Place(fieldWidget, x, y)
         return board
 
     def _AddRow(self, form: QFormLayout, section: str, s: Setting) -> None:

@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QApplication, QVBoxLayout, QWidget
 from automaton_gui.framework import Hotkeys, KeyNames
 from automaton_gui.framework.HotkeyField import HotkeyField
 from automaton_gui.screens.ConfigEditor import IniEditor
-from automaton_gui.screens.SettingsSchema import GameKeySetting, HotkeySetting, SettingSection
+from automaton_gui.screens.SettingsSchema import GameKeySetting, GridSection, HotkeySetting, SettingSection
 
 # Key names and punctuation come from the Windows keyboard layout and Qt's Windows translations.
 windowsLayout = pytest.mark.skipif(sys.platform != "win32", reason="reads the Windows keyboard layout")
@@ -356,6 +356,14 @@ def _PickFromKeyMenu(field, index):
     QTest.mouseRelease(field.edit, Qt.MouseButton.RightButton)
 
 
+def test_GameKeyTakesTheMiddleMouseButton(qapp):
+    field = HotkeyField(None, "c", gameKey=True)
+    field.edit.StartListening()
+    QTest.mousePress(field.edit, Qt.MouseButton.MiddleButton)
+    QTest.mouseRelease(field.edit, Qt.MouseButton.MiddleButton)
+    assert field.value() == "MButton"
+
+
 @pytest.mark.parametrize("index, expected", [(0, "~Tab"), (1, "~+Tab"), (2, "~RButton")])
 
 
@@ -418,6 +426,26 @@ def test_CaptureAdvancesToTheNextFieldWhichSkipsWithTab(qapp):
     assert fields[1].edit.focusNextPrevChild(True)
     assert fields[1].value() == ""
     window.close()
+
+
+def test_CaptureRunsDownAColumnBeforeTheNext(qapp):
+    section = GridSection(
+        "Keys", "",
+        [GameKeySetting("a", "A", default="a"), GameKeySetting("c", "C", default="c")],
+        [GameKeySetting("b", "B", default="b"), GameKeySetting("d", "D", default="d")],
+        [GameKeySetting("e", "E", default="e")],
+    )
+    editor = IniEditor(":memory:", [section])
+    editor.show()
+    editor.activateWindow()
+    QTest.qWaitForWindowActive(editor)
+    names = {field.edit: name for name, field in editor._controls.items()}
+    editor._controls["Keys.a"].edit.setFocus(Qt.FocusReason.MouseFocusReason)
+    order = [names[QApplication.focusWidget()]]
+    for vk in (VK_F5, VK_F6, VK_K, VK_1):
+        _Tap(QApplication.focusWidget(), vk)
+        order.append(names[QApplication.focusWidget()])
+    assert order == ["Keys.a", "Keys.b", "Keys.e", "Keys.c", "Keys.d"]
 
 
 def test_TheLastFieldStaysPutAfterACapture(qapp):
@@ -497,6 +525,7 @@ def test_EditorDuplicateCheckIgnoresPrefixAndModifierOrder(qapp, tmp_path):
         (Hotkeys.Hotkey("F6", "#"), True, None),
         (Hotkeys.Hotkey("Numpad3"), False, None),
         (Hotkeys.Hotkey("NumpadPgDn"), False, None),
+        (Hotkeys.Hotkey("MButton"), False, "MButton"),
         (Hotkeys.Hotkey("XButton1"), False, None),
         (Hotkeys.Hotkey("Volume_Up"), False, None),
         (Hotkeys.Hotkey("Shift"), False, None),
