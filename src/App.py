@@ -86,6 +86,7 @@ class GuiHost:
             "tray_action": self._OnTrayAction,
             "prepare_stage_select": self._OnPrepareStageSelect,
             "close_windows": self._OnCloseWindows,
+            "update_status": self._OnUpdateStatus,
         })
         return handlers
 
@@ -189,6 +190,11 @@ class GuiHost:
             which=data.get("which", "macro"),
             showPresetRow=data.get("preset_row", False),
         )
+
+    def _OnUpdateStatus(self, message: Message, reply: Reply) -> None:
+        from automaton_gui.screens import UpdateNotice
+
+        UpdateNotice.SetStatus(message.data.get("status"), self._notify)
 
     def _OnMacroSections(self, message: Message, reply: Reply) -> None:
         # The answer to a macro_refresh: the open macro menu redraws only the

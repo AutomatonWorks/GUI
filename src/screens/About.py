@@ -13,6 +13,7 @@ from automaton_gui import Game as game_conf
 from automaton_gui.framework.Widgets import ApplyFont, Separator
 from automaton_gui.I18n import T
 from automaton_gui.screens.ClipboardCopy import CopyFenced
+from automaton_gui.screens.UpdateNotice import UpdateStrip
 from automaton_gui.system.SystemReport import Section, Sections, SectionsText
 from automaton_gui.Version import APP_VERSION, Components, VersionedTitle
 
@@ -40,12 +41,14 @@ def VersionFooter() -> QLabel:
 
 
 def WithVersionFooter(content: QWidget) -> QWidget:
-    """`content` above the version footer, the footer in the window's bottom right corner outside its margins."""
+    """`content` above the update strip (hidden without an update) and the version footer, the footer in the
+    window's bottom right corner outside its margins."""
     wrapper = QWidget()
     layout = QVBoxLayout(wrapper)
     layout.setContentsMargins(*FOOTER_CORNER_MARGINS)
     layout.setSpacing(0)
     layout.addWidget(content, 1)
+    layout.addWidget(UpdateStrip())
     layout.addWidget(VersionFooter(), 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom)
     return wrapper
 
