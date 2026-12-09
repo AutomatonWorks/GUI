@@ -182,6 +182,9 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
         for i, sec in enumerate(colSecs):
             if sec.label:
                 form.addRow(SectionTitle(sec.label, topGap=i > 0))
+            if sec.image:
+                form.addRow(self._ImageFields(sec))
+                continue
             if sec.rows is not None:
                 block = self._Grid(sec)
                 grids.append(block.layout())

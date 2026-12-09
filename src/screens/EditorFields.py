@@ -4,6 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -22,6 +23,7 @@ from PySide6.QtWidgets import (
 from automaton_gui.framework import Hotkeys
 from automaton_gui.framework.ErrorBubble import ErrorBubble
 from automaton_gui.framework.HotkeyField import HotkeyField
+from automaton_gui.framework.ImageBoard import ImageBoard
 from automaton_gui.framework.Widgets import ApplyFont
 from automaton_gui.screens.FieldErrors import HideOnEdit
 from automaton_gui.screens.SettingsSchema import Section, Setting, SettingType
@@ -106,6 +108,15 @@ class SettingFields:
                 grid.addWidget(label, r, c * 2)
                 grid.addWidget(fieldWidget, r, c * 2 + 1)
         return block
+
+    def _ImageFields(self, sec: Section) -> ImageBoard:
+        board = ImageBoard(QPixmap(sec.image))
+        for s, (x, y) in zip(sec.settings, sec.spots):
+            name = f"{sec.section}.{s.key}"
+            label, fieldWidget = self._LabelledField(name, s)
+            self._RegisterRow(name, label, fieldWidget)
+            board.Place(fieldWidget, x, y, label)
+        return board
 
     def _AddRow(self, form: QFormLayout, section: str, s: Setting) -> None:
         name = f"{section}.{s.key}"

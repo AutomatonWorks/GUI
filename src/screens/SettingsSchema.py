@@ -105,6 +105,10 @@ class Section:
     settings: list[Setting]
     # when set, the settings are drawn as these rows of "label field" pairs sharing one grid
     rows: list[list[Setting]] | None = None
+    # when set, the settings are drawn as fields over this picture, each centred on its spot ((x, y) as
+    # fractions of the picture's size) with its label under the picture
+    image: str = ""
+    spots: list[tuple[float, float]] | None = None
 
 
 @dataclass
@@ -148,6 +152,11 @@ def LabeledSection(section: str, label: str, *settings: Setting) -> Section:
 
 def GridSection(section: str, label: str, *rows: list[Setting]) -> Section:
     return Section(section, label, [s for row in rows for s in row], [list(row) for row in rows])
+
+
+def ImageSection(section: str, label: str, image: str, *placed: tuple[Setting, float, float]) -> Section:
+    """Settings drawn over `image`, each as (setting, x, y) with x and y fractions of the picture."""
+    return Section(section, label, [s for s, _, _ in placed], image=image, spots=[(x, y) for _, x, y in placed])
 
 
 def BoolSetting(key: str, label: str, **o) -> Setting:

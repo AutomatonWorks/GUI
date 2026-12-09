@@ -87,10 +87,10 @@ def AutomatonControlsTab(conf: IniFile, strings: dict | None = None, assists: tu
             Hk("PauseHK", "suspend_script", "Suspend script"),
             Hk("ReloadHK", "reload_script", "Reload script"),
             Hk("ExitHK", "kill_script", "Kill script"),
-            Hk("BossKeyHK", "boss_key", "Boss key (minimize game and kill macro)"),
+            Hk("BossKeyHK", "boss_key", "Boss key"),
             Hk("MuteGameHK", "mute_game", "Mute game", "Mutes or unmutes the game in the Windows volume mixer. The status bar shows a green speaker or a red crossed one."),
             Hk("OverlayHK", "toggle_overlay", "Toggle status overlay"),
-            Hk("OverlayHideHK", "hide_overlay", "Hide status overlay completely"),
+            Hk("OverlayHideHK", "hide_overlay", "Hide status overlay"),
             Hk("DarkenScreenHK", "darken_screen", "Darken screen", "Covers the game's monitor in black, showing only the running macro, its step and the key to undo it. Macros keep running."),
         ),
         LabeledSection(
