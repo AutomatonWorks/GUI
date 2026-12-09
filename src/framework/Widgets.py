@@ -26,8 +26,8 @@ def ElideText(widget: QWidget, text: str, width: int) -> str:
 
 
 def Separator() -> QFrame:
-    """A thin horizontal divider: a crisp hairline that softly fades below it.
-    Shared by the screens (launch, macro, ...) so every divider looks the same."""
+    """A thin horizontal divider: a crisp hairline that softly fades below it. Screens with titled sections use
+    SectionDivider instead."""
     line = QFrame()
     line.setObjectName("card")
     line.setFixedHeight(3)

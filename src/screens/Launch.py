@@ -3,13 +3,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFontMetrics, QPainter
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from automaton_gui import Game as game_conf
 from automaton_gui import GUIConstants as gc
-from automaton_gui.framework.Widgets import BADGE_GAP, ApplyFont, PaintBadge, Separator
+from automaton_gui.framework.NotchButton import NotchButton
+from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
 from automaton_gui.framework.Window import GuiApp
 from automaton_gui.Game import PRESET_SKIP_KEY, PRESET_TYPE_KEY
 from automaton_gui.I18n import T
@@ -28,6 +29,9 @@ HEADING_FONT_SIZE = 32
 SUBTITLE_FONT_SIZE = gc.APP_FONT_POINT_SIZE
 LAUNCH_BUTTON_MIN_HEIGHT = 60
 LAUNCH_BUTTON_FONT_SIZE = 15
+# the drop bonus (x2/x3) after the label: accent text behind a thin rule, no pill
+BADGE_RULE_GAP = 10
+BADGE_RULE_HEIGHT_RATIO = 0.8
 
 # LaunchGUI ported from guis/LaunchGUI.ahk2: the launch-mode picker. A big title,
 # a "click to pick" hint, a team-preset dropdown, and a 1-column grid of flat
@@ -57,20 +61,36 @@ class TeamItem:
     label: str
 
 
-class _BadgeButton(QPushButton):
-    """Paints the badge after the centred label, so text() stays the plain label."""
+class _LaunchButton(NotchButton):
+    """A notch button whose drop bonus (x2/x3) follows the label, the pair centred together; text() stays the
+    plain label."""
 
-    def __init__(self, text: str, badge: str) -> None:
+    def __init__(self, text: str, badge: str = "") -> None:
         super().__init__(text)
         self._badge = badge
 
-    def paintEvent(self, event) -> None:
-        super().paintEvent(event)
-        left = (self.width() + self.fontMetrics().horizontalAdvance(self.text())) / 2 + BADGE_GAP
-        painter = QPainter(self)
-        PaintBadge(painter, left, self.height() / 2, self._badge, QColor(HexOf(theme.palette.accent)),
-                    self.font())
-        painter.end()
+    def _PaintText(self, painter: QPainter, color: QColor) -> None:
+        if not self._badge:
+            super()._PaintText(painter, color)
+            return
+        font = self.font()
+        badgeFont = self.font()
+        badgeFont.setBold(True)
+        labelWidth = QFontMetrics(font).horizontalAdvance(self.text())
+        badgeWidth = QFontMetrics(badgeFont).horizontalAdvance(self._badge)
+        left = (self.width() - (labelWidth + (2 * BADGE_RULE_GAP) + badgeWidth)) / 2
+        middle = self.height() / 2
+        painter.setPen(color)
+        painter.setFont(font)
+        painter.drawText(QRectF(left, 0, labelWidth, self.height()), int(Qt.AlignmentFlag.AlignCenter), self.text())
+        ruleX = left + labelWidth + BADGE_RULE_GAP
+        ruleHalf = (QFontMetrics(font).height() * BADGE_RULE_HEIGHT_RATIO) / 2
+        painter.setPen(QColor(HexOf(theme.palette.border)))
+        painter.drawLine(QPointF(ruleX, middle - ruleHalf), QPointF(ruleX, middle + ruleHalf))
+        painter.setPen(QColor(HexOf(theme.palette.accent)))
+        painter.setFont(badgeFont)
+        painter.drawText(QRectF(ruleX + BADGE_RULE_GAP, 0, badgeWidth, self.height()),
+                         int(Qt.AlignmentFlag.AlignCenter), self._badge)
 
 
 class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
@@ -96,7 +116,7 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._onCancel = onCancel
         self._config = config
         self._confirmed = False
-        self._buttons: list[QPushButton] = []
+        self._buttons: list[NotchButton] = []
         self._teamCombo: QComboBox | None = None
         self.title = T(
             config.strings if config else None, "launch.title", f"{game_conf.APP_NAME} | Launch Options"
@@ -131,27 +151,21 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         ApplyFont(subtitle, SUBTITLE_FONT_SIZE)
         root.addWidget(subtitle)
 
-        root.addWidget(Separator())
-
         presetRow = self._PresetRow()
-        drewShortcut = presetRow is not None
-        if presetRow is not None:
-            root.addLayout(presetRow)
-
         teamRow = self._DefaultTeamRow()
         if teamRow is not None:
             self._teamCombo = self._defaultTeamCombo
         elif self._teams:
             teamRow = self._TeamRow()
-        if teamRow is not None:
-            root.addLayout(teamRow)
-            drewShortcut = True
+        if (presetRow is not None) or (teamRow is not None):
+            root.addWidget(SectionDivider(self.T("launch.section_account", "Account")))
+            for row in (presetRow, teamRow):
+                if row is not None:
+                    root.addLayout(row)
 
-        if drewShortcut:
-            root.addWidget(Separator())
-
+        root.addWidget(SectionDivider(self.T("launch.section_modes", "Launch mode")))
         for item in self._options:
-            button = _BadgeButton(item.label, item.badge) if item.badge else QPushButton(item.label)
+            button = _LaunchButton(item.label, item.badge)
             if item.tip:
                 button.setToolTip(item.tip)
             button.setMinimumHeight(LAUNCH_BUTTON_MIN_HEIGHT)

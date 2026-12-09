@@ -86,11 +86,14 @@ class NotchButton(QPushButton):
         if self._portraits:
             self._PaintPortraits(painter)
         else:
-            painter.setPen(QColor(HexOf(textColor)))
-            painter.setFont(self.font())
-            textRect = QRectF(self.rect()).adjusted(TEXT_PAD_PX, 0, -TEXT_PAD_PX, 0)
-            painter.drawText(textRect, int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap), self.text())
+            self._PaintText(painter, QColor(HexOf(textColor)))
         painter.end()
+
+    def _PaintText(self, painter: QPainter, color: QColor) -> None:
+        painter.setPen(color)
+        painter.setFont(self.font())
+        textRect = QRectF(self.rect()).adjusted(TEXT_PAD_PX, 0, -TEXT_PAD_PX, 0)
+        painter.drawText(textRect, int(Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap), self.text())
 
     def _PaintPlain(self, painter: QPainter, outline: QPainterPath, lit: bool) -> int:
         palette = theme.palette
