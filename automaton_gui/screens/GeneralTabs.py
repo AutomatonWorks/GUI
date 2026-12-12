@@ -8,6 +8,7 @@ from automaton_gui.I18n import T
 from automaton_gui.Inischema import IniFile
 from automaton_gui.screens.SettingsSchema import (
     BoolSetting,
+    ChoiceGroup,
     ChoiceSetting,
     FileSetting,
     LabeledSection,
@@ -18,13 +19,12 @@ from automaton_gui.screens.SettingsSchema import (
 )
 from automaton_gui.screens.SharedSettings import LOG_LEVELS, DevToggleSection, OverlaySettings
 
-# Same list as SupportedResolutions in screen/LibScreen.ahk2
+# Same resolutions as SupportedResolutions in screen/LibScreen.ahk2, grouped by aspect ratio:
+# the widest group first, and inside each group the most pixels first
 LAUNCH_RESOLUTIONS = [
-    ("FHD", 1920, 1080),
-    ("UW-FHD", 2560, 1080),
-    ("QHD", 2560, 1440),
-    ("UW-QHD", 3440, 1440),
-    ("WUXGA", 1920, 1200),
+    ("21:9", [("UW-QHD", 3440, 1440), ("UW-FHD", 2560, 1080)]),
+    ("16:9", [("QHD", 2560, 1440), ("FHD", 1920, 1080)]),
+    ("16:10", [("WUXGA", 1920, 1200)]),
 ]
 
 
@@ -149,7 +149,10 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
 
     gameDefault = ("", Gt("launch_default", "Game default"))
     unlockerNote = Gt("launch_unlocker_note", "Not applied when Genshin starts through the FPS Unlocker, which has its own settings.")
-    resolutions = [(f"{w}x{h}", f"{name} - {w}x{h}") for name, w, h in LAUNCH_RESOLUTIONS]
+    resolutions = []
+    for aspect, members in LAUNCH_RESOLUTIONS:
+        resolutions.append(ChoiceGroup(aspect))
+        resolutions.extend((f"{w}x{h}", f"{w}x{h}", name) for name, w, h in members)
     return [
         ChoiceSetting(
             "launch_resolution",

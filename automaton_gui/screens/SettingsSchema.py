@@ -25,7 +25,8 @@ if TYPE_CHECKING:
 # Section names are the literal ini [Section] headers; a big section can be split
 # across several SettingSection entries sharing the header (LabeledSection gives
 # each part its own on-screen title). Choice options are plain values or
-# (value, label) pairs. Every setting accepts help= shown as a tooltip on its
+# (value, label) pairs, or (value, label, note) with a small note drawn after the label;
+# a ChoiceGroup among them heads the options after it. Every setting accepts help= shown as a tooltip on its
 # label. PasswordSetting renders masked with a reveal button.
 #
 # The fields, and the required / disabledBy / shownBy / onChange rules, come from one
@@ -99,6 +100,16 @@ class Setting:
     # filled by NormalizeChoices for CHOICE
     values: list = field(default_factory=list)
     labels: list = field(default_factory=list)
+    # small text drawn after each label in the open dropdown, "" for none
+    notes: list = field(default_factory=list)
+    # (position in `values` of the first option under it, title), one per ChoiceGroup
+    groups: list = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class ChoiceGroup:
+    """In a ChoiceSetting's choices: a heading for the options that follow, never a value."""
+    title: str
 
 
 @dataclass
@@ -137,13 +148,19 @@ def Group(title: str, *rows: list[Setting], tab: str = "") -> SettingGroup:
 def NormalizeChoices(s: Setting, choices: list) -> None:
     s.values = []
     s.labels = []
+    s.notes = []
+    s.groups = []
     for choice in choices:
-        if isinstance(choice, (list, tuple)):
+        if isinstance(choice, ChoiceGroup):
+            s.groups.append((len(s.values), choice.title))
+        elif isinstance(choice, (list, tuple)):
             s.values.append(choice[0])
             s.labels.append(str(choice[1]))
+            s.notes.append(str(choice[2]) if (len(choice) > 2) else "")
         else:
             s.values.append(choice)
             s.labels.append(str(choice))
+            s.notes.append("")
 
 
 def SettingSection(section: str, *settings: Setting) -> Section:

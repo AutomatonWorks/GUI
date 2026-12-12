@@ -4,6 +4,7 @@ from PySide6.QtCore import QDate, QDateTime
 from PySide6.QtWidgets import QComboBox
 
 from automaton_gui import Secrets
+from automaton_gui.screens.ChoiceGroups import FillCombo, IndexOfValue
 from automaton_gui.screens.SettingsSchema import NormalizeChoices, Setting, SettingType
 
 
@@ -44,11 +45,7 @@ class FieldValues:
     def _ChooseValue(self, combo: QComboBox, s: Setting, val: object) -> None:
         # a value matching no option leaves the select empty (placeholder shown)
         # rather than misrepresenting it as the first option
-        for index, v in enumerate(s.values):
-            if str(v) == str(val):
-                combo.setCurrentIndex(index)
-                return
-        combo.setCurrentIndex(-1)
+        combo.setCurrentIndex(IndexOfValue(combo, val))
 
     @staticmethod
     def _ParseDate(val: object) -> QDate:
@@ -73,9 +70,8 @@ class FieldValues:
         combo = self._controls[name]
         combo.blockSignals(True)
         combo.clear()
-        for value, label in zip(s.values, s.labels):
-            combo.addItem(label, value)
-        combo.setCurrentIndex(0 if s.values else -1)
+        FillCombo(combo, s)
+        combo.setCurrentIndex(IndexOfValue(combo, s.values[0]) if s.values else -1)
         combo.blockSignals(False)
         self._RefreshSaveEnabled()
 

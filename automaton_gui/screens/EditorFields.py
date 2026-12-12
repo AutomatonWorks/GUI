@@ -25,6 +25,7 @@ from automaton_gui.framework.ErrorBubble import ErrorBubble
 from automaton_gui.framework.HotkeyField import ICON_BUTTON_WIDTH, ICON_RESET, HotkeyField
 from automaton_gui.framework.ImageBoard import ImageBoard
 from automaton_gui.framework.Widgets import SectionDivider
+from automaton_gui.screens.ChoiceGroups import FillCombo
 from automaton_gui.screens.FieldErrors import HideOnEdit
 from automaton_gui.screens.SettingsSchema import Section, Setting, SettingType
 
@@ -189,8 +190,7 @@ class SettingFields:
         if s.type == SettingType.CHOICE:
             combo = QComboBox()
             combo.setPlaceholderText(self.T("ini_editor.placeholder", "Select an option"))
-            for value, label in zip(s.values, s.labels):
-                combo.addItem(label, value)
+            FillCombo(combo, s)
             if s.fill:
                 combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             self._controls[name] = combo
