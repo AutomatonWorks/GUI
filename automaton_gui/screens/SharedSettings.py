@@ -68,8 +68,10 @@ def GameKeysTab(strings: dict | None, *sections: Section, columns: int | None = 
     return Tab(T(strings, "keybinds.tab_game", "Game"), *sections, columns=columns)
 
 
-def AutomatonControlsTab(conf: IniFile, strings: dict | None = None, assists: tuple[Setting, ...] = ()) -> SettingTab:
-    """Keys that drive the automaton itself, the same in every game; `assists` adds the game's own hold-to rows."""
+def AutomatonControlsTab(conf: IniFile, strings: dict | None = None, assists: tuple[Setting, ...] = (),
+                         contextAction: bool = True) -> SettingTab:
+    """Keys that drive the automaton itself, the same in every game; `assists` adds the game's own hold-to rows.
+    contextAction=False leaves out the contextual action rows, for a game started without it."""
     def Hk(key: str, labelKey: str, labelDefault: str, helpDefault: str = "") -> Setting:
         return HotkeySetting(
             key,
@@ -97,7 +99,7 @@ def AutomatonControlsTab(conf: IniFile, strings: dict | None = None, assists: tu
             "HotkeySettings",
             T(strings, "keybinds.section_assists", "Hotkeys - Assists"),
             *HoldClickSettings(conf, strings),
-            *ContextActionSettings(conf, strings),
+            *(ContextActionSettings(conf, strings) if contextAction else []),
             *assists,
         ),
     )
