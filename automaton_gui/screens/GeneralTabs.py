@@ -19,12 +19,12 @@ from automaton_gui.screens.SettingsSchema import (
 )
 from automaton_gui.screens.SharedSettings import LOG_LEVELS, DevToggleSection, OverlaySettings
 
-# Same resolutions as SupportedResolutions in screen/LibScreen.ahk2, grouped by aspect ratio:
+# Same resolutions as SupportedResolutions in automaton_commons.screen.LibScreen, grouped by aspect ratio:
 # the widest group first, and inside each group the most pixels first
 LAUNCH_RESOLUTIONS = [
     ("21:9", [("UW-QHD", 3440, 1440), ("UW-FHD", 2560, 1080)]),
-    ("16:9", [("QHD", 2560, 1440), ("FHD", 1920, 1080)]),
-    ("16:10", [("WUXGA", 1920, 1200)]),
+    ("16:9", [("4K", 3840, 2160), ("QHD", 2560, 1440), ("FHD", 1920, 1080)]),
+    ("16:10", [("WQXGA", 2560, 1600), ("WUXGA", 1920, 1200)]),
 ]
 
 

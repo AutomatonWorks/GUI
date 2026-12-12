@@ -53,8 +53,8 @@ def test_LaunchResolutionsAreGroupedByAspectLargestFirst(qapp, tmp_path):
     assert _Rows(combo) == [
         "Game default",
         "21:9", "3440x1440", "2560x1080",
-        "16:9", "2560x1440", "1920x1080",
-        "16:10", "1920x1200",
+        "16:9", "3840x2160", "2560x1440", "1920x1080",
+        "16:10", "2560x1600", "1920x1200",
     ]
     notes = [combo.itemData(row, NOTE_ROLE) for row in range(combo.count())]
-    assert [note for note in notes if note] == ["UW-QHD", "UW-FHD", "QHD", "FHD", "WUXGA"]
+    assert [note for note in notes if note] == ["UW-QHD", "UW-FHD", "4K", "QHD", "FHD", "WQXGA", "WUXGA"]
