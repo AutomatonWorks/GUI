@@ -121,7 +121,8 @@ def ConfigFromPayload(data: dict, notifyAhk: Callable[[Message], None]):
     actions are app-side effects, so they go back out through `notifyAhk` as
     fire-and-forget notifications the GuiBridge handles (settings_saved -> AppBootstrap.apply_settings;
     lock_action {action, which, account, value} -> Lock.Handle;
-    data_action {action, path, backup_first} -> DataActions.Handle)."""
+    data_action {action, path, backup_first} -> DataActions.Handle;
+    update_check -> AppUpdater.CheckByHand)."""
     cfg = data.get("config")
     if not cfg:
         return None
@@ -141,6 +142,9 @@ def ConfigFromPayload(data: dict, notifyAhk: Callable[[Message], None]):
     def OnDataAction(action: str, path: str = "", backupFirst: bool = False) -> None:
         notifyAhk(Message(
             type="data_action", data={"action": action, "path": path, "backup_first": "1" if backupFirst else "0"}))
+
+    def OnCheckForUpdates() -> None:
+        notifyAhk(Message(type="update_check", data={}))
 
     return ConfigMenuData(
         confFile=cfg.get("conf_file", ""),
@@ -164,4 +168,5 @@ def ConfigFromPayload(data: dict, notifyAhk: Callable[[Message], None]):
         onSettingsSaved=OnSettingsSaved,
         onLockAction=OnLockAction,
         onDataAction=OnDataAction,
+        onCheckForUpdates=OnCheckForUpdates,
     )

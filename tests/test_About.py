@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 import automaton_gui
 from automaton_gui.Fakes import FAKE_OPTIONS, FAKE_SECTIONS, FakeConfig
+from automaton_gui.screens import UpdateNotice
 from automaton_gui.screens.About import AboutDialog
 from automaton_gui.screens.Launch import LaunchGUI
 from automaton_gui.screens.Macro import MacroMenu
@@ -101,3 +102,22 @@ def test_open_logs_folder_only_with_a_log_file(qapp, tmp_path):
     assert "Open logs folder" not in _Buttons(withoutLog)
     withLog.close()
     withoutLog.close()
+
+
+def test_check_for_updates_only_when_the_macro_side_can_answer(qapp):
+    assert "Check for updates" in _Buttons(AboutDialog(onCheckForUpdates=lambda: None))
+    assert "Check for updates" not in _Buttons(AboutDialog())
+
+
+def test_check_for_updates_asks_then_shows_the_answer(qapp):
+    asked = []
+    dialog = AboutDialog(onCheckForUpdates=lambda: asked.append(True))
+    button = next(button for button in dialog.findChildren(QPushButton) if button.text() == "Check for updates")
+    button.click()
+    assert asked == [True]
+    assert not button.isEnabled()
+    assert "Checking for updates..." in _Labels(dialog)
+    UpdateNotice.SetCheckResult("Test-Automaton 3.4.0 is the latest version.")
+    assert button.isEnabled()
+    assert "Test-Automaton 3.4.0 is the latest version." in _Labels(dialog)
+    dialog.close()

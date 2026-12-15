@@ -52,6 +52,7 @@ def _PersistTheme(confFile: str, mode: str) -> None:
 #   - a saved settings window                         -> on_settings_saved (AppBootstrap.apply_settings)
 #   - the Locks actions                                 -> on_lock_action(action, which, account, value)
 #   - the Data actions                                  -> on_data_action(action, path, backup_first)
+#   - About's Check for updates                         -> on_check_for_updates (AppUpdater.CheckByHand)
 
 
 @dataclass
@@ -86,6 +87,8 @@ class ConfigMenuData:
     backupsDir: str = ""
     onLockAction: Callable[[str, str, str, str], None] | None = None
     onDataAction: Callable[[str, str, bool], None] | None = None
+    # None -> no Check for updates in About
+    onCheckForUpdates: Callable[[], None] | None = None
 
 
 def BuildConfigMenus(window, data: ConfigMenuData) -> None:
@@ -266,7 +269,8 @@ def _AddHelpMenu(window, data: ConfigMenuData) -> None:
             )
         menu.addSeparator()
         menu.addAction(T(strings, "config_menu.about", "About")).triggered.connect(
-            lambda checked=False: AboutDialog(window, strings=strings, logFile=data.logFile).exec()
+            lambda checked=False: AboutDialog(window, strings=strings, logFile=data.logFile,
+                                              onCheckForUpdates=data.onCheckForUpdates).exec()
         )
 
     window.AddDynamicMenu(T(strings, "menu.help", "&Help"), Populate)

@@ -1,16 +1,19 @@
 """The update strip under the launch and macro menus: what automaton_commons' AppUpdater reports (a newer release, its
 download, a failed install), with What's new and Update. The macro side sends the ready texts (update_status); an
-Update click goes back as the update_install notification. Strips already on screen follow every new status."""
+Update click goes back as the update_install notification. Strips already on screen follow every new status.
+Help > About's Check for updates (UpdateCheck) asks for a new lookup and shows the line that comes back."""
 
 from __future__ import annotations
 
 import weakref
+from collections.abc import Callable
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from automaton_gui.framework.Widgets import Separator
+from automaton_gui.I18n import T
 from automaton_gui.ipc import Message, Notify
 
 INSTALL_NOTIFY = "update_install"
@@ -19,6 +22,7 @@ STRIP_MARGINS = (8, 6, 8, 2)
 _status: dict | None = None
 _notify: Notify | None = None
 _strips: weakref.WeakSet[UpdateStrip] = weakref.WeakSet()
+_checks: weakref.WeakSet[UpdateCheck] = weakref.WeakSet()
 
 
 def SetStatus(status: dict | None, notify: Notify) -> None:
@@ -69,3 +73,40 @@ class UpdateStrip(QWidget):
         if _notify is not None:
             self._updateButton.setEnabled(False)
             _notify(Message(type=INSTALL_NOTIFY))
+
+
+def SetCheckResult(text: str) -> None:
+    for check in list(_checks):
+        check.ShowResult(text)
+
+
+class UpdateCheck(QWidget):
+    """About's Check for updates: the button, then the line the macro side answers with (update_check_result)."""
+
+    def __init__(self, onCheck: Callable[[], None], strings: dict | None = None) -> None:
+        super().__init__()
+        self._onCheck = onCheck
+        self._strings = strings
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        self._button = QPushButton(T(strings, "about.check_updates", "Check for updates"))
+        self._button.clicked.connect(self._Check)
+        root.addWidget(self._button, 0, Qt.AlignmentFlag.AlignHCenter)
+        self._result = QLabel()
+        self._result.setWordWrap(True)
+        self._result.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._result.setProperty("subtle", True)
+        self._result.hide()
+        root.addWidget(self._result)
+        _checks.add(self)
+
+    def _Check(self) -> None:
+        self._button.setEnabled(False)
+        self._result.setText(T(self._strings, "about.checking_updates", "Checking for updates..."))
+        self._result.show()
+        self._onCheck()
+
+    def ShowResult(self, text: str) -> None:
+        self._button.setEnabled(True)
+        self._result.setText(text)
+        self._result.show()

@@ -3,6 +3,7 @@ which adds the system the automaton runs on."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl
@@ -14,7 +15,7 @@ from automaton_gui.framework.Widgets import ApplyFont, Separator
 from automaton_gui.framework.Window import FIXED_SIZE_DIALOG_FLAGS
 from automaton_gui.I18n import T
 from automaton_gui.screens.ClipboardCopy import CopyFenced
-from automaton_gui.screens.UpdateNotice import UpdateStrip
+from automaton_gui.screens.UpdateNotice import UpdateCheck, UpdateStrip
 from automaton_gui.system.SystemReport import Section, Sections, SectionsText
 from automaton_gui.Version import APP_VERSION, Components, VersionedTitle
 
@@ -58,7 +59,8 @@ class AboutDialog(QDialog):
     """The game's version and each library's, a separator, then the system sections; Copy puts the same
     lines on the clipboard and Open logs folder shows the folder `logFile` is in."""
 
-    def __init__(self, parent: QWidget | None = None, strings: dict | None = None, logFile: str = "") -> None:
+    def __init__(self, parent: QWidget | None = None, strings: dict | None = None, logFile: str = "",
+                 onCheckForUpdates: Callable[[], None] | None = None) -> None:
         super().__init__(parent)
         self.setWindowFlags(FIXED_SIZE_DIALOG_FLAGS)
         self._strings = strings
@@ -80,6 +82,8 @@ class AboutDialog(QDialog):
         version.setAlignment(Qt.AlignmentFlag.AlignCenter)
         version.setProperty("subtle", True)
         root.addWidget(version)
+        if onCheckForUpdates is not None:
+            root.addWidget(UpdateCheck(onCheckForUpdates, strings))
 
         root.addWidget(self._Header(T(strings, "about.dependencies", "Dependencies")))
         root.addLayout(self._ValueGrid(Components()[1:]))
