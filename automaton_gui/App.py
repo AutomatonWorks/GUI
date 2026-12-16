@@ -200,7 +200,7 @@ class GuiHost:
     def _OnUpdateCheckResult(self, message: Message, reply: Reply) -> None:
         from automaton_gui.screens import UpdateNotice
 
-        UpdateNotice.SetCheckResult(message.data.get("text", ""))
+        self._Track(UpdateNotice.ShowCheckResult(message.data.get("text", ""), message.data.get("strings", {})))
 
     def _OnMacroSections(self, message: Message, reply: Reply) -> None:
         # The answer to a macro_refresh: the open macro menu redraws only the

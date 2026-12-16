@@ -8,6 +8,7 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 
 from automaton_gui.I18n import T
+from automaton_gui.screens import UpdateNotice
 from automaton_gui.screens.About import AboutDialog
 from automaton_gui.screens.AccountManager import AccountManagerEditor
 from automaton_gui.screens.ClipboardCopy import CopyLastRunLog
@@ -52,7 +53,7 @@ def _PersistTheme(confFile: str, mode: str) -> None:
 #   - a saved settings window                         -> on_settings_saved (AppBootstrap.apply_settings)
 #   - the Locks actions                                 -> on_lock_action(action, which, account, value)
 #   - the Data actions                                  -> on_data_action(action, path, backup_first)
-#   - About's Check for updates                         -> on_check_for_updates (AppUpdater.CheckByHand)
+#   - Help > Check for updates                          -> on_check_for_updates (AppUpdater.CheckByHand)
 
 
 @dataclass
@@ -87,7 +88,7 @@ class ConfigMenuData:
     backupsDir: str = ""
     onLockAction: Callable[[str, str, str, str], None] | None = None
     onDataAction: Callable[[str, str, bool], None] | None = None
-    # None -> no Check for updates in About
+    # None -> no Check for updates in the Help menu
     onCheckForUpdates: Callable[[], None] | None = None
 
 
@@ -267,13 +268,24 @@ def _AddHelpMenu(window, data: ConfigMenuData) -> None:
             menu.addAction(T(strings, "config_menu.copy_log", "Copy current log")).triggered.connect(
                 lambda checked=False: CopyLastRunLog(window, data.logFile, strings)
             )
+        if data.onCheckForUpdates is not None:
+            _AddCheckForUpdates(menu, data)
         menu.addSeparator()
         menu.addAction(T(strings, "config_menu.about", "About")).triggered.connect(
-            lambda checked=False: AboutDialog(window, strings=strings, logFile=data.logFile,
-                                              onCheckForUpdates=data.onCheckForUpdates).exec()
+            lambda checked=False: AboutDialog(window, strings=strings, logFile=data.logFile).exec()
         )
 
     window.AddDynamicMenu(T(strings, "menu.help", "&Help"), Populate)
+
+
+def _AddCheckForUpdates(menu, data: ConfigMenuData) -> None:
+    # the Help menu is rebuilt on every open, so a lookup still running shows as a disabled item
+    if UpdateNotice.Checking():
+        menu.addAction(T(data.strings, "config_menu.checking_updates", "Checking for updates...")).setEnabled(False)
+        return
+    menu.addAction(T(data.strings, "config_menu.check_updates", "Check for updates")).triggered.connect(
+        lambda checked=False: UpdateNotice.StartCheck(data.onCheckForUpdates)
+    )
 
 
 def _OpenUrl(url: str) -> None:

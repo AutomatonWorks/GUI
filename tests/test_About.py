@@ -104,20 +104,33 @@ def test_open_logs_folder_only_with_a_log_file(qapp, tmp_path):
     withoutLog.close()
 
 
-def test_check_for_updates_only_when_the_macro_side_can_answer(qapp):
-    assert "Check for updates" in _Buttons(AboutDialog(onCheckForUpdates=lambda: None))
-    assert "Check for updates" not in _Buttons(AboutDialog())
+def _HelpItems(window) -> dict:
+    helpMenu = next(action.menu() for action in window.menuBar().actions() if "Help" in action.text())
+    helpMenu.aboutToShow.emit()
+    return {action.text(): action for action in helpMenu.actions()}
+
+
+def test_help_menu_checks_for_updates_only_when_the_macro_side_can_answer(qapp):
+    config = FakeConfig()
+    withoutCheck = LaunchGUI(FAKE_OPTIONS, config=config)
+    assert "Check for updates" not in _HelpItems(withoutCheck)
+    config.onCheckForUpdates = lambda: None
+    withCheck = LaunchGUI(FAKE_OPTIONS, config=config)
+    assert "Check for updates" in _HelpItems(withCheck)
+    withoutCheck.close()
+    withCheck.close()
 
 
 def test_check_for_updates_asks_then_shows_the_answer(qapp):
     asked = []
-    dialog = AboutDialog(onCheckForUpdates=lambda: asked.append(True))
-    button = next(button for button in dialog.findChildren(QPushButton) if button.text() == "Check for updates")
-    button.click()
+    config = FakeConfig()
+    config.onCheckForUpdates = lambda: asked.append(True)
+    window = LaunchGUI(FAKE_OPTIONS, config=config)
+    _HelpItems(window)["Check for updates"].trigger()
     assert asked == [True]
-    assert not button.isEnabled()
-    assert "Checking for updates..." in _Labels(dialog)
-    UpdateNotice.SetCheckResult("Test-Automaton 3.4.0 is the latest version.")
-    assert button.isEnabled()
-    assert "Test-Automaton 3.4.0 is the latest version." in _Labels(dialog)
-    dialog.close()
+    assert not _HelpItems(window)["Checking for updates..."].isEnabled()
+    notice = UpdateNotice.ShowCheckResult("Test-Automaton 3.4.0 is the latest version.")
+    assert "Test-Automaton 3.4.0 is the latest version." in _Labels(notice)
+    assert "Check for updates" in _HelpItems(window)
+    notice.close()
+    window.close()
