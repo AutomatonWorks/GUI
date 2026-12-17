@@ -149,9 +149,9 @@ def _AccountSettingsSaved(window) -> None:
     reopen = getattr(window, "RequestRefresh", None)
     if reopen is not None:
         reopen()
-    refresh = getattr(window, "_RefreshPresetRow", None)
-    if refresh is not None:
-        refresh()
+    sync = getattr(window, "_SyncAccountCombo", None)
+    if sync is not None:
+        sync()
 
 
 def _ConfigurationItems(window, data: ConfigMenuData) -> list[dict]:

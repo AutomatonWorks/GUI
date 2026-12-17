@@ -71,6 +71,11 @@ class DefaultTeamRowMixin:
         if enabled and (combo.currentIndex() >= 0):
             self._DefaultTeamChosen(combo.currentData())
 
+    # Teams are enabled but none is the default yet
+    def _DefaultTeamMissing(self) -> bool:
+        combo = self._defaultTeamCombo
+        return (combo is not None) and combo.isEnabled() and (combo.currentIndex() < 0)
+
     def _DefaultTeamPicked(self, index: int) -> None:
         if index < 0:
             return

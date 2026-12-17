@@ -85,23 +85,12 @@ class PresetRowMixin:
         ApplyFont(accountLabel, PRESET_LABEL_FONT_SIZE)
         row.addWidget(accountLabel)
 
-        sections = ExistingAccounts(cfg.accountsFile) or [f"{ACCOUNT_PREFIX}0"]
         accountCombo = QComboBox()
-        for section in sections:
-            accountCombo.addItem(DisplayAccountName(cfg.accountsFile, section), section)
-        active = IniRead(cfg.confFile, "General", "activeAccount", "0")
-        wanted = f"{ACCOUNT_PREFIX}{active}"
-        index = next((i for i in range(accountCombo.count())
-                      if accountCombo.itemData(i) == wanted), None)
-        if index is None:
-            # active account doesn't exist: adopt the one shown, or AHK and this row disagree
-            index = 0
-            IniApply(cfg.confFile, {("General", "activeAccount"): sections[0][len(ACCOUNT_PREFIX):]})
-        accountCombo.setCurrentIndex(index)
+        self._accountCombo = accountCombo
+        self._FillAccountCombo()
         NarrowCombo(accountCombo, PRESET_COMBO_WIDTH)
         ApplyFont(accountCombo, PRESET_COMBO_FONT_SIZE)
         accountCombo.currentIndexChanged.connect(self._AccountChanged)
-        self._accountCombo = accountCombo
         row.addWidget(accountCombo)
 
         if hasStagePicker:
@@ -128,21 +117,41 @@ class PresetRowMixin:
     def _CurrentAccountSection(self) -> str | None:
         return self._accountCombo.currentData() if self._accountCombo is not None else None
 
+    def _FillAccountCombo(self) -> None:
+        """Lists the accounts in Accounts.ini and selects conf's activeAccount."""
+        cfg = self._config
+        combo = self._accountCombo
+        sections = ExistingAccounts(cfg.accountsFile) or [f"{ACCOUNT_PREFIX}0"]
+        active = IniRead(cfg.confFile, "General", "activeAccount", "0")
+        wanted = f"{ACCOUNT_PREFIX}{active}"
+        combo.blockSignals(True)
+        combo.clear()
+        for section in sections:
+            combo.addItem(DisplayAccountName(cfg.accountsFile, section), section)
+        index = combo.findData(wanted)
+        if index < 0:
+            # active account doesn't exist: adopt the one shown, or the macro side and this row disagree
+            index = 0
+            IniApply(cfg.confFile, {("General", "activeAccount"): sections[0][len(ACCOUNT_PREFIX):]})
+        combo.setCurrentIndex(index)
+        combo.blockSignals(False)
+
     def _SyncAccountCombo(self) -> None:
-        """Re-select the account combo from conf's activeAccount - called after
-        General settings changes it there, so this row doesn't keep showing a
-        stale selection until the window is reopened."""
+        """Re-reads the account list and the active account, which General settings,
+        Account settings or an account switch may have changed while this window was open."""
         if self._accountCombo is None:
             return
-        active = IniRead(self._config.confFile, "General", "activeAccount", "0")
-        wanted = f"{ACCOUNT_PREFIX}{active}"
-        index = next((i for i in range(self._accountCombo.count())
-                      if self._accountCombo.itemData(i) == wanted), -1)
-        if index >= 0 and index != self._accountCombo.currentIndex():
-            self._accountCombo.blockSignals(True)
-            self._accountCombo.setCurrentIndex(index)
-            self._accountCombo.blockSignals(False)
+        before = self._CurrentAccountSection()
+        self._FillAccountCombo()
+        if self._CurrentAccountSection() != before:
+            self._AccountSwitched()
         self._RefreshPresetRow()
+
+    # The macro menu's buttons (teams, locks) belong to the active account
+    def _AccountSwitched(self) -> None:
+        requestRefresh = getattr(self, "RequestRefresh", None)
+        if requestRefresh is not None:
+            requestRefresh()
 
     def _RefreshPresetRow(self) -> None:
         section = self._CurrentAccountSection()
@@ -175,6 +184,7 @@ class PresetRowMixin:
         if section is None:
             return
         IniApply(self._config.confFile, {("General", "activeAccount"): section[len(ACCOUNT_PREFIX):]})
+        self._AccountSwitched()
         self._RefreshPresetRow()
 
     def _SkipToggled(self, checked: bool) -> None:
@@ -223,4 +233,4 @@ class PresetRowMixin:
     def changeEvent(self, event) -> None:
         super().changeEvent(event)
         if event.type() == QEvent.Type.ActivationChange and self.isActiveWindow():
-            self._RefreshPresetRow()
+            self._SyncAccountCombo()

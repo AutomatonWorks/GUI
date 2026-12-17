@@ -199,6 +199,65 @@ def test_DefaultTeamReloadsOnAccountChange(qapp, tmp_path):
     assert window._defaultTeamCombo.currentData() == 2
 
 
+def _RefreshCountingMenu(cfg):
+    refreshes = []
+    window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True, onRefresh=lambda: refreshes.append(1))
+    return window, refreshes
+
+
+def test_AccountPickAsksForThatAccountsButtons(qapp, tmp_path):
+    cfg = _MacroConfig(tmp_path)
+    IniApply(cfg.accountsFile, {("Account1", "mail"): "b@x.com"})
+    window, refreshes = _RefreshCountingMenu(cfg)
+    window._accountCombo.setCurrentIndex(window._accountCombo.findData("Account1"))
+    assert refreshes == [1]
+
+
+def test_AccountAddedWhileOpenShowsUpOnSync(qapp, tmp_path):
+    cfg = _MacroConfig(tmp_path)
+    window, refreshes = _RefreshCountingMenu(cfg)
+    IniApply(cfg.accountsFile, {("Account1", "mail"): "b@x.com"})
+    window._SyncAccountCombo()
+    assert window._accountCombo.findData("Account1") >= 0
+    assert window._accountCombo.currentData() == "Account0"
+    assert refreshes == []
+
+
+def test_AccountSwitchedElsewhereReselectsAndRefreshes(qapp, tmp_path):
+    cfg = _TeamConfig(tmp_path, HasAlpha=1, DefaultTeam=1)
+    IniApply(cfg.accountsFile, {("Account1", "mail"): "b@x.com", ("Account1", "HasBeta"): 1, ("Account1", "DefaultTeam"): 2})
+    window, refreshes = _RefreshCountingMenu(cfg)
+    IniApply(cfg.confFile, {("General", "activeAccount"): "1"})
+    window._SyncAccountCombo()
+    assert window._accountCombo.currentData() == "Account1"
+    assert window._defaultTeamCombo.currentData() == 2
+    assert refreshes == [1]
+
+
+def _ChoosingMenu(cfg):
+    chosen = []
+    window = MacroMenu(FAKE_SECTIONS, onChoose=lambda macroId, run: chosen.append(macroId), config=cfg,
+                       showPresetRow=True)
+    return window, chosen
+
+
+def test_MacroWaitsForADefaultTeamWhenItIsBlank(qapp, tmp_path):
+    cfg = _TeamConfig(tmp_path, HasAlpha=1, DefaultTeam=2)
+    window, chosen = _ChoosingMenu(cfg)
+    window._Pick("m", False)
+    assert chosen == []
+    window._defaultTeamCombo.hidePopup()
+    window._defaultTeamCombo.setCurrentIndex(0)
+    window._Pick("m", False)
+    assert chosen == ["m"]
+
+
+def test_MacroRunsWithoutADefaultWhenNoTeamIsEnabled(qapp, tmp_path):
+    window, chosen = _ChoosingMenu(_TeamConfig(tmp_path, HasAlpha=0))
+    window._Pick("m", False)
+    assert chosen == ["m"]
+
+
 def test_DefaultTeamDisabledWhenNoTeamEnabled(qapp, tmp_path):
     cfg = _TeamConfig(tmp_path, HasAlpha=0)
     window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True)

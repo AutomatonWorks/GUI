@@ -272,6 +272,9 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
             grid.setColumnStretch(col, 1)
 
     def _Pick(self, macroId: str, run: bool) -> None:
+        if self._DefaultTeamMissing():
+            self._defaultTeamCombo.showPopup()
+            return
         self._picked = True
         if self._onChoose is not None:
             self._onChoose(macroId, run)
