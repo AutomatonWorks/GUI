@@ -27,6 +27,12 @@ class FieldRules:
                 # fire once to sync dependents to the loaded state
                 s.onChange(self, section, box.isChecked())
 
+    # Runs after the baseline: a loaded value the dependents no longer offer shows as an unsaved change.
+    def _SyncDependentChoices(self) -> None:
+        for name, s in self.settings.items():
+            if (s.type == SettingType.CHOICE) and (s.onChange is not None):
+                s.onChange(self, name.partition(".")[0], self.ValueOf(name))
+
     def _WireShownBy(self, name: str, section: str, s: Setting) -> None:
         source = self._controls[f"{section}.{s.shownBy}"]
         setVisible = self._rowVisibility[name]

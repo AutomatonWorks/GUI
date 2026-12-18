@@ -239,6 +239,7 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
             self._LoadValue(name, s, IniRead(self.file, section, s.key, str(s.default)))
         self._WireRules()
         self._baseline = self._Snapshot()
+        self._SyncDependentChoices()
         self._removeBtn.setEnabled(section != ACCOUNT0)
         self._RefreshSaveEnabled()
 

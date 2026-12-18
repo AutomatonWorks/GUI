@@ -1,6 +1,7 @@
 from PySide6.QtCore import Qt
 
 from automaton_gui.FakeGame import GameConf
+from automaton_gui.screens import GeneralTabs
 from automaton_gui.screens.ChoiceGroups import NOTE_ROLE
 from automaton_gui.screens.ConfigEditor import IniEditor
 from automaton_gui.screens.GeneralTabs import LaunchDisplaySettings
@@ -47,7 +48,8 @@ def test_AValueUnderAGroupLoadsAndSavesAsItself(qapp, tmp_path):
     assert IniRead(conf, "General", "size") == "xl"
 
 
-def test_LaunchResolutionsAreGroupedByAspectLargestFirst(qapp, tmp_path):
+def test_LaunchResolutionsAreGroupedByAspectLargestFirst(qapp, tmp_path, monkeypatch):
+    monkeypatch.setattr(GeneralTabs, "ListDisplays", list)
     editor = IniEditor(tmp_path / "r.conf", [SettingSection("General", *LaunchDisplaySettings(GameConf.CONF))])
     combo = editor._controls["General.launch_resolution"]
     assert _Rows(combo) == [

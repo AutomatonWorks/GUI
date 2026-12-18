@@ -10,10 +10,29 @@ from __future__ import annotations
 import ctypes
 import sys
 from ctypes import wintypes
+from dataclasses import dataclass
 
 from automaton_gui.system.DisplayConfig import GET_TARGET_NAME, ActivePaths, DeviceInfo, TargetName, user32
 
 _EDD_GET_DEVICE_INTERFACE_NAME = 1
+_ENUM_CURRENT_SETTINGS = -1
+_MONITORINFOF_PRIMARY = 1
+
+
+class _DevMode(ctypes.Structure):
+    """DEVMODEW, display branch of its unions."""
+    _fields_ = [
+        ("dmDeviceName", wintypes.WCHAR * 32), ("dmSpecVersion", wintypes.WORD), ("dmDriverVersion", wintypes.WORD),
+        ("dmSize", wintypes.WORD), ("dmDriverExtra", wintypes.WORD), ("dmFields", wintypes.DWORD),
+        ("dmPosition", wintypes.POINTL), ("dmDisplayOrientation", wintypes.DWORD), ("dmDisplayFixedOutput", wintypes.DWORD),
+        ("dmColor", ctypes.c_short), ("dmDuplex", ctypes.c_short), ("dmYResolution", ctypes.c_short),
+        ("dmTTOption", ctypes.c_short), ("dmCollate", ctypes.c_short), ("dmFormName", wintypes.WCHAR * 32),
+        ("dmLogPixels", wintypes.WORD), ("dmBitsPerPel", wintypes.DWORD), ("dmPelsWidth", wintypes.DWORD),
+        ("dmPelsHeight", wintypes.DWORD), ("dmDisplayFlags", wintypes.DWORD), ("dmDisplayFrequency", wintypes.DWORD),
+        ("dmICMMethod", wintypes.DWORD), ("dmICMIntent", wintypes.DWORD), ("dmMediaType", wintypes.DWORD),
+        ("dmDitherType", wintypes.DWORD), ("dmReserved1", wintypes.DWORD), ("dmReserved2", wintypes.DWORD),
+        ("dmPanningWidth", wintypes.DWORD), ("dmPanningHeight", wintypes.DWORD),
+    ]
 
 
 class MonitorInfoEx(ctypes.Structure):
@@ -64,8 +83,26 @@ def EnumMonitors() -> list[tuple[int, MonitorInfoEx]]:
     return monitors
 
 
-def ListDisplays() -> list[tuple[str, str]]:
-    """(device path, "Display N: Name") for every monitor, in EnumDisplayMonitors order."""
+def _DesktopSize(gdiName: str) -> tuple[int, int]:
+    """The monitor's current mode in physical pixels, whatever the process's DPI awareness."""
+    mode = _DevMode()
+    mode.dmSize = ctypes.sizeof(_DevMode)
+    if not user32.EnumDisplaySettingsW(gdiName, _ENUM_CURRENT_SETTINGS, ctypes.byref(mode)):
+        return (0, 0)
+    return (mode.dmPelsWidth, mode.dmPelsHeight)
+
+
+@dataclass(frozen=True)
+class Display:
+    path: str
+    label: str
+    width: int
+    height: int
+    primary: bool
+
+
+def ListDisplays() -> list[Display]:
+    """Every monitor as "Display N: Name" with its desktop size, in EnumDisplayMonitors order."""
     if sys.platform != "win32":
         return []
     friendly = _FriendlyNames()
@@ -76,5 +113,7 @@ def ListDisplays() -> list[tuple[str, str]]:
         if path == "":
             continue
         name = friendly.get(path.lower()) or gdiName
-        displays.append((path, f"Display {number}: {name}"))
+        width, height = _DesktopSize(gdiName)
+        primary = bool(info.dwFlags & _MONITORINFOF_PRIMARY)
+        displays.append(Display(path, f"Display {number}: {name}", width, height, primary))
     return displays

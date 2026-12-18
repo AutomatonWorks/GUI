@@ -64,14 +64,20 @@ class FieldValues:
         return QDateTime.currentDateTime()
 
     # ---- dependent dropdowns ----
+    # Keeps the chosen value when the new choices still offer it, otherwise picks the first.
     def SetChoices(self, name: str, choices: list) -> None:
         s = self.settings[name]
         NormalizeChoices(s, choices)
         combo = self._controls[name]
+        current = combo.currentData()
         combo.blockSignals(True)
         combo.clear()
         FillCombo(combo, s)
-        combo.setCurrentIndex(IndexOfValue(combo, s.values[0]) if s.values else -1)
+        kept = IndexOfValue(combo, current) if (current is not None) else -1
+        if kept >= 0:
+            combo.setCurrentIndex(kept)
+        else:
+            combo.setCurrentIndex(IndexOfValue(combo, s.values[0]) if s.values else -1)
         combo.blockSignals(False)
         self._RefreshSaveEnabled()
 

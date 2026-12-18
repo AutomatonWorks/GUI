@@ -3,7 +3,7 @@ Each game's GameConf.general_schema() calls GeneralTabs() and slots its own rows
 
 from __future__ import annotations
 
-from automaton_gui.Displays import ListDisplays
+from automaton_gui.Displays import Display, ListDisplays
 from automaton_gui.I18n import T
 from automaton_gui.Inischema import IniFile
 from automaton_gui.screens.SettingsSchema import (
@@ -149,26 +149,32 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
 
     gameDefault = ("", Gt("launch_default", "Game default"))
     unlockerNote = Gt("launch_unlocker_note", "Not applied when Genshin starts through the FPS Unlocker, which has its own settings.")
-    resolutions = []
-    for aspect, members in LAUNCH_RESOLUTIONS:
-        resolutions.append(ChoiceGroup(aspect))
-        resolutions.extend((f"{w}x{h}", f"{w}x{h}", name) for name, w, h in members)
+    displays = ListDisplays()
+
+    def ResolutionChoices(displayPath: object) -> list:
+        return [gameDefault, *_ResolutionsFitting(_TargetDisplay(displays, str(displayPath)))]
+
+    def OnDisplayChange(editor, section: str, displayPath: object) -> None:
+        editor.SetChoices(f"{section}.launch_resolution", ResolutionChoices(displayPath))
+
     return [
-        ChoiceSetting(
-            "launch_resolution",
-            Gt("launch_resolution.label", "Launch resolution"),
-            [gameDefault, *resolutions],
-            default=conf.Default("General", "launch_resolution"),
-            fill=True,
-            help=Gt("launch_resolution.help", "Resolution the game starts at.") + "\n" + unlockerNote,
-        ),
         ChoiceSetting(
             "launch_display",
             Gt("launch_display.label", "Launch display"),
-            [gameDefault, *ListDisplays()],
+            [gameDefault, *((d.path, d.label) for d in displays)],
             default=conf.Default("General", "launch_display"),
             fill=True,
             help=Gt("launch_display.help", "Monitor the game starts on.") + "\n" + unlockerNote,
+            onChange=OnDisplayChange,
+        ),
+        ChoiceSetting(
+            "launch_resolution",
+            Gt("launch_resolution.label", "Launch resolution"),
+            # every resolution so any saved one loads; the display's onChange narrows the list right after
+            [gameDefault, *_ResolutionsFitting(None)],
+            default=conf.Default("General", "launch_resolution"),
+            fill=True,
+            help=Gt("launch_resolution.help", "Resolution the game starts at.") + "\n" + unlockerNote,
         ),
         BoolSetting(
             "launch_borderless",
@@ -177,3 +183,24 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
             help=Gt("launch_borderless.help", "Start the game as a window without borders instead of fullscreen.") + "\n" + unlockerNote,
         ),
     ]
+
+
+def _TargetDisplay(displays: list[Display], path: str) -> Display | None:
+    """The chosen monitor; with "Game default" the primary one, where the game opens unless told otherwise."""
+    for display in displays:
+        if (display.path == path) if path else display.primary:
+            return display
+    return None
+
+
+def _ResolutionsFitting(display: Display | None) -> list:
+    """LAUNCH_RESOLUTIONS no bigger than the monitor's desktop, all of them when its size is unknown."""
+    known = (display is not None) and (display.width > 0)
+    choices = []
+    for aspect, members in LAUNCH_RESOLUTIONS:
+        fitting = [(name, w, h) for name, w, h in members
+                   if (not known) or ((w <= display.width) and (h <= display.height))]
+        if fitting:
+            choices.append(ChoiceGroup(aspect))
+            choices.extend((f"{w}x{h}", f"{w}x{h}", name) for name, w, h in fitting)
+    return choices

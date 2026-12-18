@@ -218,6 +218,7 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
                 self._LoadValue(name, s, val)
         self._WireRules()
         self._baseline = self._Snapshot()
+        self._SyncDependentChoices()
         self._RefreshSaveEnabled()
         if self._fit:
             self._FitToContent()
