@@ -1,0 +1,221 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from PySide6.QtCore import QRect, QSize, Qt
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+
+from automaton_gui import Game as game_conf
+from automaton_gui import GUIConstants as gc
+from automaton_gui.framework.NotchButton import FooterButton, NotchButton
+from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
+from automaton_gui.framework.Window import GuiApp
+from automaton_gui.ipc import Reply
+from automaton_gui.screens.About import WithVersionFooter
+from automaton_gui.theme import HexOf, theme
+
+# ---- layout constants (edit these to restyle this screen) ----
+WINDOW_WIDTH = 820
+ROOT_MARGINS = (gc.MARGIN_SCREEN_SIDE, 16, gc.MARGIN_SCREEN_SIDE, 16)
+ROOT_SPACING = gc.SPACING_SCREEN
+GRID_COLUMNS = 3
+GRID_SPACING = 8
+CARD_MARGINS = (12, 10, 12, 12)
+CARD_SPACING = 2
+DETAILS_SPACING = 10
+NAME_FONT_SIZE = 12
+SMALL_FONT_SIZE = 8
+MAIL_FONT_SIZE = 9
+STAGE_FONT_SIZE = 9
+# keeps the key label clear of the cut corner
+KEY_RIGHT_PAD = 10
+IMAGE_WIDTH = 84
+IMAGE_HEIGHT = 36
+
+# AccountSelectGUI: the accounts the game has, as notch buttons in a grid. The game sends
+# {accounts: [{slot, name, mail, key, current, details}], strings}; details is None or
+# {lines: [[label, value]], image, caption: [line, ...]}, which each game fills in its own way.
+# A click replies `account_chosen {slot}`; closing without one replies `gui_closed {which: "accounts"}`.
+
+
+def _Label(text: str, size: int, *, bold: bool = False, subtle: bool = False, accent: bool = False) -> QLabel:
+    label = QLabel(text)
+    ApplyFont(label, size, bold=bold)
+    if subtle:
+        label.setProperty("subtle", True)
+    if accent:
+        label.setProperty("role", "accent")
+    # clicks go through to the button underneath
+    label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+    return label
+
+
+def _StageImage(path: str) -> QLabel | None:
+    pixmap = QPixmap(path)
+    if pixmap.isNull():
+        return None
+    scaled = pixmap.scaled(
+        IMAGE_WIDTH, IMAGE_HEIGHT,
+        Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+        Qt.TransformationMode.SmoothTransformation,
+    )
+    left = (scaled.width() - IMAGE_WIDTH) // 2
+    top = (scaled.height() - IMAGE_HEIGHT) // 2
+    image = QLabel()
+    image.setPixmap(scaled.copy(QRect(left, top, IMAGE_WIDTH, IMAGE_HEIGHT)))
+    image.setFixedSize(IMAGE_WIDTH, IMAGE_HEIGHT)
+    image.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+    return image
+
+
+class AccountButton(NotchButton):
+    """One account: name, key and masked mail, then whatever details the game sent. The logged in
+    account keeps the accent edge."""
+
+    def __init__(self, account: dict, loggedInText: str) -> None:
+        super().__init__()
+        self._current = bool(account.get("current"))
+        self.setAccessibleName(account.get("name", ""))
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        # cards on one row share its height
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(*CARD_MARGINS)
+        layout.setSpacing(CARD_SPACING)
+        layout.addLayout(self._TopRow(account, loggedInText))
+        layout.addWidget(_Label(account.get("mail", ""), MAIL_FONT_SIZE, subtle=True))
+        details = account.get("details")
+        if details:
+            layout.addWidget(self._Rule())
+            for label, value in details.get("lines", []):
+                layout.addLayout(self._Line(label, value))
+            layout.addLayout(self._Stage(details))
+        layout.addStretch(1)
+
+    # QPushButton sizes itself from its text, not from a child layout
+    def sizeHint(self) -> QSize:
+        return self.layout().sizeHint()
+
+    def minimumSizeHint(self) -> QSize:
+        return self.layout().minimumSize()
+
+    def _TopRow(self, account: dict, loggedInText: str) -> QHBoxLayout:
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, KEY_RIGHT_PAD, 0)
+        row.setSpacing(8)
+        row.addWidget(_Label(account.get("name", ""), NAME_FONT_SIZE, bold=True))
+        if self._current:
+            row.addWidget(_Label(loggedInText, SMALL_FONT_SIZE, bold=True, accent=True))
+        row.addStretch(1)
+        row.addWidget(_Label(account.get("key", ""), SMALL_FONT_SIZE, subtle=True))
+        return row
+
+    @staticmethod
+    def _Rule() -> QFrame:
+        rule = QFrame()
+        rule.setProperty("role", "dividerRule")
+        rule.setFixedHeight(1)
+        rule.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        return rule
+
+    @staticmethod
+    def _Line(label: str, value: str) -> QHBoxLayout:
+        row = QHBoxLayout()
+        row.setSpacing(6)
+        row.addWidget(_Label(label, SMALL_FONT_SIZE, subtle=True))
+        row.addWidget(_Label(value, STAGE_FONT_SIZE))
+        row.addStretch(1)
+        return row
+
+    @staticmethod
+    def _Stage(details: dict) -> QHBoxLayout:
+        row = QHBoxLayout()
+        row.setSpacing(DETAILS_SPACING)
+        image = _StageImage(details.get("image", ""))
+        if image is not None:
+            row.addWidget(image)
+        text = QVBoxLayout()
+        text.setSpacing(0)
+        caption = details.get("caption", [])
+        for index, line in enumerate(caption):
+            last = (index == (len(caption) - 1))
+            text.addWidget(_Label(line, STAGE_FONT_SIZE if last else SMALL_FONT_SIZE, subtle=not last))
+        row.addLayout(text, 1)
+        return row
+
+    def _PaintPlain(self, painter: QPainter, outline: QPainterPath, lit: bool) -> int:
+        textColor = super()._PaintPlain(painter, outline, lit)
+        if self._current and not lit:
+            painter.setPen(QPen(QColor(HexOf(theme.palette.accent)), 1))
+            painter.drawPath(outline)
+        return textColor
+
+
+class AccountSelectGUI(GuiApp):
+    winWidth = WINDOW_WIDTH
+
+    def __init__(self, data: dict, onChoose: Callable[[int], None], onCancel: Callable[[], None]) -> None:
+        self._accounts: list[dict] = list(data.get("accounts", []))
+        self._onChoose = onChoose
+        self._onCancel = onCancel
+        self._picked = False
+        strings = data.get("strings", {})
+        self.title = f"{game_conf.APP_NAME} | Account switcher"
+        self._labels = strings
+        super().__init__(strings=strings)
+
+    # a quick pick window: no menu bar
+    def Menu(self) -> None:
+        pass
+
+    def Build(self) -> None:
+        central = QWidget()
+        root = QVBoxLayout(central)
+        root.setContentsMargins(*ROOT_MARGINS)
+        root.setSpacing(ROOT_SPACING)
+        root.addWidget(SectionDivider(self._labels.get("heading", "Accounts")))
+        grid = QGridLayout()
+        grid.setSpacing(GRID_SPACING)
+        loggedIn = self._labels.get("logged_in", "Logged in")
+        for index, account in enumerate(self._accounts):
+            button = AccountButton(account, loggedIn)
+            button.clicked.connect(lambda _=False, slot=int(account["slot"]): self._Pick(slot))
+            grid.addWidget(button, index // GRID_COLUMNS, index % GRID_COLUMNS)
+        for col in range(GRID_COLUMNS):
+            grid.setColumnStretch(col, 1)
+        root.addLayout(grid)
+        root.addStretch(1)
+        footer = QHBoxLayout()
+        cancel = FooterButton(self._labels.get("cancel", "Cancel"))
+        cancel.clicked.connect(self.close)
+        footer.addWidget(cancel)
+        footer.addStretch(1)
+        root.addLayout(footer)
+        # the first card would take focus on open and look hovered
+        central.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        central.setFocus()
+        self.setCentralWidget(WithVersionFooter(central))
+
+    def OnBuilt(self) -> None:
+        self.resize(self.winWidth, self.sizeHint().height())
+
+    def _Pick(self, slot: int) -> None:
+        self._picked = True
+        self._onChoose(slot)
+        self.close()
+
+    def OnClose(self) -> bool:
+        if not self._picked:
+            self._onCancel()
+        return False
+
+
+def OpenAccountSelectGui(reply: Reply, data: dict) -> AccountSelectGUI:
+    window = AccountSelectGUI(
+        data,
+        onChoose=lambda slot: reply("account_chosen", {"slot": slot}),
+        onCancel=lambda: reply("gui_closed", {"which": "accounts"}),
+    )
+    window.ShowCentered()
+    return window

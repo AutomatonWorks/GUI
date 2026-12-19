@@ -37,6 +37,9 @@ MACRO_BUTTON_MIN_HEIGHT = 66
 MACRO_BUTTON_FONT_SIZE = 12
 SECTION_NOTE_FONT_SIZE = 13
 
+# the reply id the macro side opens its account switcher for
+ACCOUNT_SWITCHER_ID = "account_switcher"
+
 HELP_DIALOG_WIDTH = 500
 HELP_DIALOG_HEIGHT = 520
 HELP_ROOT_MARGINS = (20, 15, 20, 15)
@@ -104,6 +107,7 @@ class MacroButton(NotchButton):
 class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
     winWidth = 900
     winHeight = 760
+    _showAccountSwitcher = True
 
     def __init__(
         self,
@@ -278,6 +282,13 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._picked = True
         if self._onChoose is not None:
             self._onChoose(macroId, run)
+        self.close()
+
+    # The switcher replaces this menu, like picking a macro does
+    def _OpenAccountSwitcher(self) -> None:
+        self._picked = True
+        if self._onChoose is not None:
+            self._onChoose(ACCOUNT_SWITCHER_ID, True)
         self.close()
 
     def _RefreshPresetRow(self) -> None:

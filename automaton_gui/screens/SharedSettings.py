@@ -170,6 +170,11 @@ def AccountSwitcherSection(conf: IniFile, strings: dict | None = None) -> Labele
     return LabeledSection(
         "HotkeySettings",
         Kt("section_account_switcher", "Hotkeys - Account switcher"),
+        HotkeySetting(
+            "AccountSelectorHK",
+            Kt("account_selector", "Account switcher"),
+            default=conf.Default("HotkeySettings", "AccountSelectorHK"),
+        ),
         *[
             HotkeySetting(f"Account{n}HK", Kt(f"account_{n}", f"Account {n}"), default=conf.Default("HotkeySettings", f"Account{n}HK"))
             for n in range(10)

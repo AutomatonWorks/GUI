@@ -146,6 +146,17 @@ def test_PresetRowShownWhenRequested(qapp, tmp_path):
     assert window._presetButton is not None
 
 
+def test_AccountSwitcherButtonRepliesItsIdAndCloses(qapp, tmp_path):
+    from PySide6.QtWidgets import QPushButton
+
+    reply = FakeReply()
+    window = OpenMacroGui(reply, _NoNotify, FAKE_SECTIONS, config=_MacroConfig(tmp_path), showPresetRow=True)
+    switcher = [button for button in window.findChildren(QPushButton) if button.text() == "Account switcher"]
+    switcher[0].click()
+    assert reply.replies == [("macro_chosen", {"id": "account_switcher", "run": True})]
+    assert not window.isVisible()
+
+
 TEAMS = (
     TeamOption(1, "Alpha", enabledKey="HasAlpha"),
     TeamOption(2, "Beta", enabledKey="HasBeta"),

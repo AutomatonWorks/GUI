@@ -71,6 +71,8 @@ class PresetRowMixin:
     _presetButton: QPushButton | None = None
     _skipCheck: QCheckBox | None = None
     _presetPicker: QWidget | None = None
+    # the macro menu adds the Account switcher button; the launch window has no use for it
+    _showAccountSwitcher = False
 
     def _PresetRow(self) -> QHBoxLayout | None:
         cfg = self._config
@@ -92,6 +94,11 @@ class PresetRowMixin:
         ApplyFont(accountCombo, PRESET_COMBO_FONT_SIZE)
         accountCombo.currentIndexChanged.connect(self._AccountChanged)
         row.addWidget(accountCombo)
+
+        if self._showAccountSwitcher:
+            switcher = QPushButton(self.T("macro.account_switcher", "Account switcher"))
+            switcher.clicked.connect(self._OpenAccountSwitcher)
+            row.addWidget(switcher)
 
         if hasStagePicker:
             row.addWidget(Vsep())
