@@ -4,7 +4,7 @@ import os
 import shutil
 import tempfile
 
-from automaton_gui import BackupArchive, Inischema
+from automaton_gui.config import BackupArchive, Inischema
 
 # The setup wizard edits copies of the conf and the accounts file in a folder of its own, so the
 # real files change only once, at Finish (FirstRun in commons copies the staged ones over them).

@@ -4,9 +4,9 @@ from collections.abc import Callable
 
 from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QPushButton, QWidget
 
-from automaton_gui import Game as game_conf
-from automaton_gui.screens.AccountsFile import ExistingAccounts
-from automaton_gui.screens.IniFile import IniRead
+from automaton_gui.runtime import Game as game_conf
+from automaton_gui.screens.accounts.AccountsFile import ExistingAccounts
+from automaton_gui.screens.settings.schema.IniFile import IniRead
 from automaton_gui.screens.wizard.EditorSteps import AccountsStep, KeysStep, TeamsStep
 from automaton_gui.screens.wizard.GameStep import GAME_EXE_KEY, GENERAL, XXMI_ENABLED_KEY, XXMI_EXE_KEY, GameStep
 from automaton_gui.screens.wizard.WizardStep import StepPage, WizardStep

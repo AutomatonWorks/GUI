@@ -1,7 +1,7 @@
 """The fake game's INI files: just the keys the GUI screens and the commons read their defaults from."""
 
-from automaton_gui.Inischema import IniFile, Key, RenameKey, Section, SetKey
-from automaton_gui.SharedKeys import (
+from automaton_gui.config.Inischema import IniFile, Key, RenameKey, Section, SetKey
+from automaton_gui.config.SharedKeys import (
     SETUP_DONE_KEY,
     BackupKeys,
     ContextActionKeys,

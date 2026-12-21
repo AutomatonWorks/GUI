@@ -9,14 +9,14 @@ from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QFont
 from PySide6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from automaton_gui import Game as game_conf
+from automaton_gui.framework.layout.Window import FIXED_SIZE_DIALOG_FLAGS
 from automaton_gui.framework.Widgets import ApplyFont, Separator
-from automaton_gui.framework.Window import FIXED_SIZE_DIALOG_FLAGS
-from automaton_gui.I18n import T
+from automaton_gui.runtime import Game as game_conf
+from automaton_gui.runtime.I18n import T
+from automaton_gui.runtime.Version import APP_VERSION, Components, VersionedTitle
 from automaton_gui.screens.ClipboardCopy import CopyFenced
 from automaton_gui.screens.UpdateNotice import UpdateStrip
 from automaton_gui.system.SystemReport import Section, Sections, SectionsText
-from automaton_gui.Version import APP_VERSION, Components, VersionedTitle
 
 FOOTER_FONT_SIZE = 10
 FOOTER_SEPARATOR = "  |  "

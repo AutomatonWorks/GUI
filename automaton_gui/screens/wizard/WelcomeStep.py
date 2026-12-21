@@ -4,8 +4,8 @@ import os
 
 from PySide6.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QPushButton, QWidget
 
-from automaton_gui.BackupArchive import BackupError
-from automaton_gui.framework.ErrorBubble import ErrorBubble
+from automaton_gui.config.BackupArchive import BackupError
+from automaton_gui.framework.feedback.ErrorBubble import ErrorBubble
 from automaton_gui.screens.wizard.WizardStep import StepPage, WizardStep
 
 # why a zip cannot be imported, by BackupError.textId; {app} fills other_app

@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import PySide6
 from PySide6.QtCore import qVersion
 
-from automaton_gui.I18n import T
+from automaton_gui.runtime.I18n import T
 from automaton_gui.system.MonitorFacts import Monitor, Monitors
 from automaton_gui.system.WindowsFacts import (
     DisplayLanguage,

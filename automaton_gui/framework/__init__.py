@@ -1,4 +1,4 @@
-from automaton_gui.framework.Anchor import (
+from automaton_gui.framework.layout.Anchor import (
     AnchorOverWindow,
     CenterWindow,
     CurrentAnchor,
@@ -6,7 +6,7 @@ from automaton_gui.framework.Anchor import (
     SetAnchorProvider,
     WindowRect,
 )
-from automaton_gui.framework.Window import EnterRouter, GuiApp
+from automaton_gui.framework.layout.Window import EnterRouter, GuiApp
 
 __all__ = [
     "EnterRouter",

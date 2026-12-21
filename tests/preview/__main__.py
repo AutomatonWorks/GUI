@@ -1,6 +1,6 @@
 """Shoot or open a registered screen: python -m uv run python tests/preview list|shot|demo ...
 
-automaton_gui.Fakes supplies the fake data and the fake game (automaton_gui.FakeGame) is registered here."""
+automaton_gui.preview.Fakes supplies the fake data and the fake game (automaton_gui.FakeGame) is registered here."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ from pathlib import Path
 TESTS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TESTS_DIR))
 
-from automaton_gui import Game
 from automaton_gui.FakeGame import GameConf
+from automaton_gui.runtime import Game
 
 Game.Register(GameConf)
 

@@ -4,12 +4,12 @@ import os
 
 from PySide6.QtWidgets import QCheckBox, QFileDialog, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget
 
-from automaton_gui import Game as game_conf
-from automaton_gui.framework.ErrorBubble import ErrorBubble
-from automaton_gui.screens.ConfigEditor import IniEditor
-from automaton_gui.screens.GameExe import ExeProblem
-from automaton_gui.screens.IniFile import IniApply, IniRead
-from automaton_gui.screens.SettingsSchema import LabeledSection
+from automaton_gui.framework.feedback.ErrorBubble import ErrorBubble
+from automaton_gui.runtime import Game as game_conf
+from automaton_gui.screens.launch.GameExe import ExeProblem
+from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
+from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.SettingsSchema import LabeledSection
 from automaton_gui.screens.wizard.WizardStep import StepPage, WizardStep
 
 GENERAL = "General"

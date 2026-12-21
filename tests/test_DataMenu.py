@@ -6,10 +6,10 @@ import dataclasses
 
 import pytest
 
-from automaton_gui.Fakes import FAKE_OPTIONS, FakeConfig
-from automaton_gui.screens import DataMenu
-from automaton_gui.screens.IniFile import IniRead
-from automaton_gui.screens.Launch import LaunchGUI
+from automaton_gui.preview.Fakes import FAKE_OPTIONS, FakeConfig
+from automaton_gui.screens.data import DataMenu
+from automaton_gui.screens.launch.Launch import LaunchGUI
+from automaton_gui.screens.settings.schema.IniFile import IniRead
 
 
 @pytest.fixture

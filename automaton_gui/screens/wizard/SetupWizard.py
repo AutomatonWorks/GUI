@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QHBoxLayout, QMessageBox, QStackedWidget, QVBoxLayout, QWidget
 
-from automaton_gui import Game as game_conf
+from automaton_gui.framework.layout.Window import GuiApp
 from automaton_gui.framework.Widgets import MakeButton, Separator
-from automaton_gui.framework.Window import GuiApp
 from automaton_gui.ipc import Reply
+from automaton_gui.runtime import Game as game_conf
 from automaton_gui.screens.wizard.EditorSteps import AccountsStep, KeysStep, TeamsStep
 from automaton_gui.screens.wizard.GameStep import GameStep
 from automaton_gui.screens.wizard.Staging import Staging

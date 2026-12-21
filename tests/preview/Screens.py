@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from Demo import DemoWindow
 
-from automaton_gui.Fakes import (
+from automaton_gui.preview.Fakes import (
     BuildAccountManagerPreview,
     BuildConfigEditorPreview,
     BuildConfirmPreview,

@@ -12,9 +12,9 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from automaton_gui import Game as game_conf
 from automaton_gui.framework.Widgets import Separator
 from automaton_gui.ipc import Message, Notify
+from automaton_gui.runtime import Game as game_conf
 
 INSTALL_NOTIFY = "update_install"
 STRIP_MARGINS = (8, 6, 8, 2)

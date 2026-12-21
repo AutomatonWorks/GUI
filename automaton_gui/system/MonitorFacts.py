@@ -6,7 +6,7 @@ import ctypes
 import sys
 from dataclasses import dataclass
 
-from automaton_gui.Displays import EnumMonitors
+from automaton_gui.config.Displays import EnumMonitors
 from automaton_gui.system.DisplayConfig import (
     ADVANCED_COLOR_ENABLED,
     GET_ADVANCED_COLOR_INFO,

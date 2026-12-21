@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from automaton_gui.framework.Widgets import ApplyFont
-from automaton_gui.I18n import T
+from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.wizard.Staging import Staging
 
 # ---- layout constants (edit these to restyle every step) ----

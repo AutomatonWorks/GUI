@@ -11,11 +11,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from automaton_gui import GUIConstants as gc
-from automaton_gui.framework.ResultDialog import DIALOG_ROOT_MARGINS, ResultDialog
-from automaton_gui.framework.ShellIcon import LoadShellIcon
+from automaton_gui.framework.artwork.ShellIcon import LoadShellIcon
+from automaton_gui.framework.feedback.ResultDialog import DIALOG_ROOT_MARGINS, ResultDialog
 from automaton_gui.framework.Widgets import ApplyFont, DetailHeader, HeaderLayout, MakeButton
 from automaton_gui.ipc import Reply
+from automaton_gui.runtime import GUIConstants as gc
 
 # ---- layout constants (edit these to restyle this screen) ----
 ROOT_SPACING = 18

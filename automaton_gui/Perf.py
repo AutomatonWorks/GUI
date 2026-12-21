@@ -5,7 +5,7 @@ import time
 
 def MetricsEnabled(confFile: str) -> bool:
     """[Dev] Dev and PerfMetrics are both 1 in the conf."""
-    from automaton_gui.screens.IniFile import IniRead
+    from automaton_gui.screens.settings.schema.IniFile import IniRead
 
     if not confFile:
         return False

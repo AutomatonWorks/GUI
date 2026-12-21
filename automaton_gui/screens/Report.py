@@ -12,9 +12,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from automaton_gui import GUIConstants as gc
-from automaton_gui.framework.ResultDialog import DIALOG_ROOT_MARGINS, ResultDialog
+from automaton_gui.framework.feedback.ResultDialog import DIALOG_ROOT_MARGINS, ResultDialog
 from automaton_gui.framework.Widgets import ApplyFont, DetailHeader, HeaderLayout, MakeButton
+from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.screens.ClipboardCopy import CopyFenced, CopyLastRunLog
 
 # ---- layout constants (edit these to restyle this screen) ----

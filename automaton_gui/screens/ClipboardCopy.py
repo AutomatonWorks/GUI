@@ -3,7 +3,7 @@ from __future__ import annotations
 from PySide6.QtCore import QPoint, QRect
 from PySide6.QtWidgets import QApplication, QToolTip
 
-from automaton_gui.I18n import T
+from automaton_gui.runtime.I18n import T
 
 LOG_RUN_MARKER = "Welcome to "
 TOAST_MS = 2500

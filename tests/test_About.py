@@ -9,14 +9,14 @@ import pytest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 import automaton_gui
-from automaton_gui.Fakes import FAKE_OPTIONS, FAKE_SECTIONS, FakeConfig
+from automaton_gui.preview.Fakes import FAKE_OPTIONS, FAKE_SECTIONS, FakeConfig
+from automaton_gui.runtime.Version import APP_VERSION, Components
 from automaton_gui.screens import UpdateNotice
 from automaton_gui.screens.About import AboutDialog
-from automaton_gui.screens.Launch import LaunchGUI
-from automaton_gui.screens.Macro import MacroMenu
+from automaton_gui.screens.launch.Launch import LaunchGUI
+from automaton_gui.screens.launch.Macro import MacroMenu
 from automaton_gui.system import SystemReport
 from automaton_gui.system.SystemReport import GameFacts, Sections
-from automaton_gui.Version import APP_VERSION, Components
 
 GUI_VERSION = (Path(automaton_gui.__file__).parent / "VERSION").read_text(encoding="ascii").strip()
 FAKE_FACTS = GameFacts(window="2560x1440 on Monitor 1", ocrEngine="Windows.Media.Ocr", ocrLanguages="en-US, es-ES",

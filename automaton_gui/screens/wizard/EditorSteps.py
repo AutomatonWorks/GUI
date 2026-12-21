@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QWidget
 
-from automaton_gui import Game as game_conf
-from automaton_gui.screens.AccountManager import AccountManagerGUI
-from automaton_gui.screens.ConfigEditor import IniEditor
-from automaton_gui.screens.TeamSettings import TeamSettingsGUI
+from automaton_gui.runtime import Game as game_conf
+from automaton_gui.screens.accounts.AccountManager import AccountManagerGUI
+from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
+from automaton_gui.screens.teams.TeamSettings import TeamSettingsGUI
 from automaton_gui.screens.wizard.WizardStep import StepPage, WizardStep
 
 # one column: the wizard is narrower than the Hotkey settings window, two squeeze the key fields

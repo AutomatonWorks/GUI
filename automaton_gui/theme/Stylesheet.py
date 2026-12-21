@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QPolygonF
 
-from automaton_gui import GUIConstants as gc
+from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.theme.Palettes import Darken, HexOf, Mix, Palette
 
 # The app-wide QSS built from one palette. Qt lets us drive the whole UI from one

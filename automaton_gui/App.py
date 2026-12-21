@@ -6,19 +6,19 @@ from collections.abc import Callable
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QWidget
 
-from automaton_gui import Game as game_conf
-from automaton_gui.framework.Anchor import AnchorOverWindow, SetAnchorProvider
-from automaton_gui.framework.Assets import AppIcon, SetTaskbarIdentity
-from automaton_gui.framework.WheelGuard import InstallWheelGuard
+from automaton_gui.framework.artwork.Assets import AppIcon, SetTaskbarIdentity
+from automaton_gui.framework.input.WheelGuard import InstallWheelGuard
+from automaton_gui.framework.layout.Anchor import AnchorOverWindow, SetAnchorProvider
 from automaton_gui.ipc import Message, Notify, Reply
-from automaton_gui.Payloads import (
+from automaton_gui.Perf import MetricsEnabled, PerfTimer
+from automaton_gui.runtime import Game as game_conf
+from automaton_gui.runtime.Payloads import (
     ConfigFromPayload,
     ParseEnergy,
     ParseLaunchOptions,
     ParseMacroSections,
     ParseStageDefaults,
 )
-from automaton_gui.Perf import MetricsEnabled, PerfTimer
 
 WINDOW_TITLE = f"{game_conf.APP_NAME} (Python GUI)"
 
@@ -157,7 +157,7 @@ class GuiHost:
         # (Python stays dumb).
         data = message.data
         perf = self._PerfTimer("show_launch", data)
-        from automaton_gui.screens.Launch import OpenLaunchGui
+        from automaton_gui.screens.launch.Launch import OpenLaunchGui
 
         perf.Lap("import")
         options, teams = ParseLaunchOptions(data)
@@ -178,7 +178,7 @@ class GuiHost:
     def _OpenMacro(self, message: Message, reply: Reply) -> QWidget:
         # The macro side supplies the macro sections (label + id) in the payload; the
         # chosen id comes back via macro_chosen so AHK runs the action.
-        from automaton_gui.screens.Macro import OpenMacroGui
+        from automaton_gui.screens.launch.Macro import OpenMacroGui
 
         data = message.data
         return OpenMacroGui(
@@ -206,7 +206,7 @@ class GuiHost:
     def _OnMacroSections(self, message: Message, reply: Reply) -> None:
         # The answer to a macro_refresh: the open macro menu redraws only the
         # sections whose buttons changed.
-        from automaton_gui.screens.Macro import MacroMenu
+        from automaton_gui.screens.launch.Macro import MacroMenu
 
         for window in reversed(self._openWindows):
             if isinstance(window, MacroMenu) and window.isVisible():
@@ -220,7 +220,7 @@ class GuiHost:
         # icon path), and the saved defaults. Python stays dumb - it never reads
         # the AHK stage DB. The pick comes back via stage_confirmed so AHK does
         # the energy math + confirm MsgBox.
-        from automaton_gui.screens.StageSelect import (
+        from automaton_gui.screens.stages.StageSelect import (
             OpenStageSelectGui,
             ReuseStageSelectGui,
             StageLayoutKey,
@@ -251,7 +251,7 @@ class GuiHost:
 
     # Built at startup with the current payload and never shown, so the first picker is a reuse too.
     def _OnPrepareStageSelect(self, message: Message, reply: Reply) -> None:
-        from automaton_gui.screens.StageSelect import OpenStageSelectGui
+        from automaton_gui.screens.stages.StageSelect import OpenStageSelectGui
 
         data = message.data
         perf = self._PerfTimer("prepare_stage_select", data)
@@ -299,12 +299,12 @@ class GuiHost:
         )
 
     def _OpenRefill(self, message: Message, reply: Reply) -> QWidget:
-        from automaton_gui.screens.Refill import OpenRefillGui
+        from automaton_gui.screens.battery.Refill import OpenRefillGui
 
         return OpenRefillGui(reply, message.data)
 
     def _OpenAccounts(self, message: Message, reply: Reply) -> QWidget:
-        from automaton_gui.screens.AccountSelect import OpenAccountSelectGui
+        from automaton_gui.screens.accounts.AccountSelect import OpenAccountSelectGui
 
         return OpenAccountSelectGui(reply, message.data)
 
@@ -345,7 +345,7 @@ class GuiHost:
 
     def _OpenNewTeam(self, message: Message, reply: Reply) -> QWidget:
         # Teams the active account was never asked about; AHK stores the answers.
-        from automaton_gui.screens.NewTeam import OpenNewTeamGui, ParseNewTeams
+        from automaton_gui.screens.teams.NewTeam import OpenNewTeamGui, ParseNewTeams
 
         data = message.data
         return OpenNewTeamGui(

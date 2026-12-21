@@ -10,7 +10,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from automaton_gui.framework.Window import GuiApp
+from automaton_gui.framework.layout.Window import GuiApp
 
 # Standalone preview window for the S4 base class - the Python analogue of the
 # AHK .tools/preview_gui. It exercises every base feature (theme + dark title

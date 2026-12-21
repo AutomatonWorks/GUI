@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from automaton_gui.Inischema import FindSchema, LoadSchema
-from automaton_gui.screens.GeneralTabs import GeneralTabs, LaunchDisplaySettings
-from automaton_gui.screens.SettingsSchema import (
+from automaton_gui.config.Inischema import FindSchema, LoadSchema
+from automaton_gui.screens.settings.GeneralTabs import GeneralTabs, LaunchDisplaySettings
+from automaton_gui.screens.settings.schema.SettingsSchema import (
     BoolSetting,
     ChoiceSetting,
     GameKeySetting,
@@ -19,7 +19,7 @@ from automaton_gui.screens.SettingsSchema import (
     SettingTab,
     TextSetting,
 )
-from automaton_gui.screens.SharedSettings import AutomatonControlsTab, GameKeysTab, MacrosTab
+from automaton_gui.screens.settings.schema.SharedSettings import AutomatonControlsTab, GameKeysTab, MacrosTab
 
 APP_NAME = "Fake-Automaton"
 GAME_EXE_NAMES = ("FakeGame.exe",)

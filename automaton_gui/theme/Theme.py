@@ -5,7 +5,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication, QWidget
 
-from automaton_gui import GUIConstants as gc
+from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.theme import Palettes
 from automaton_gui.theme.Palettes import Palette
 from automaton_gui.theme.Stylesheet import BuildStylesheet

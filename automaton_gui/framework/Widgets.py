@@ -6,7 +6,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
-from automaton_gui import GUIConstants as gc
+from automaton_gui.runtime import GUIConstants as gc
 
 BADGE_FONT_SIZE = 9
 BADGE_PAD_X = 6
