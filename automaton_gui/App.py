@@ -191,6 +191,7 @@ class GuiHost:
             showHelp=data.get("help", True),
             which=data.get("which", "macro"),
             showPresetRow=data.get("preset_row", False),
+            showAccountSwitcher=data.get("account_switcher", True),
         )
 
     def _OnUpdateStatus(self, message: Message, reply: Reply) -> None:

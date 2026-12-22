@@ -16,7 +16,8 @@ from automaton_gui.screens.stages.StageTeam import StageTeamsConfig, TeamChoiceF
 # window's preset row and the account settings panels: both read it, show it on a button and
 # change it through the same StageSelectGUI picker, which saves the pick to the account at once.
 
-BUTTON_TEXT_PADDING = 16
+# both sides of GUIConstants.CHROME_BUTTON_PADDING plus the border
+BUTTON_TEXT_PADDING = 30
 
 
 def ReadPresetStage(accountsFile: str | Path, section: str) -> tuple[int, int]:

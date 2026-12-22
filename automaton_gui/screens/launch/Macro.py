@@ -107,7 +107,6 @@ class MacroButton(NotchButton):
 class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
     winWidth = 900
     winHeight = 760
-    _showAccountSwitcher = True
 
     def __init__(
         self,
@@ -120,6 +119,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         heading: str | None = None,
         showHelp: bool = True,
         showPresetRow: bool = False,
+        showAccountSwitcher: bool = True,
         onRefresh: Callable[[], None] | None = None,
     ) -> None:
         self._sections = list(sections)
@@ -135,6 +135,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._heading = heading
         self._showHelp = showHelp
         self._showPresetRow = showPresetRow
+        self._showAccountSwitcher = showAccountSwitcher
         strings = config.strings if config else None
         # title/heading overrides let a second, structurally identical menu (e.g.
         # Genshin's Navigation teleport menu) reuse this screen without colliding
@@ -385,6 +386,7 @@ def OpenMacroGui(
     showHelp: bool = True,
     which: str = "macro",
     showPresetRow: bool = False,
+    showAccountSwitcher: bool = True,
 ) -> MacroMenu:
     """Show the MacroMenu and map its outcome onto the WM_COPYDATA catalog: a pick
     replies `macro_chosen {id, run}` (run=true on double-click / run-now), a
@@ -410,6 +412,7 @@ def OpenMacroGui(
         heading=heading,
         showHelp=showHelp,
         showPresetRow=showPresetRow,
+        showAccountSwitcher=showAccountSwitcher,
     )
     window.ShowCentered()
     return window

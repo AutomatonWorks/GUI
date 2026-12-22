@@ -152,6 +152,14 @@ def test_AccountSwitcherButtonRepliesItsIdAndCloses(qapp, tmp_path):
     assert not window.isVisible()
 
 
+def test_AccountSwitcherButtonCanBeLeftOut(qapp, tmp_path):
+    from PySide6.QtWidgets import QPushButton
+
+    window = MacroMenu(FAKE_SECTIONS, config=_MacroConfig(tmp_path), showPresetRow=True, showAccountSwitcher=False)
+    assert "Account switcher" not in [button.text() for button in window.findChildren(QPushButton)]
+    assert window._presetButton is not None
+
+
 TEAMS = (
     TeamOption(1, "Alpha", enabledKey="HasAlpha"),
     TeamOption(2, "Beta", enabledKey="HasBeta"),
