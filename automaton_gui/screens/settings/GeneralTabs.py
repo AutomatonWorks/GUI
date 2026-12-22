@@ -164,6 +164,7 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
             [gameDefault, *((d.path, d.label) for d in displays)],
             default=conf.Default("General", "launch_display"),
             fill=True,
+            placeholder=Gt("launch_display.missing", "Saved monitor (not connected)"),
             help=Gt("launch_display.help", "Monitor the game starts on.") + "\n" + unlockerNote,
             onChange=OnDisplayChange,
         ),

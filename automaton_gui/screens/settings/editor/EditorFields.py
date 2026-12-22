@@ -189,7 +189,7 @@ class SettingFields:
 
         if s.type == SettingType.CHOICE:
             combo = QComboBox()
-            combo.setPlaceholderText(self.T("ini_editor.placeholder", "Select an option"))
+            combo.setPlaceholderText(s.placeholder or self.T("ini_editor.placeholder", "Select an option"))
             FillCombo(combo, s)
             if s.fill:
                 combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)

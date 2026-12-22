@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QEvent, QPoint, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPoint, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QAction, QCursor, QIcon, QPalette
 from PySide6.QtWidgets import QHBoxLayout, QLineEdit, QMenu, QPushButton, QScrollArea, QWidget
 
@@ -15,6 +15,8 @@ ICON_CLEAR = "\uE74D"
 ICON_RESET = "\uE72C"
 ICON_BUTTON_WIDTH = 24
 ROW_SPACING = 2
+# what the input draws around its text: border, padding and the cursor's room
+EDIT_TEXT_MARGIN = 22
 EXTENDED_SCAN_MASK = 0xE000
 NO_TOKEN_VK = 0
 MOUSE_BUTTON_NUMBERS = {
@@ -73,6 +75,18 @@ class HotkeyEdit(QLineEdit):
     def value(self) -> str:
         return self._value
 
+    # Windows names some keys at length ("Tecla de Multiplicación"), past the width Qt gives any line edit
+    def sizeHint(self) -> QSize:
+        return self._FitText(super().sizeHint())
+
+    # The editor's columns split the width evenly down to each field's minimum, whatever its size hint
+    def minimumSizeHint(self) -> QSize:
+        return self._FitText(super().minimumSizeHint())
+
+    def _FitText(self, size: QSize) -> QSize:
+        textWidth = self.fontMetrics().horizontalAdvance(self.text())
+        return QSize(max(size.width(), textWidth + EDIT_TEXT_MARGIN), size.height())
+
     def Normalize(self, value: str) -> str:
         return value.strip() if self._gameKey else Hotkeys.EnsurePassthrough(value)
 
@@ -104,6 +118,7 @@ class HotkeyEdit(QLineEdit):
         parsed = Hotkeys.Parse(self._value)
         self.setText(parsed.Display() if parsed is not None else self._value)
         self.setPlaceholderText(self._Text("hotkey.not_set", "Click, then press a key"))
+        self.updateGeometry()
 
     def _ShowPreview(self) -> None:
         labels = self._capture.Preview()

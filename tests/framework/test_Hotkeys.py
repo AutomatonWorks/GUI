@@ -164,6 +164,18 @@ def _Field(qapp, default="~F5", conflicts=None):
     return field
 
 
+def test_AFieldAsksForRoomForItsWholeKeyName(qapp, monkeypatch):
+    field = HotkeyField(None, "~F5")
+    field.SetValue("~F5")
+    shortWidth = field.minimumSizeHint().width()
+    longName = "Shift + " + ("A long key name " * 4)
+    monkeypatch.setattr(Hotkeys.Hotkey, "Display", lambda self: longName)
+    field.SetValue("~F6")
+    assert field.edit.text() == longName
+    assert field.edit.minimumSizeHint().width() > field.edit.fontMetrics().horizontalAdvance(longName)
+    assert field.minimumSizeHint().width() > shortWidth
+
+
 def test_FieldCapturesACombination(qapp):
     field = _Field(qapp)
     seen = []

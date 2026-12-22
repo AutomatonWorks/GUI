@@ -71,6 +71,19 @@ def test_ASavedResolutionThatFitsLoadsUntouched(qapp, tmp_path):
     assert not editor.IsDirty()
 
 
+def test_ASavedMonitorThatIsNotConnectedSaysSoAndIsKept(qapp, tmp_path):
+    conf = tmp_path / "d.conf"
+    IniApply(conf, {("General", "launch_display"): "path-unplugged", ("General", "launch_resolution"): "3840x2160"})
+    editor = _Editor(conf)
+    display = editor._controls["General.launch_display"]
+    assert display.currentIndex() == -1
+    assert display.placeholderText() == "Saved monitor (not connected)"
+    assert not editor.IsDirty()
+    editor.Save()
+    assert IniRead(conf, "General", "launch_display") == "path-unplugged"
+    assert IniRead(conf, "General", "launch_resolution") == "3840x2160"
+
+
 def test_ASavedResolutionTheMonitorCannotFitIsClearedOnSave(qapp, tmp_path):
     conf = tmp_path / "d.conf"
     IniApply(conf, {("General", "launch_display"): FHD.path, ("General", "launch_resolution"): "3440x1440"})

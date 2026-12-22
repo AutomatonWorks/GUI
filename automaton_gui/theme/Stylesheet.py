@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import os
 import tempfile
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from PySide6.QtCore import QPointF, Qt
-from PySide6.QtGui import QColor, QImage, QPainter, QPolygonF
+from PySide6.QtGui import QColor, QImage, QPainter, QPen, QPolygonF
 
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.theme.Palettes import Darken, HexOf, Mix, Palette
@@ -29,15 +30,39 @@ def _ArrowTriangle(size: int, direction: str) -> QPolygonF:
 
 
 def _ArrowPng(colorHex: str, direction: str = "down") -> str:
-    """Render a small triangle of `colorHex` pointing `direction` ('down' or
-    'up') to a cached PNG and return its forward-slash path for use as a QSS
-    `image: url(...)`. Qt's CSS border-triangle trick renders as a filled box on
-    these subcontrols, so we hand a real image instead. Cached per size, color
-    and direction so repeated theme swaps do not re-render. Falls back to '' (no
-    image) if Qt cannot paint headlessly."""
+    """A small triangle pointing `direction` ('down' or 'up'). Qt's CSS border-triangle
+    trick renders as a filled box on these subcontrols, so we hand a real image instead."""
     size = gc.CHROME_ARROW_GLYPH_PX
+
+    def Paint(painter: QPainter) -> None:
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(colorHex))
+        painter.drawPolygon(_ArrowTriangle(size, direction))
+
+    return _GlyphPng(direction, size, colorHex, Paint)
+
+
+def _CheckPng(colorHex: str) -> str:
+    size = gc.CHROME_CHECKBOX_SIZE
+
+    def Paint(painter: QPainter) -> None:
+        pen = QPen(QColor(colorHex), size / 8)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+        painter.setPen(pen)
+        painter.drawPolyline(QPolygonF([
+            QPointF(size * 0.22, size * 0.52), QPointF(size * 0.42, size * 0.72), QPointF(size * 0.78, size * 0.30),
+        ]))
+
+    return _GlyphPng("check", size, colorHex, Paint)
+
+
+def _GlyphPng(name: str, size: int, colorHex: str, paint: Callable[[QPainter], None]) -> str:
+    """Render a glyph to a cached PNG and return its forward-slash path for use as a QSS
+    `image: url(...)`. Cached per name, size and color so repeated theme swaps do not
+    re-render. Falls back to '' (no image) if Qt cannot paint headlessly."""
     cacheDir = os.path.join(tempfile.gettempdir(), "automaton_gui_arrows")
-    path = os.path.join(cacheDir, f"{direction}_{size}_{colorHex.lstrip('#')}.png")
+    path = os.path.join(cacheDir, f"{name}_{size}_{colorHex.lstrip('#')}.png")
     if os.path.exists(path):
         return path.replace("\\", "/")
     try:
@@ -46,9 +71,7 @@ def _ArrowPng(colorHex: str, direction: str = "down") -> str:
         image.fill(Qt.GlobalColor.transparent)
         painter = QPainter(image)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(colorHex))
-        painter.drawPolygon(_ArrowTriangle(size, direction))
+        paint(painter)
         painter.end()
         image.save(path, "PNG")
         return path.replace("\\", "/")
@@ -58,7 +81,7 @@ def _ArrowPng(colorHex: str, direction: str = "down") -> str:
 
 @dataclass(frozen=True)
 class ChromeColors:
-    """The palette as QSS color strings, plus the colors and arrow images derived
+    """The palette as QSS color strings, plus the colors and glyph images derived
     from it."""
 
     bg: str
@@ -79,6 +102,7 @@ class ChromeColors:
     arrow: str
     arrowActive: str
     arrowUp: str
+    check: str
 
     @classmethod
     def Of(cls, p: Palette) -> ChromeColors:
@@ -104,6 +128,7 @@ class ChromeColors:
             arrow=_ArrowPng(subtle),
             arrowActive=_ArrowPng(accent),
             arrowUp=_ArrowPng(subtle, "up"),
+            check=_CheckPng(HexOf(p.primaryFg)),
         )
 
 
@@ -298,6 +323,9 @@ def _CheckAndGroupRules(c: ChromeColors) -> str:
     QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
         background-color: {c.accent};
         border-color: {c.accent};
+    }}
+    QCheckBox::indicator:checked {{
+        image: url({c.check});
     }}
     QRadioButton::indicator {{
         border-radius: {gc.CHROME_RADIO_RADIUS}px;

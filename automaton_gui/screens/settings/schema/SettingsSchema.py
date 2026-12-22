@@ -86,6 +86,8 @@ class Setting:
     # CHOICE only, in the settings windows: the dropdown spans the whole field column, as wide as a
     # file field with its Browse button
     fill: bool = False
+    # CHOICE only: shown while the saved value matches no option, "" = the generic "Select an option"
+    placeholder: str = ""
     # GAME_KEY only: also accept Ctrl / Alt / Shift held with the key
     allowModifiers: bool = False
     # GAME_KEY only: game keys clash with the others of their group only (a menu key may match a battle
