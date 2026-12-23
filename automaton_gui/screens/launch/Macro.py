@@ -25,6 +25,7 @@ from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.I18n import T
 from automaton_gui.runtime.Version import VersionedTitle
 from automaton_gui.screens.About import WithVersionFooter
+from automaton_gui.screens.accounts.AccountSelect import AccountSelectGUI
 from automaton_gui.screens.launch.PresetRow import PresetRowMixin
 from automaton_gui.screens.teams.DefaultTeamRow import DefaultTeamRowMixin
 
@@ -36,9 +37,6 @@ SECTION_GRID_SPACING = 8
 MACRO_BUTTON_MIN_HEIGHT = 66
 MACRO_BUTTON_FONT_SIZE = 12
 SECTION_NOTE_FONT_SIZE = 13
-
-# the reply id the macro side opens its account switcher for
-ACCOUNT_SWITCHER_ID = "account_switcher"
 
 HELP_DIALOG_WIDTH = 500
 HELP_DIALOG_HEIGHT = 520
@@ -121,11 +119,16 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         showPresetRow: bool = False,
         showAccountSwitcher: bool = True,
         onRefresh: Callable[[], None] | None = None,
+        onOpenAccounts: Callable[[], None] | None = None,
+        onChooseAccount: Callable[[int], None] | None = None,
     ) -> None:
         self._sections = list(sections)
         self._onChoose = onChoose
         self._onCancel = onCancel
         self._onRefresh = onRefresh
+        self._onOpenAccounts = onOpenAccounts
+        self._onChooseAccount = onChooseAccount
+        self._accountSelect: AccountSelectGUI | None = None
         self._config = config
         self._picked = False
         self._buttons: list[MacroButton] = []
@@ -285,11 +288,28 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
             self._onChoose(macroId, run)
         self.close()
 
-    # The switcher replaces this menu, like picking a macro does
+    # The macro side answers with the accounts, which ShowAccounts opens over this menu
     def _OpenAccountSwitcher(self) -> None:
+        if self._onOpenAccounts is not None:
+            self._onOpenAccounts()
+
+    def ShowAccounts(self, data: dict) -> AccountSelectGUI:
+        if self._accountSelect is not None:
+            return self._accountSelect
+        window = AccountSelectGUI(data, onChoose=self._PickAccount, onCancel=self._AccountsCancelled, parent=self)
+        window.setWindowModality(Qt.WindowModality.WindowModal)
+        window.ShowCentered()
+        self._accountSelect = window
+        return window
+
+    # The host deletes closed windows, so a closed switcher is not kept
+    def _AccountsCancelled(self) -> None:
+        self._accountSelect = None
+
+    def _PickAccount(self, slot: int) -> None:
         self._picked = True
-        if self._onChoose is not None:
-            self._onChoose(ACCOUNT_SWITCHER_ID, True)
+        if self._onChooseAccount is not None:
+            self._onChooseAccount(slot)
         self.close()
 
     def _RefreshPresetRow(self) -> None:
@@ -389,8 +409,8 @@ def OpenMacroGui(
     showAccountSwitcher: bool = True,
 ) -> MacroMenu:
     """Show the MacroMenu and map its outcome onto the WM_COPYDATA catalog: a pick
-    replies `macro_chosen {id, run}` (run=true on double-click / run-now), a
-    dismissal replies `gui_closed {which}`. `which` (default "macro") lets a
+    replies `macro_chosen {id, run}` (run=true on double-click / run-now), an account
+    picked in the switcher over it replies `account_chosen {slot}`, a dismissal replies `gui_closed {which}`. `which` (default "macro") lets a
     reused instance - e.g. Genshin's Navigation menu - tag its own dismissal."""
 
     def OnChoose(macroId: str, run: bool) -> None:
@@ -402,11 +422,19 @@ def OpenMacroGui(
     def OnRefresh() -> None:
         notify(Message(type="macro_refresh", data={}))
 
+    def OnOpenAccounts() -> None:
+        notify(Message(type="macro_accounts", data={}))
+
+    def OnChooseAccount(slot: int) -> None:
+        reply("account_chosen", {"slot": slot})
+
     window = MacroMenu(
         sections,
         onChoose=OnChoose,
         onCancel=OnCancel,
         onRefresh=OnRefresh if which == "macro" else None,
+        onOpenAccounts=OnOpenAccounts,
+        onChooseAccount=OnChooseAccount,
         config=config,
         title=title,
         heading=heading,

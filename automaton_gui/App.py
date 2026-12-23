@@ -83,6 +83,7 @@ class GuiHost:
         handlers.update({
             "quit": self._OnQuit,
             "macro_sections": self._OnMacroSections,
+            "macro_accounts": self._OnMacroAccounts,
             "tray_menu": self._OnTrayMenu,
             "tray_action": self._OnTrayAction,
             "prepare_stage_select": self._OnPrepareStageSelect,
@@ -204,16 +205,27 @@ class GuiHost:
 
         self._Track(UpdateNotice.ShowCheckResult(message.data.get("text", ""), message.data.get("strings", {})))
 
-    def _OnMacroSections(self, message: Message, reply: Reply) -> None:
-        # The answer to a macro_refresh: the open macro menu redraws only the
-        # sections whose buttons changed.
+    def _ShownMacroMenu(self):
         from automaton_gui.screens.launch.Macro import MacroMenu
 
         for window in reversed(self._openWindows):
             if isinstance(window, MacroMenu) and window.isVisible():
-                window.SetSections(ParseMacroSections(message.data))
-                window.SetLocks(message.data.get("config", {}).get("locks", []))
-                return
+                return window
+        return None
+
+    def _OnMacroSections(self, message: Message, reply: Reply) -> None:
+        # The answer to a macro_refresh: the open macro menu redraws only the
+        # sections whose buttons changed.
+        menu = self._ShownMacroMenu()
+        if menu is not None:
+            menu.SetSections(ParseMacroSections(message.data))
+            menu.SetLocks(message.data.get("config", {}).get("locks", []))
+
+    def _OnMacroAccounts(self, message: Message, reply: Reply) -> None:
+        # The answer to the menu's Account switcher button
+        menu = self._ShownMacroMenu()
+        if menu is not None:
+            self._Track(menu.ShowAccounts(message.data))
 
     def _OpenStageSelect(self, message: Message, reply: Reply) -> QWidget:
         # The macro side supplies the stage DB in the payload: the stage types (with their

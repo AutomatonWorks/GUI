@@ -1,7 +1,11 @@
 import pytest
 from PySide6.QtGui import QImage
+from PySide6.QtWidgets import QApplication
 
+from automaton_gui.App import GuiHost
+from automaton_gui.ipc import Message
 from automaton_gui.preview.Fakes import FAKE_SECTIONS, FakeConfig
+from automaton_gui.screens.accounts.AccountSelect import AccountButton
 from automaton_gui.screens.launch.Macro import MacroItem, MacroMenu, MacroSection, OpenMacroGui
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.stages.StageTeam import StageTeamsConfig, TeamOption
@@ -141,15 +145,73 @@ def test_PresetRowShownWhenRequested(qapp, tmp_path):
     assert window._presetButton is not None
 
 
-def test_AccountSwitcherButtonRepliesItsIdAndCloses(qapp, tmp_path):
+ACCOUNTS = {"accounts": [{"slot": 0, "name": "One", "current": True}, {"slot": 4, "name": "Two"}]}
+
+
+def _MenuWithSwitcherOpen(tmp_path):
     from PySide6.QtWidgets import QPushButton
 
+    host = GuiHost(QApplication.instance(), lambda message: host.Handle(Message(message.type, ACCOUNTS), _NoReply))
     reply = FakeReply()
-    window = OpenMacroGui(reply, _NoNotify, FAKE_SECTIONS, config=_MacroConfig(tmp_path), showPresetRow=True)
-    switcher = [button for button in window.findChildren(QPushButton) if button.text() == "Account switcher"]
+    host._OpenMacro = lambda message, reply: OpenMacroGui(
+        reply, host._notify, FAKE_SECTIONS, config=_MacroConfig(tmp_path), showPresetRow=True)
+    host._handlerMap = host._Handlers()
+    host.Handle(Message("show_macro", {}), reply)
+    menu = host._ShownMacroMenu()
+    switcher = [button for button in menu.findChildren(QPushButton) if button.text() == "Account switcher"]
     switcher[0].click()
-    assert reply.replies == [("macro_chosen", {"id": "account_switcher", "run": True})]
-    assert not window.isVisible()
+    return host, menu, reply
+
+
+def _NoReply(kind, data):
+    return None
+
+
+def test_AccountSwitcherOpensOverTheMenu(qapp, tmp_path):
+    host, menu, reply = _MenuWithSwitcherOpen(tmp_path)
+    assert menu.isVisible()
+    assert menu._accountSelect.isVisible()
+    assert host.ShownWindowHwnd() == int(menu._accountSelect.effectiveWinId())
+    assert reply.replies == []
+
+
+def test_CancellingTheSwitcherLeavesTheMenuWaiting(qapp, tmp_path):
+    _host, menu, reply = _MenuWithSwitcherOpen(tmp_path)
+    menu._accountSelect.close()
+    assert menu.isVisible()
+    assert reply.replies == []
+    menu._buttons[0].singleClicked.emit()
+    assert reply.replies == [("macro_chosen", {"id": _AllItems()[0].id, "run": False})]
+
+
+def test_TheSwitcherReopensAfterTheHostDeletedTheCancelledOne(qapp, tmp_path):
+    from PySide6.QtCore import QCoreApplication, QEvent
+    from PySide6.QtWidgets import QPushButton
+
+    host, menu, _reply = _MenuWithSwitcherOpen(tmp_path)
+    menu._accountSelect.close()
+    host._Track(menu)
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    switcher = [button for button in menu.findChildren(QPushButton) if button.text() == "Account switcher"]
+    switcher[0].click()
+    assert menu._accountSelect.isVisible()
+
+
+def test_PickingAnAccountClosesBothAndRepliesItsSlot(qapp, tmp_path):
+    _host, menu, reply = _MenuWithSwitcherOpen(tmp_path)
+    menu._accountSelect.findChildren(AccountButton)[1].click()
+    assert not menu._accountSelect.isVisible()
+    assert not menu.isVisible()
+    assert reply.replies == [("account_chosen", {"slot": 4})]
+
+
+def test_EmergencyStopClosesTheMenuAndItsSwitcher(qapp, tmp_path):
+    host, menu, reply = _MenuWithSwitcherOpen(tmp_path)
+    switcher = menu._accountSelect
+    host.Handle(Message("close_windows", {}), _NoReply)
+    assert not switcher.isVisible()
+    assert not menu.isVisible()
+    assert reply.replies == [("gui_closed", {"which": "macro"})]
 
 
 def test_AccountSwitcherButtonCanBeLeftOut(qapp, tmp_path):

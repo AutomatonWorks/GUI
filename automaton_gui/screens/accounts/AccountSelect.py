@@ -155,7 +155,13 @@ class AccountButton(NotchButton):
 class AccountSelectGUI(GuiApp):
     winWidth = WINDOW_WIDTH
 
-    def __init__(self, data: dict, onChoose: Callable[[int], None], onCancel: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        data: dict,
+        onChoose: Callable[[int], None],
+        onCancel: Callable[[], None],
+        parent: QWidget | None = None,
+    ) -> None:
         self._accounts: list[dict] = list(data.get("accounts", []))
         self._onChoose = onChoose
         self._onCancel = onCancel
@@ -163,7 +169,7 @@ class AccountSelectGUI(GuiApp):
         strings = data.get("strings", {})
         self.title = f"{game_conf.APP_NAME} | Account switcher"
         self._labels = strings
-        super().__init__(strings=strings)
+        super().__init__(parent, strings=strings)
 
     # a quick pick window: no menu bar
     def Menu(self) -> None:

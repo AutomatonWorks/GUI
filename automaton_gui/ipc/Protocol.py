@@ -16,5 +16,5 @@ class Message:
 # A window's answer to the request that opened it: reply(type, data).
 Reply = Callable[[str, dict[str, Any]], None]
 
-# A message the GUI sends on its own (settings_saved, lock_action, macro_refresh).
+# A message the GUI sends on its own (settings_saved, lock_action, macro_refresh, macro_accounts).
 Notify = Callable[[Message], None]
