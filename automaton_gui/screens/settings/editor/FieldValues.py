@@ -27,7 +27,7 @@ class FieldValues:
                 ctl.setText(str(val))
                 if str(val):
                     ctl.setToolTip(str(val))
-            case SettingType.HOTKEY | SettingType.GAME_KEY:
+            case SettingType.HOTKEY | SettingType.GAME_KEY | SettingType.ROSTER:
                 ctl.SetValue(str(val))
             case SettingType.DATE:
                 ctl.setDate(self._ParseDate(val))
@@ -90,7 +90,7 @@ class FieldValues:
         if s.type == SettingType.CHOICE:
             # an untouched select whose loaded value matches no option keeps that value
             return ctl.currentData() if ctl.currentIndex() >= 0 else self._raw.get(name, s.default)
-        if s.type in (SettingType.NUMBER, SettingType.HOTKEY, SettingType.GAME_KEY):
+        if s.type in (SettingType.NUMBER, SettingType.HOTKEY, SettingType.GAME_KEY, SettingType.ROSTER):
             return ctl.value()
         if s.type == SettingType.DATE:
             return ctl.date().toString("yyyyMMdd")

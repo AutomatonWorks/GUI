@@ -4,12 +4,13 @@ from collections.abc import Callable
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter, QPixmap
-from PySide6.QtWidgets import QCheckBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QSpinBox, QVBoxLayout
+from PySide6.QtWidgets import QCheckBox, QFrame, QGridLayout, QLabel, QSpinBox, QVBoxLayout
 
+from automaton_gui.framework.Portrait import Portraits
 from automaton_gui.framework.Widgets import ApplyFont, Separator
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.screens.stages.StageTeam import TeamOption
-from automaton_gui.screens.teams.NewTeam import PORTRAIT_PX, PORTRAIT_RADIUS, PORTRAIT_SPACING, RoundedPortrait
+from automaton_gui.screens.teams.NewTeam import PORTRAIT_PX
 
 # One team in the Team settings window: portraits in squad order, its Enable box
 # and the team's slot and mindscape. Reading and writing the account is the window's job.
@@ -26,7 +27,7 @@ MUTED_PORTRAIT_OPACITY = 0.35
 
 
 def MutedPortrait(portrait: QPixmap) -> QPixmap:
-    """`portrait` in grayscale and faded, keeping its rounded transparent corners."""
+    """`portrait` in grayscale and faded, keeping its transparent parts."""
     gray = portrait.toImage().convertToFormat(QImage.Format.Format_Grayscale8)
     gray = gray.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
     mask = QPainter(gray)
@@ -46,16 +47,15 @@ class TeamSettingsCard(QFrame):
     def __init__(self, team: TeamOption, t: Callable[..., str]) -> None:
         super().__init__()
         self.team = team
-        self._portraits: list[tuple[QLabel, QPixmap, QPixmap]] = []
         self._shownMindscape: int | None = None
         self.setFrameShape(QFrame.Shape.StyledPanel)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(*CARD_MARGINS)
         layout.setSpacing(CARD_SPACING)
 
-        self._portraitRow = QHBoxLayout()
-        self._portraitRow.setSpacing(PORTRAIT_SPACING)
-        layout.addLayout(self._portraitRow)
+        self._art = QLabel()
+        self._art.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(self._art)
         self.name = QLabel()
         self.name.setWordWrap(True)
         ApplyFont(self.name, gc.FONT_LIST, bold=True)
@@ -79,29 +79,12 @@ class TeamSettingsCard(QFrame):
         self._shownMindscape = mindscape
         label, images = self.team.AtMindscape(mindscape)
         self.name.setText(label)
-        self._FillPortraits(images)
+        self._images = images
+        self._portraits = Portraits(images, PORTRAIT_PX)
         self._SyncEnabled(self.have.isChecked())
 
     def Label(self) -> str:
         return self.name.text()
-
-    def _FillPortraits(self, images: tuple[str, ...]) -> None:
-        row = self._portraitRow
-        while row.count():
-            widget = row.takeAt(0).widget()
-            if widget is not None:
-                widget.deleteLater()
-        self._portraits = []
-        row.addStretch(1)
-        for image in images:
-            portrait = RoundedPortrait(image, PORTRAIT_PX, PORTRAIT_RADIUS)
-            if portrait is None:
-                continue
-            art = QLabel()
-            art.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-            self._portraits.append((art, portrait, MutedPortrait(portrait)))
-            row.addWidget(art)
-        row.addStretch(1)
 
     def _Fields(self, t: Callable[..., str]) -> QGridLayout:
         grid = QGridLayout()
@@ -134,8 +117,8 @@ class TeamSettingsCard(QFrame):
         for widget in (self.name, self.slotLabel, self.slot, self.mindscapeLabel, self.mindscape):
             if widget is not None:
                 widget.setEnabled(have)
-        for art, portrait, muted in self._portraits:
-            art.setPixmap(portrait if have else muted)
+        if self._portraits is not None:
+            self._art.setPixmap(self._portraits if have else MutedPortrait(self._portraits))
 
     def Load(self, have: bool, slot: int, mindscape: int) -> None:
         self.have.setChecked(have)

@@ -1,5 +1,7 @@
+from automaton_gui.framework.Portrait import Portraits
 from automaton_gui.runtime.Payloads import ConfigFromPayload
 from automaton_gui.screens.settings.schema.IniFile import IniRead
+from automaton_gui.screens.stages.StageAmountPanel import TEAM_PORTRAIT_PX
 from automaton_gui.screens.stages.StageModel import Stage, StageDefaults, StageType
 from automaton_gui.screens.stages.StageSelect import StageSelectGUI
 from automaton_gui.screens.stages.StageTeam import (
@@ -100,16 +102,17 @@ def test_NoStageShowsTheLogoInsteadOfPortraits(qapp, tmp_path):
     team = TeamOption(4, "Remielle, Phoenix and Velina", (str(portrait),) * 3)
     window = _Window(TeamChoice([team], 4, placeholder=str(logo)), stage=0)
 
-    def ArtCount():
-        qapp.processEvents()  # a widget added to a shown layout shows on the next event pass
-        row = window._teamPicker._portraitRow
-        return sum(1 for i in range(row.count()) if row.itemAt(i).widget() and row.itemAt(i).widget().isVisibleTo(window))
+    def Art():
+        return window._teamPicker._art.pixmap().toImage()
+
+    portraits = Portraits(team.images, TEAM_PORTRAIT_PX).toImage()
 
     window.show()
-    assert ArtCount() == 1
+    assert not Art().isNull()
+    assert Art() != portraits
     assert window._teamPicker.combo.currentText() == ""
     window._SelectStageById(1)
-    assert ArtCount() == 3
+    assert Art() == portraits
     assert window._teamPicker.TeamId() == 4
 
 

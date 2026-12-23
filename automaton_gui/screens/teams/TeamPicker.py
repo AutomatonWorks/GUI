@@ -4,7 +4,6 @@ from PySide6.QtCore import QRect, QSize, Qt, Signal
 from PySide6.QtGui import QFont, QPixmap
 from PySide6.QtWidgets import (
     QComboBox,
-    QHBoxLayout,
     QLabel,
     QStyle,
     QStyledItemDelegate,
@@ -15,22 +14,19 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.framework.artwork.SvgArt import IsSvg, ThemedSvgPixmap
+from automaton_gui.framework.Portrait import Portraits, PortraitsWidth
 from automaton_gui.framework.Widgets import ApplyFont
 from automaton_gui.screens.stages.StageTeam import TeamOption
-from automaton_gui.screens.teams.NewTeam import RoundedPortrait
 
 # The stage picker's team block: a small caps caption, a dropdown with the team's name
 # centred, and the picked team's portraits under it. The open list shows each team as
 # its portraits plus its name, left aligned, a few rows at a time.
 
-POPUP_PORTRAIT_PX = 40
-POPUP_PORTRAIT_RADIUS = 8
-POPUP_PORTRAIT_GAP = 6
+POPUP_PORTRAIT_PX = 44
 POPUP_ROW_PADDING = 6
 POPUP_TEXT_GAP = 12
 POPUP_VISIBLE_ROWS = 4
 COMBO_MIN_HEIGHT = 34
-PORTRAIT_GAP = 14
 BLOCK_SPACING = 6
 PORTRAITS_TOP_GAP = 6
 CAPTION_FONT_SIZE = 9
@@ -62,11 +58,11 @@ class TeamRowDelegate(QStyledItemDelegate):
             style.drawPrimitive(QStyle.PrimitiveElement.PE_PanelItemViewItem, option, painter, option.widget)
         x = option.rect.left() + POPUP_ROW_PADDING
         top = option.rect.top() + (option.rect.height() - POPUP_PORTRAIT_PX) // 2
-        for pixmap in index.data(PORTRAITS_ROLE) or []:
-            painter.drawPixmap(x, top, pixmap)
-            x += POPUP_PORTRAIT_PX + POPUP_PORTRAIT_GAP
-        textRect = QRect(x + POPUP_TEXT_GAP - POPUP_PORTRAIT_GAP, option.rect.top(),
-                          option.rect.right() - x, option.rect.height())
+        portraits = index.data(PORTRAITS_ROLE)
+        if portraits is not None:
+            painter.drawPixmap(x, top, portraits)
+            x += portraits.width() + POPUP_TEXT_GAP
+        textRect = QRect(x, option.rect.top(), option.rect.right() - x, option.rect.height())
         selected = bool(option.state & QStyle.StateFlag.State_Selected)
         role = option.palette.ColorRole.HighlightedText if selected else option.palette.ColorRole.Text
         painter.save()
@@ -127,15 +123,15 @@ class TeamPicker(QWidget):
         self._combo = CenteredCombo()
         for team in self._teams:
             self._combo.addItem(team.label, team.id)
-            self._combo.setItemData(self._combo.count() - 1, self._Portraits(team, POPUP_PORTRAIT_PX,
-                                                                            POPUP_PORTRAIT_RADIUS), PORTRAITS_ROLE)
+            self._combo.setItemData(self._combo.count() - 1, Portraits(team.images, POPUP_PORTRAIT_PX), PORTRAITS_ROLE)
         self._combo.currentIndexChanged.connect(self._OnChanged)
         layout.addWidget(self._combo)
 
-        self._portraitRow = QHBoxLayout()
-        self._portraitRow.setSpacing(PORTRAIT_GAP)
-        self._portraitRow.setContentsMargins(0, PORTRAITS_TOP_GAP, 0, 0)
-        layout.addLayout(self._portraitRow)
+        self._art = QLabel()
+        self._art.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._art.setFixedHeight(portraitPx)
+        layout.addSpacing(PORTRAITS_TOP_GAP)
+        layout.addWidget(self._art)
         self._ShowPortraits()
 
     @property
@@ -160,13 +156,12 @@ class TeamPicker(QWidget):
 
     def _ShowPortraits(self) -> None:
         team = next((t for t in self._teams if t.id == self.TeamId()), None)
-        radius = max(POPUP_PORTRAIT_RADIUS, self._portraitPx // 5)
-        self._FillPortraitRow(self._Portraits(team, self._portraitPx, radius) if team else [])
+        self._ShowArt(Portraits(team.images, self._portraitPx) if team else None)
 
     # Nothing picked yet: the game's logo where the portraits go, as wide as three of them,
     # under an empty dropdown so it never sits next to a team.
     def ShowPlaceholder(self) -> None:
-        width = (3 * self._portraitPx) + (2 * PORTRAIT_GAP)
+        width = PortraitsWidth(3, self._portraitPx)
         art = ThemedSvgPixmap(self._placeholder, width, self._portraitPx) if IsSvg(self._placeholder) else None
         if art is None:
             self._ShowPortraits()
@@ -174,26 +169,7 @@ class TeamPicker(QWidget):
         self._combo.blockSignals(True)
         self._combo.setCurrentIndex(-1)
         self._combo.blockSignals(False)
-        self._FillPortraitRow([art], fixed=False)
+        self._ShowArt(art)
 
-    def _FillPortraitRow(self, pixmaps: list[QPixmap], fixed: bool = True) -> None:
-        while self._portraitRow.count():
-            item = self._portraitRow.takeAt(0)
-            if item.widget() is not None:
-                item.widget().hide()
-                item.widget().deleteLater()
-        self._portraitRow.addStretch(1)
-        for pixmap in pixmaps:
-            art = QLabel()
-            art.setPixmap(pixmap)
-            art.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            art.setFixedHeight(self._portraitPx)
-            if fixed:
-                art.setFixedWidth(self._portraitPx)
-            self._portraitRow.addWidget(art)
-        self._portraitRow.addStretch(1)
-
-    @staticmethod
-    def _Portraits(team: TeamOption, size: int, radius: int) -> list[QPixmap]:
-        pixmaps = (RoundedPortrait(path, size, radius) for path in team.images)
-        return [pixmap for pixmap in pixmaps if pixmap is not None]
+    def _ShowArt(self, art: QPixmap | None) -> None:
+        self._art.setPixmap(QPixmap() if art is None else art)

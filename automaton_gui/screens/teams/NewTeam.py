@@ -3,8 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QPainter, QPainterPath, QPixmap
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QFrame,
@@ -17,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.framework.feedback.ResultDialog import DIALOG_ROOT_MARGINS, ResultDialog
+from automaton_gui.framework.Portrait import Portraits
 from automaton_gui.framework.Widgets import ApplyFont, MakeButton, Separator
 from automaton_gui.ipc import Reply
 from automaton_gui.runtime import GUIConstants as gc
@@ -27,8 +27,7 @@ ROOT_SPACING = 16
 CARD_SPACING = 12
 CARD_MARGINS = (16, 14, 16, 14)
 HEADING_FONT_SIZE = 16
-PORTRAIT_PX = 60  # the QHD portrait crops' own size, so they stay sharp
-PORTRAIT_RADIUS = 12
+PORTRAIT_PX = 76
 PORTRAIT_SPACING = 18
 FIELD_GRID_SPACING = 10
 SPIN_WIDTH = 90
@@ -86,24 +85,6 @@ def ParseNewTeams(raw: list) -> list[NewTeam]:
     return teams
 
 
-def RoundedPortrait(path: str, size: int, radius: int) -> QPixmap | None:
-    source = QPixmap(path) if path else None
-    if source is None or source.isNull():
-        return None
-    scaled = source.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
-                           Qt.TransformationMode.SmoothTransformation)
-    out = QPixmap(size, size)
-    out.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(out)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    clip = QPainterPath()
-    clip.addRoundedRect(QRectF(0, 0, size, size), radius, radius)
-    painter.setClipPath(clip)
-    painter.drawPixmap(0, 0, scaled)
-    painter.end()
-    return out
-
-
 class TeamCard(QFrame):
     """One team: its agents in squad order, a 'use it' switch and the fields it needs."""
 
@@ -140,7 +121,7 @@ class TeamCard(QFrame):
         for index, agent in enumerate(self.team.agents, start=1):
             col = QVBoxLayout()
             col.setSpacing(4)
-            portrait = RoundedPortrait(agent.image, PORTRAIT_PX, PORTRAIT_RADIUS)
+            portrait = Portraits([agent.image], PORTRAIT_PX)
             if portrait is not None:
                 art = QLabel()
                 art.setPixmap(portrait)

@@ -52,6 +52,7 @@ class SettingType:
     DATETIME = "datetime"    # local date + time picker -> Unix seconds
     HOTKEY = "hotkey"        # key-capture field -> AHK hotkey string
     GAME_KEY = "gamekey"     # key-capture field -> the key name the macros send to the game
+    ROSTER = "roster"        # button opening a list of characters -> the changes from its defaults
     INFO = "info"           # read-only full-width text, never saved
 
 
@@ -59,6 +60,16 @@ class SettingType:
 # `section` is the ini section of the setting that changed, so a screen showing the same
 # schema for several sections (the account settings) knows which sibling to update.
 OnChange = Callable[["IniEditor", str, object], None]
+
+
+@dataclass(frozen=True)
+class RosterItem:
+    """One character of a RosterSetting; isDefault is whether it starts enabled."""
+    id: int
+    name: str
+    image: str
+    rank: str
+    isDefault: bool
 
 
 @dataclass
@@ -99,6 +110,8 @@ class Setting:
     # BOOL only: drawn by the HOTKEY row that names it in `toggle`, so it gets no row of its own
     inline: bool = False
     onChange: OnChange | None = None
+    # ROSTER only: the characters, newest first
+    roster: list[RosterItem] = field(default_factory=list)
     # filled by NormalizeChoices for CHOICE
     values: list = field(default_factory=list)
     labels: list = field(default_factory=list)
@@ -229,6 +242,10 @@ def ToggledHotkeySetting(
 
 def GameKeySetting(key: str, label: str, **o) -> Setting:
     return Setting(SettingType.GAME_KEY, key, label, **o)
+
+
+def RosterSetting(key: str, label: str, roster: list[RosterItem], **o) -> Setting:
+    return Setting(SettingType.ROSTER, key, label, roster=roster, **o)
 
 
 def InfoSetting(key: str, **o) -> Setting:

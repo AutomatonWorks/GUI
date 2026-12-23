@@ -5,6 +5,7 @@ from pathlib import Path
 from automaton_gui.FakeGame import GameConf
 from automaton_gui.screens.settings.schema.IniFile import IniApply
 from automaton_gui.screens.stages.StageTeam import StageTeamsConfig, TeamOption
+from automaton_gui.screens.teams.TeamCard import MutedPortrait
 from automaton_gui.screens.teams.TeamSettings import TeamSettingsGUI
 
 CHARACTERS = Path(GameConf.__file__).parent / ".img" / "characters"
@@ -32,10 +33,6 @@ def _Window(tmp_path, keys: dict) -> TeamSettingsGUI:
     return window
 
 
-def _PortraitCount(card) -> int:
-    return len(card._portraits)
-
-
 def _DefaultLabels(window) -> list[str]:
     combo = window._defaultCombo
     return [combo.itemText(i) for i in range(combo.count())]
@@ -45,7 +42,7 @@ def test_CardOpensWithTheOrderOfTheSavedMindscape(qapp, tmp_path):
     window = _Window(tmp_path, {"HaveA": 1, "MindMiyabi": 2, "DefaultTeam": 1})
     first = window._cards[0]
     assert first.Label() == M1[0]
-    assert _PortraitCount(first) == 3
+    assert first._images == M1[1]
     assert _DefaultLabels(window) == [M1[0]]
 
 
@@ -54,7 +51,7 @@ def test_ChangingTheMindscapeReordersTheCard(qapp, tmp_path):
     first = window._cards[0]
     first.mindscape.setValue(0)
     assert first.Label() == M0[0]
-    assert _PortraitCount(first) == 3
+    assert first._images == M0[1]
     assert _DefaultLabels(window) == [M0[0]]
 
 
@@ -70,12 +67,11 @@ def test_ATeamWithoutVariantsKeepsItsOwnPortraits(qapp, tmp_path):
     window = _Window(tmp_path, {"HaveC": 1, "DefaultTeam": 3})
     plain = window._cards[2]
     assert plain.Label() == "Plain team"
-    assert _PortraitCount(plain) == 1
+    assert plain._images == (ASTRA,)
 
 
 def test_MutedPortraitsStayMutedAfterAReorder(qapp, tmp_path):
     window = _Window(tmp_path, {"MindMiyabi": 1})
     first = window._cards[0]
     first.mindscape.setValue(0)
-    for art, _portrait, muted in first._portraits:
-        assert art.pixmap().cacheKey() == muted.cacheKey()
+    assert first._art.pixmap().toImage() == MutedPortrait(first._portraits).toImage()

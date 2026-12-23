@@ -189,6 +189,11 @@ def _ButtonRules(c: ChromeColors) -> str:
         color: {c.disabledFg};
         border-color: {c.border};
     }}
+    QPushButton[filter="true"]:checked {{
+        background-color: {c.accent};
+        color: {c.primaryFg};
+        border-color: {c.accent};
+    }}
     QPushButton[chip="true"] {{
         background-color: {c.surface};
         border-radius: {gc.CHROME_BUTTON_RADIUS}px;

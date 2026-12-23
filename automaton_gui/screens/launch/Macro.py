@@ -17,14 +17,14 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.framework.layout.Window import FIXED_SIZE_DIALOG_FLAGS, GuiApp
-from automaton_gui.framework.NotchButton import NotchButton
+from automaton_gui.framework.NotchButton import FittingPortraitPx, NotchButton
 from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
 from automaton_gui.ipc import Message, Notify, Reply
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.I18n import T
 from automaton_gui.runtime.Version import VersionedTitle
-from automaton_gui.screens.About import WithVersionFooter
+from automaton_gui.screens.About import FOOTER_CORNER_MARGINS, WithVersionFooter
 from automaton_gui.screens.accounts.AccountSelect import AccountSelectGUI
 from automaton_gui.screens.launch.PresetRow import PresetRowMixin
 from automaton_gui.screens.teams.DefaultTeamRow import DefaultTeamRowMixin
@@ -36,6 +36,7 @@ HEADING_FONT_SIZE = 28
 SECTION_GRID_SPACING = 8
 MACRO_BUTTON_MIN_HEIGHT = 66
 MACRO_BUTTON_FONT_SIZE = 12
+MACRO_PORTRAIT_MAX_PX = 88
 SECTION_NOTE_FONT_SIZE = 13
 
 HELP_DIALOG_WIDTH = 500
@@ -263,7 +264,8 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
             for slot in range(len(section.items)):
                 placements.append((slot // columns, slot % columns, 1))
         for (row, col, span), item in zip(placements, section.items):
-            button = MacroButton(item.label, item.portraits)
+            portraitPx = self._PortraitPx(section, len(item.portraits)) if item.portraits else 0
+            button = MacroButton(item.label, item.portraits, portraitPx)
             button.setToolTip(item.tooltip)
             button.setEnabled(item.enabled)
             button.setMinimumHeight(MACRO_BUTTON_MIN_HEIGHT)
@@ -278,6 +280,13 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
             grid.addWidget(button, row, col, 1, span)
         for col in range(columns):
             grid.setColumnStretch(col, 1)
+
+    # One size for the section, from its fullest row
+    def _PortraitPx(self, section: MacroSection, count: int) -> int:
+        perRow = max(section.rows) if section.rows else max(1, section.columns)
+        sides = ROOT_MARGINS[0] + ROOT_MARGINS[2] + FOOTER_CORNER_MARGINS[0] + FOOTER_CORNER_MARGINS[2]
+        rowWidth = self.winWidth - sides - ((perRow - 1) * SECTION_GRID_SPACING)
+        return FittingPortraitPx(rowWidth // perRow, count, MACRO_PORTRAIT_MAX_PX)
 
     def _Pick(self, macroId: str, run: bool) -> None:
         if self._DefaultTeamMissing():

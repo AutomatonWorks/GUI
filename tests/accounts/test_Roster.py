@@ -1,0 +1,108 @@
+import pytest
+
+from automaton_gui.config.Roster import ChangesFrom, EnabledIds
+from automaton_gui.screens.accounts.AccountManager import AccountManagerGUI
+from automaton_gui.screens.roster.RosterPicker import RosterPicker
+from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.SettingsSchema import Group, RosterItem, RosterSetting
+
+# newest first; Cleo and Abel start enabled
+ROSTER = [
+    RosterItem(4, "Dora", "", "A", False),
+    RosterItem(3, "Cleo", "", "S", True),
+    RosterItem(2, "Bruno", "", "A", False),
+    RosterItem(1, "Abel", "", "S", True),
+]
+
+
+def _Picker(enabled=(1, 3), saved=None) -> RosterPicker:
+    return RosterPicker("Agents", "Pick", ROSTER, enabled, (saved.append if (saved is not None) else lambda ids: None))
+
+
+def _Names(picker: RosterPicker) -> list[str]:
+    return [tile.item.name for tile in picker.ShownTiles()]
+
+
+def _Accounts(tmp_path, value: str | None = None) -> AccountManagerGUI:
+    file = tmp_path / "Accounts.ini"
+    IniApply(file, {("Account0", "mail"): "a"} | ({} if (value is None) else {("Account0", "agents"): value}))
+    return AccountManagerGUI(file, [Group("", [RosterSetting("agents", "Agents", ROSTER)])])
+
+
+# ---- saved text ------------------------------------------------------------------
+@pytest.mark.parametrize("enabled", [set(), {1, 3}, {1, 2, 3, 4}, {2}])
+def test_ChangesRebuildTheSameSelection(enabled):
+    assert EnabledIds({1, 3}, ChangesFrom({1, 3}, enabled)) == enabled
+
+
+def test_DefaultsSaveNothing():
+    assert ChangesFrom({1, 3}, {3, 1}) == ""
+
+
+def test_ANewDefaultReachesASavedSelection():
+    saved = ChangesFrom({1, 3}, {1, 2})
+    assert EnabledIds({1, 3, 5}, saved) == {1, 2, 5}
+
+
+def test_BrokenTextIsIgnored():
+    assert EnabledIds({1}, "+2, x, -, +abc,3") == {1, 2}
+
+
+# ---- window ----------------------------------------------------------------------
+def test_OrderButtonSwapsNewestFirstAndName(qapp):
+    picker = _Picker()
+    assert _Names(picker) == ["Dora", "Cleo", "Bruno", "Abel"]
+    picker._orderBtn.click()
+    assert _Names(picker) == ["Abel", "Bruno", "Cleo", "Dora"]
+    picker._orderBtn.click()
+    assert _Names(picker) == ["Dora", "Cleo", "Bruno", "Abel"]
+
+
+def test_RankButtonsFilter(qapp):
+    picker = _Picker()
+    picker._rankBtns["S"].click()
+    assert _Names(picker) == ["Cleo", "Abel"]
+    picker._rankBtns["A"].click()
+    assert len(_Names(picker)) == len(ROSTER)
+    picker._rankBtns["S"].click()
+    assert _Names(picker) == ["Dora", "Bruno"]
+
+
+def test_EnableAllOnlyTouchesTheShownRank(qapp):
+    picker = _Picker(enabled=())
+    picker._rankBtns["A"].click()
+    picker._SetShown(True)
+    assert picker.Enabled() == {2, 4}
+
+
+def test_SaveHandsOverTheSelectionAndCancelDoesNot(qapp):
+    saved = []
+    picker = _Picker(saved=saved)
+    picker._SetShown(False)
+    picker.close()
+    assert saved == []
+    picker = _Picker(saved=saved)
+    picker._SetShown(False)
+    picker.Save()
+    assert saved == [set()]
+
+
+# ---- in the account settings -----------------------------------------------------
+def test_ThePickedListIsWrittenByTheAccountSave(qapp, tmp_path):
+    editor = _Accounts(tmp_path)
+    field = editor._controls["Account0.agents"]
+    assert field.text() == "2 of 4 enabled"
+    picker = field.OpenPicker()
+    picker._SetShown(True)
+    picker.Save()
+    assert field.text() == "4 of 4 enabled"
+    assert editor.IsDirty()
+    assert IniRead(editor.file, "Account0", "agents", "") == ""
+    editor.Save()
+    assert IniRead(editor.file, "Account0", "agents", "") == "+2,+4"
+
+
+def test_ASavedListLoadsAndIsNotAChange(qapp, tmp_path):
+    editor = _Accounts(tmp_path, "+2,-1")
+    assert editor._controls["Account0.agents"].text() == "2 of 4 enabled"
+    assert not editor.IsDirty()

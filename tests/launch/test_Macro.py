@@ -3,6 +3,7 @@ from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
 from automaton_gui.App import GuiHost
+from automaton_gui.framework.Portrait import PortraitsWidth
 from automaton_gui.ipc import Message
 from automaton_gui.preview.Fakes import FAKE_SECTIONS, FakeConfig
 from automaton_gui.screens.accounts.AccountSelect import AccountButton
@@ -122,8 +123,24 @@ def test_PortraitButtonCarriesTooltipAndFitsItsPortraits(qapp, tmp_path):
     window = MacroMenu([MacroSection("Teams", 4, [MacroItem("t", "A-B-C", paths, "A - B - C")])])
     button = window._buttons[0]
     assert button.toolTip() == "A - B - C"
-    assert button.minimumSizeHint().width() >= 3 * 44
+    assert button.minimumSizeHint().width() > PortraitsWidth(3, 44)
     assert not button.grab().isNull()
+
+
+def test_FewerTeamsPerRowGetBiggerPortraits(qapp, tmp_path):
+    image = QImage(99, 99, QImage.Format.Format_ARGB32)
+    image.fill(0xFF808080)
+    image.save(str(tmp_path / "agent.png"))
+    paths = (str(tmp_path / "agent.png"),) * 3
+
+    def ButtonSize(teams):
+        items = [MacroItem(str(index), "A-B-C", paths) for index in range(teams)]
+        return MacroMenu([MacroSection("Teams", 4, items, rows=[teams])])._buttons[0].minimumSizeHint()
+
+    assert ButtonSize(2).height() > ButtonSize(4).height()
+    assert 4 * ButtonSize(4).width() < MacroMenu.winWidth
+    menu = MacroMenu([MacroSection("Teams", 4, [MacroItem(str(index), "A long team name " * 3, paths) for index in range(4)])])
+    assert menu._buttons[0].sizeHint() == ButtonSize(4)
 
 
 def _MacroConfig(tmp_path):

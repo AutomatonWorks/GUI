@@ -25,6 +25,7 @@ from automaton_gui.framework.feedback.ErrorBubble import ErrorBubble
 from automaton_gui.framework.input import Hotkeys
 from automaton_gui.framework.input.HotkeyField import ICON_BUTTON_WIDTH, ICON_RESET, HotkeyField
 from automaton_gui.framework.Widgets import SectionDivider
+from automaton_gui.screens.roster.RosterField import RosterField
 from automaton_gui.screens.settings.editor.FieldErrors import HideOnEdit
 from automaton_gui.screens.settings.schema.ChoiceGroups import FillCombo
 from automaton_gui.screens.settings.schema.SettingsSchema import Section, Setting, SettingType
@@ -221,6 +222,11 @@ class SettingFields:
             if s.toggle:
                 return self._ToggledHotkeyField(name, s)
             return self._HotkeyField(name, s)
+
+        if s.type == SettingType.ROSTER:
+            button = RosterField(s, self._strings)
+            self._controls[name] = button
+            return button
 
         edit = QLineEdit()
         self._controls[name] = edit
