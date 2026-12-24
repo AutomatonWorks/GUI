@@ -1,4 +1,5 @@
-from PySide6.QtWidgets import QLabel, QMessageBox
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QLabel, QLineEdit, QMessageBox
 
 from automaton_gui.screens.accounts.AccountForm import NUMBER_FIELD_WIDTH, TEXT_FIELD_WIDTH
 from automaton_gui.screens.accounts.AccountManager import AccountManagerGUI
@@ -85,6 +86,18 @@ def test_SavedNameChangeShowsInTheDropdown(qapp, tmp_path):
     editor._controls["Account0.AccountName"].setText("Main")
     _Pick(editor, "Account1")
     assert editor._accountCombo.itemText(0) == "Main"
+
+
+def test_ADigitsOnlyFieldIsAPlainTextFieldThatTakesNothingElse(qapp, tmp_path):
+    f = tmp_path / "Accounts.ini"
+    IniApply(f, {("Account0", "mail"): "a"})
+    editor = AccountManagerGUI(f, [Group("", [TextSetting("uid", "UID", digitsOnly=True)])])
+    field = editor._controls["Account0.uid"]
+    assert isinstance(field, QLineEdit)
+    QTest.keyClicks(field, "-0a1 2.3")
+    assert field.text() == "0123"
+    editor.Save()
+    assert IniRead(f, "Account0", "uid") == "0123"
 
 
 def test_SwitchDiscardDropsTheEditsThenSwitches(qapp, tmp_path):

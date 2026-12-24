@@ -140,7 +140,8 @@ class GuiHost:
             self._NotifyAhk(Message(type="perf", data=perf.data()))
 
     def _OnQuit(self, message: Message, reply: Reply) -> None:
-        # AHK does not wait on the report and may exit right after it, so an open report keeps the host alive until dismissed.
+        # AHK does not wait on the report and may exit right after it, so an open report keeps the host alive until dismissed
+        # (not a manager run's: nobody is there to dismiss it, and the app has to go before the next step).
         self._quitPending = True
         self._QuitIfPending()
 
@@ -151,7 +152,7 @@ class GuiHost:
     def _ReportOpen(self) -> bool:
         from automaton_gui.screens.Report import ReportGUI
 
-        return any(isinstance(window, ReportGUI) and window.isVisible() for window in self._openWindows)
+        return any(isinstance(window, ReportGUI) and window.keepsAppOpen and window.isVisible() for window in self._openWindows)
 
     def _OpenLaunch(self, message: Message, reply: Reply) -> QWidget:
         # The macro side supplies the real launch options + team presets in the payload

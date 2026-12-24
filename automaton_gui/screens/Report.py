@@ -38,6 +38,7 @@ BADGE_WIDTH = 26
 ITEM_SPACING = 3
 ITEM_BADGE_SPACING = 6
 SECTION_TITLE_FONT_SIZE = 10
+ACCOUNT_FONT_SIZE = 12
 BADGE_FAMILIES = ["Segoe UI Symbol", "DejaVu Sans", "Arial Unicode MS"]
 COLOR_DONE = "#3FA66B"
 COLOR_FAILED = "#D9534F"
@@ -77,8 +78,8 @@ QPlainTextEdit#reportConsole QScrollBar::add-page, QPlainTextEdit#reportConsole 
 """
 
 # ReportGUI: the end-of-macro report. AHK sends FIELDS (never pre-formatted text):
-#   title, header {image, heading, subheading, rows[{label,value}]} | null,
-#   items[{status, name, detail}], error {summary, text} | null, logFile, strings, on_top.
+#   title, account (its name, may be missing), header {image, heading, subheading, rows[{label,value}]} | null,
+#   items[{status, name, detail}], error {summary, text} | null, logFile, strings, on_top, keeps_app_open.
 # AHK does not wait for it, so nothing is sent back; on_result only tells the host it was dismissed.
 
 
@@ -97,8 +98,21 @@ class ReportGUI(ResultDialog):
         self._onResult = onResult
         # A manager run ends with the next game of the queue starting; a report on top would cover it.
         self.staysOnTop = bool(payload.get("on_top", True))
-        self.title = payload.get("title") or "Report"
+        self.keepsAppOpen = bool(payload.get("keeps_app_open", True))
+        self._account = str(payload.get("account") or "")
+        title = payload.get("title") or "Report"
+        # first, so it still reads in a narrow taskbar button
+        self.title = f"{self._account} - {title}" if self._account else title
         super().__init__(parent, strings=strings if strings is not None else payload.get("strings"))
+
+    # The next account's run is already pressing keys: taking the foreground and giving it back can lose them.
+    def BringToFront(self) -> None:
+        if self.staysOnTop:
+            super().BringToFront()
+            return
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.show()
+        self.lower()
 
     def Build(self) -> None:
         central = QWidget()
@@ -108,6 +122,8 @@ class ReportGUI(ResultDialog):
 
         body = QVBoxLayout()
         body.setSpacing(BODY_SPACING)
+        if self._account:
+            body.addWidget(self._AccountLine())
         if self._header is not None:
             body.addWidget(DetailHeader(self._header, HEADER_LAYOUT))
         if self._items:
@@ -118,6 +134,14 @@ class ReportGUI(ResultDialog):
         root.addStretch(1)
         root.addLayout(self._ButtonRow())
         self.setCentralWidget(central)
+
+    def _AccountLine(self) -> QLabel:
+        account = QLabel(self._account)
+        account.setObjectName("reportAccount")
+        account.setTextFormat(Qt.TextFormat.PlainText)
+        account.setWordWrap(True)
+        ApplyFont(account, ACCOUNT_FONT_SIZE, bold=True)
+        return account
 
     def _ItemsBlock(self) -> QVBoxLayout:
         block = QVBoxLayout()

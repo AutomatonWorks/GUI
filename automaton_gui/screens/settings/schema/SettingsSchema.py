@@ -94,6 +94,8 @@ class Setting:
     shownWhen: tuple = ()
     # fixed field width in the account form; 0 = the form's width for the type
     width: int = 0
+    # TEXT only: nothing but digits can be typed
+    digitsOnly: bool = False
     # CHOICE only, in the settings windows: the dropdown spans the whole field column, as wide as a
     # file field with its Browse button
     fill: bool = False

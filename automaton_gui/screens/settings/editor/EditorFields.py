@@ -3,7 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRegularExpression, Qt
+from PySide6.QtGui import QRegularExpressionValidator
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -229,6 +230,8 @@ class SettingFields:
             return button
 
         edit = QLineEdit()
+        if s.digitsOnly:
+            edit.setValidator(QRegularExpressionValidator(QRegularExpression("[0-9]*"), edit))
         self._controls[name] = edit
         return edit
 

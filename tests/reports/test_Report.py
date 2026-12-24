@@ -1,6 +1,9 @@
+import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QPlainTextEdit, QPushButton
+from PySide6.QtWidgets import QApplication, QLabel, QPlainTextEdit, QPushButton
 
+from automaton_gui.App import GuiHost
+from automaton_gui.ipc.Protocol import Message
 from automaton_gui.screens.Report import OpenReportGui, ReportGUI
 
 
@@ -49,10 +52,42 @@ def test_CopyErrorFencesClipboard(qapp):
     assert QApplication.clipboard().text() == "```\nline1\nline2\n```"
 
 
+def test_AReportNamesItsAccountInTheTitleAndOnTheScreen(qapp):
+    window = ReportGUI({**_Payload(), "account": "Alt"})
+    assert window.windowTitle().startswith("Alt - Report")
+    assert window.findChild(QLabel, "reportAccount").text() == "Alt"
+    unnamed = ReportGUI(_Payload())
+    assert unnamed.windowTitle().startswith("Report")
+    assert unnamed.findChild(QLabel, "reportAccount") is None
+
+
 def test_StaysOnTopUnlessPayloadSaysNot(qapp):
     onTop = Qt.WindowType.WindowStaysOnTopHint
     assert bool(ReportGUI(_Payload()).windowFlags() & onTop)
     assert not bool(ReportGUI({**_Payload(), "on_top": False}).windowFlags() & onTop)
+
+
+@pytest.mark.parametrize("onTop", [True, False])
+def test_AReportOfAManagerRunNeverTakesTheForeground(qapp, monkeypatch, onTop):
+    forced = []
+    monkeypatch.setattr("automaton_gui.framework.layout.Window.ForceForeground", lambda *args: forced.append(args))
+    report = ReportGUI({**_Payload(), "on_top": onTop})
+    report.ShowCentered()
+    assert report.isVisible()
+    assert bool(forced) is onTop
+    assert report.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating) is not onTop
+    report.close()
+
+
+@pytest.mark.parametrize("keepsAppOpen", [True, False])
+def test_OnlyAReportWithSomeoneToReadItKeepsTheAppOpen(qapp, monkeypatch, keepsAppOpen):
+    quits = []
+    monkeypatch.setattr(qapp, "quit", lambda: quits.append("quit"))
+    host = GuiHost(qapp, lambda message: None)
+    host.Handle(Message("show_report", {**_Payload(), "keeps_app_open": keepsAppOpen}), lambda kind, data: None)
+    host.Handle(Message("quit", {}), lambda kind, data: None)
+    assert quits == ([] if keepsAppOpen else ["quit"])
+    host._openWindows[-1].close()
 
 
 def test_EnterAndCloseDismissOnce(qapp):
