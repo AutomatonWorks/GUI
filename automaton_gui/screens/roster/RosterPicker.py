@@ -106,8 +106,8 @@ class RosterPicker(GuiApp):
         save = FooterButton(self.T("common.save", "Save"), primary=True)
         save.clicked.connect(self.Save)
         row.addStretch(1)
-        row.addWidget(cancel)
         row.addWidget(save)
+        row.addWidget(cancel)
         return bar
 
     @staticmethod

@@ -9,6 +9,7 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 ART_HEIGHT = 250
 FRAME_WIDTH = 184.5
 FRAME_LEAN = 71.5
+FRAME_SLOPE = FRAME_LEAN / ART_HEIGHT
 CORNER_WIDTH = 14.5
 CORNER_HEIGHT = 19
 CORNER_LEAN = FRAME_LEAN * CORNER_HEIGHT / ART_HEIGHT
@@ -42,6 +43,14 @@ def PortraitsWidth(count: int, height: int) -> int:
     """The width of `count` portraits of that height side by side."""
     frames = ((count * FRAME_WIDTH) + FRAME_LEAN) * _Scale(height)
     return round(frames + ((count - 1) * GAP_PX) + BORDER_PX)
+
+
+def FittingPortraitPx(width: int, count: int, largest: int) -> int:
+    """The height at which `count` portraits fill that width, up to `largest`."""
+    height = largest
+    while PortraitsWidth(count, height) > width:
+        height -= 1
+    return height
 
 
 def Portraits(paths: Iterable[str], height: int) -> QPixmap | None:

@@ -133,6 +133,9 @@ def _GeneralSettingsSaved(window, data: ConfigMenuData) -> None:
     sync = getattr(window, "_SyncAccountCombo", None)
     if sync is not None:
         sync()
+    refreshHover = getattr(window, "RefreshHoverStyle", None)
+    if refreshHover is not None:
+        refreshHover()
 
 
 # Account and Team settings apply on their own (AccountSettings.Read() is always

@@ -10,6 +10,7 @@ from PySide6.QtGui import QDesktopServices, QFont
 from PySide6.QtWidgets import QDialog, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from automaton_gui.framework.layout.Window import FIXED_SIZE_DIALOG_FLAGS
+from automaton_gui.framework.NotchButton import FooterButton
 from automaton_gui.framework.Widgets import ApplyFont, Separator
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime.I18n import T
@@ -116,13 +117,12 @@ class AboutDialog(QDialog):
         row = QHBoxLayout()
         row.addStretch(1)
         if self._logFile:
-            logs = QPushButton(T(self._strings, "about.open_logs_folder", "Open logs folder"))
+            logs = FooterButton(T(self._strings, "about.open_logs_folder", "Open logs folder"))
             logs.clicked.connect(self._OpenLogsFolder)
             row.addWidget(logs)
-        copy = QPushButton(T(self._strings, "about.copy", "Copy"))
+        copy = FooterButton(T(self._strings, "about.copy", "Copy"))
         copy.clicked.connect(self._Copy)
-        close = QPushButton(T(self._strings, "about.close", "Close"))
-        close.setDefault(True)
+        close = FooterButton(T(self._strings, "about.close", "Close"), primary=True)
         close.clicked.connect(self.accept)
         row.addWidget(copy)
         row.addWidget(close)

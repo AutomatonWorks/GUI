@@ -43,6 +43,26 @@ def OverlayKeys() -> list[Key]:
     return [Key("overlay_enabled", 1, "Show the status overlay. Value: 1 or 0")]
 
 
+# [General]; what hovering a team button of the macro menu draws, only in games with team buttons
+TEAM_HOVER_KEY = "team_hover"
+TEAM_HOVER_DEFAULT = "bars"
+# id -> name, in the order the settings list them
+TEAM_HOVER_STYLES = {
+    "underline": "Underline",
+    "bars": "One bar per portrait",
+    "slashes": "Side slashes",
+    "spread": "Portraits spread apart",
+    "name_plate": "Name plate",
+    "corners": "Two corners",
+}
+
+
+def TeamHoverKeys() -> list[Key]:
+    styles = "\n".join(f"      {styleId} - {name}" for styleId, name in TEAM_HOVER_STYLES.items())
+    return [Key(TEAM_HOVER_KEY, TEAM_HOVER_DEFAULT,
+                f"What the macro menu draws around a team while the mouse is over it\n{styles}")]
+
+
 def QoLKeys() -> list[Key]:
     """[QoLKeys]: keys the automaton answers on game menus, drawn as key hints. Read through QoLKey."""
     return [

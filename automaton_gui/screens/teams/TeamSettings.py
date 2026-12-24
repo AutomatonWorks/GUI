@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 
 from automaton_gui.framework.feedback.ErrorBubble import ErrorBubble
 from automaton_gui.framework.layout.Window import GuiApp
-from automaton_gui.framework.Widgets import MakeButton
+from automaton_gui.framework.NotchButton import FooterButton
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.accounts.AccountsFile import ACCOUNT_PREFIX, DisplayAccountName, ExistingAccounts
@@ -141,12 +141,12 @@ class TeamSettingsGUI(GuiApp):
         row.addWidget(self._defaultCombo)
         self._defaultError = ErrorBubble(self._defaultCombo)
         row.addStretch(1)
-        cancel = MakeButton(self.T("common.cancel", "Cancel"))
-        cancel.clicked.connect(self.close)
-        row.addWidget(cancel)
-        self._saveBtn = MakeButton(self.T("common.save", "Save"), primary=True)
+        self._saveBtn = FooterButton(self.T("common.save", "Save"), primary=True)
         self._saveBtn.clicked.connect(self.Save)
         row.addWidget(self._saveBtn)
+        cancel = FooterButton(self.T("common.cancel", "Cancel"))
+        cancel.clicked.connect(self.close)
+        row.addWidget(cancel)
         # an embedded page is saved by its host (Commit)
         cancel.setVisible(not self.embedded)
         self._saveBtn.setVisible(not self.embedded)

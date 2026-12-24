@@ -13,7 +13,8 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.framework.feedback.ResultDialog import DIALOG_ROOT_MARGINS, ResultDialog
-from automaton_gui.framework.Widgets import ApplyFont, DetailHeader, HeaderLayout, MakeButton
+from automaton_gui.framework.NotchButton import FooterButton
+from automaton_gui.framework.Widgets import ApplyFont, DetailHeader, HeaderLayout
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.screens.ClipboardCopy import CopyFenced, CopyLastRunLog
 
@@ -216,14 +217,14 @@ class ReportGUI(ResultDialog):
         buttons.addStretch(1)
 
         if self._error is not None:
-            copyError = MakeButton(self.T("report.copy_error", "Copy error"))
+            copyError = FooterButton(self.T("report.copy_error", "Copy error"))
             copyError.clicked.connect(self._CopyError)
             buttons.addWidget(copyError)
-            copyLog = MakeButton(self.T("report.copy_session_log", "Copy session log"))
+            copyLog = FooterButton(self.T("report.copy_session_log", "Copy session log"))
             copyLog.clicked.connect(self._CopySessionLog)
             buttons.addWidget(copyLog)
 
-        ok = MakeButton(self.T("common.ok", "OK"), primary=True)
+        ok = FooterButton(self.T("common.ok", "OK"), primary=True)
         ok.clicked.connect(self._Acknowledge)
         buttons.addWidget(ok)
         return buttons

@@ -1,18 +1,15 @@
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPaintEvent, QPen
 from PySide6.QtWidgets import QPushButton, QWidget
 
-from automaton_gui.framework.Portrait import Portraits, PortraitsWidth
 from automaton_gui.theme import HexOf, Mix, theme
 
 NOTCH_PX = 18
 # footer buttons (Save, Cancel) are much smaller than the macro menu's, so their notch is too
 SMALL_NOTCH_PX = 12
 HOVER_UNDERLINE_PX = 2
-PORTRAIT_PX = 44
-PORTRAIT_PAD_PX = 8
 TEXT_PAD_PX = 6
 DISABLED_TEXT_MIX = 0.55
 FOOTER_BUTTON_MIN_WIDTH = 96
@@ -29,32 +26,20 @@ def _NotchPath(rect: QRectF, notch: int) -> QPainterPath:
     return path
 
 
-def FittingPortraitPx(buttonWidth: int, count: int, largest: int) -> int:
-    """The height at which `count` portraits fill a button of that width, up to `largest`."""
-    height = largest
-    while PortraitsWidth(count, height) > (buttonWidth - (2 * PORTRAIT_PAD_PX)):
-        height -= 1
-    return height
-
-
 class NotchButton(QPushButton):
     """A flat button with its top-right corner cut off, painted from the active
     palette. Hover (or keyboard focus) lights the edge and a bottom line in the
-    accent colour. Given portraits, it shows them in a row instead of its text,
-    which then only serves as the accessible name. A primary one is filled with
-    the accent colour instead, and is the window's default (Enter) button."""
+    accent colour. A primary one is filled with the accent colour instead, and is
+    the window's default (Enter) button."""
 
     def __init__(
         self,
         text: str = "",
-        portraits: tuple[str, ...] = (),
-        portraitPx: int = PORTRAIT_PX,
         parent: QWidget | None = None,
         notch: int = NOTCH_PX,
         primary: bool = False,
     ) -> None:
         super().__init__(text, parent)
-        self._portraits = Portraits(portraits, portraitPx)
         self._notch = notch
         self._primary = primary
         self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
@@ -62,15 +47,6 @@ class NotchButton(QPushButton):
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         if primary:
             self.setDefault(True)
-
-    def minimumSizeHint(self) -> QSize:
-        if self._portraits is None:
-            return super().minimumSizeHint()
-        return self._portraits.size() + QSize(2 * PORTRAIT_PAD_PX, 2 * PORTRAIT_PAD_PX)
-
-    # The hidden text must not widen a button that shows portraits
-    def sizeHint(self) -> QSize:
-        return super().sizeHint() if (self._portraits is None) else self.minimumSizeHint()
 
     def paintEvent(self, event: QPaintEvent) -> None:
         lit = self.isEnabled() and (self.underMouse() or self.isDown() or self.hasFocus())
@@ -81,10 +57,7 @@ class NotchButton(QPushButton):
             textColor = self._PaintPrimary(painter, outline, lit)
         else:
             textColor = self._PaintPlain(painter, outline, lit)
-        if self._portraits is None:
-            self._PaintText(painter, QColor(HexOf(textColor)))
-        else:
-            self._PaintPortraits(painter)
+        self._PaintText(painter, QColor(HexOf(textColor)))
         painter.end()
 
     def _PaintText(self, painter: QPainter, color: QColor) -> None:
@@ -110,11 +83,6 @@ class NotchButton(QPushButton):
         painter.setPen(QPen(fill, 1))
         painter.drawPath(outline)
         return palette.primaryFg
-
-    def _PaintPortraits(self, painter: QPainter) -> None:
-        x = (self.width() - self._portraits.width()) // 2
-        y = (self.height() - self._portraits.height()) // 2
-        painter.drawPixmap(x, y, self._portraits)
 
 
 def FooterButton(text: str, primary: bool = False) -> NotchButton:

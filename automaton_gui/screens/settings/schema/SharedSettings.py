@@ -4,9 +4,11 @@ Each game's GameConf.py splices them into its General and Keybinds editors."""
 from __future__ import annotations
 
 from automaton_gui.config.Inischema import IniFile
+from automaton_gui.config.SharedKeys import TEAM_HOVER_KEY, TEAM_HOVER_STYLES
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.settings.schema.SettingsSchema import (
     BoolSetting,
+    ChoiceSetting,
     FileSetting,
     GameKeySetting,
     GridSection,
@@ -47,6 +49,17 @@ def XxmiSettings(strings: dict | None = None) -> list[Setting]:
             ),
         ),
     ]
+
+
+def TeamHoverSetting(conf: IniFile, strings: dict | None = None) -> Setting:
+    return ChoiceSetting(
+        TEAM_HOVER_KEY,
+        T(strings, "general_settings.team_hover.label", "Team hover style"),
+        [(styleId, T(strings, f"general_settings.team_hover.{styleId}", name)) for styleId, name in TEAM_HOVER_STYLES.items()],
+        default=conf.Default("General", TEAM_HOVER_KEY),
+        fill=True,
+        help=T(strings, "general_settings.team_hover.help", "How the macro menu highlights the team under the mouse."),
+    )
 
 
 def OverlaySettings(conf: IniFile, strings: dict | None = None) -> list[Setting]:

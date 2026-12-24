@@ -17,7 +17,8 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.framework.feedback.ResultDialog import DIALOG_ROOT_MARGINS, ResultDialog
-from automaton_gui.framework.Widgets import ApplyFont, MakeButton, Separator
+from automaton_gui.framework.NotchButton import FooterButton
+from automaton_gui.framework.Widgets import ApplyFont, Separator
 from automaton_gui.ipc import Reply
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.Energy import PlanRefill
@@ -263,12 +264,12 @@ class RefillGUI(ResultDialog):
         row.addLayout(text)
         row.addStretch(1)
         row.setSpacing(gc.SPACING_ROW)
-        cancel = MakeButton(self.T("common.cancel", "Cancel"))
-        cancel.clicked.connect(lambda: self._ResolveWith(lambda: self._onResult(None)))
-        row.addWidget(cancel)
-        self._okButton = MakeButton(self.T("refill.start", "Start"), primary=True)
+        self._okButton = FooterButton(self.T("refill.start", "Start"), primary=True)
         self._okButton.clicked.connect(self.OnEnter)
         row.addWidget(self._okButton)
+        cancel = FooterButton(self.T("common.cancel", "Cancel"))
+        cancel.clicked.connect(lambda: self._ResolveWith(lambda: self._onResult(None)))
+        row.addWidget(cancel)
         return row
 
     # ---- live plan ----

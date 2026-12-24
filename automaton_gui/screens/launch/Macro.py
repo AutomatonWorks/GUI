@@ -4,9 +4,8 @@ import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QApplication,
     QDialog,
     QGridLayout,
     QHBoxLayout,
@@ -16,8 +15,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from automaton_gui.config.SharedKeys import TEAM_HOVER_DEFAULT, TEAM_HOVER_KEY
 from automaton_gui.framework.layout.Window import FIXED_SIZE_DIALOG_FLAGS, GuiApp
-from automaton_gui.framework.NotchButton import FittingPortraitPx, NotchButton
+from automaton_gui.framework.Portrait import FittingPortraitPx, Portraits
 from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
 from automaton_gui.ipc import Message, Notify, Reply
 from automaton_gui.runtime import Game as game_conf
@@ -26,7 +26,10 @@ from automaton_gui.runtime.I18n import T
 from automaton_gui.runtime.Version import VersionedTitle
 from automaton_gui.screens.About import FOOTER_CORNER_MARGINS, WithVersionFooter
 from automaton_gui.screens.accounts.AccountSelect import AccountSelectGUI
+from automaton_gui.screens.launch.MacroButton import MacroButton, TeamButton
 from automaton_gui.screens.launch.PresetRow import PresetRowMixin
+from automaton_gui.screens.launch.TeamHover import HoverStyle, HoverStyleOf, TeamArt
+from automaton_gui.screens.settings.schema.IniFile import IniRead
 from automaton_gui.screens.teams.DefaultTeamRow import DefaultTeamRowMixin
 
 # ---- layout constants (edit these to restyle this screen) ----
@@ -36,7 +39,7 @@ HEADING_FONT_SIZE = 28
 SECTION_GRID_SPACING = 8
 MACRO_BUTTON_MIN_HEIGHT = 66
 MACRO_BUTTON_FONT_SIZE = 12
-MACRO_PORTRAIT_MAX_PX = 88
+MACRO_PORTRAIT_MAX_PX = 104
 SECTION_NOTE_FONT_SIZE = 13
 
 HELP_DIALOG_WIDTH = 500
@@ -79,30 +82,6 @@ class MacroSection:
     note: str = ""
 
 
-class MacroButton(NotchButton):
-    """A macro button that distinguishes single- from double-click. QPushButton
-    fires `clicked` on the first release of a double-click, so a naive wiring
-    would emit BOTH the single and the double action. A short timer (the OS
-    double-click interval) holds the single-click action; an arriving double
-    cancels it - so exactly one of singleClicked / doubleClicked fires."""
-
-    singleClicked = Signal()
-    doubleClicked = Signal()
-
-    def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, **kwargs)
-        self._timer = QTimer(self)
-        self._timer.setSingleShot(True)
-        self._timer.setInterval(QApplication.doubleClickInterval())
-        self._timer.timeout.connect(self.singleClicked.emit)
-        self.clicked.connect(self._timer.start)
-
-    def mouseDoubleClickEvent(self, event) -> None:
-        super().mouseDoubleClickEvent(event)
-        self._timer.stop()
-        self.doubleClicked.emit()
-
-
 class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
     winWidth = 900
     winHeight = 760
@@ -131,6 +110,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._onChooseAccount = onChooseAccount
         self._accountSelect: AccountSelectGUI | None = None
         self._config = config
+        self._hoverStyle = self._SavedHoverStyle()
         self._picked = False
         self._buttons: list[MacroButton] = []
         self._grids: list[QGridLayout] = []
@@ -242,13 +222,19 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         """Rebuild only the sections whose buttons changed, in place."""
         if len(sections) != len(self._sections):
             return
+        hoverStyle = self._SavedHoverStyle()
+        hoverChanged = (hoverStyle is not self._hoverStyle)
+        self._hoverStyle = hoverStyle
         for index, (grid, note, old, new) in enumerate(zip(self._grids, self._notes, self._sections, sections)):
-            if old != new:
+            if (old != new) or (hoverChanged and any(item.portraits for item in new.items)):
                 self._ShowNote(note, new)
                 self._ClearGrid(grid)
                 self._FillGrid(grid, new)
                 self._sections[index] = new
         self._ShowFilledSections()
+
+    def RefreshHoverStyle(self) -> None:
+        self.SetSections(list(self._sections))
 
     def _FillGrid(self, grid: QGridLayout, section: MacroSection) -> None:
         columns = max(1, section.columns)
@@ -264,12 +250,9 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
             for slot in range(len(section.items)):
                 placements.append((slot // columns, slot % columns, 1))
         for (row, col, span), item in zip(placements, section.items):
-            portraitPx = self._PortraitPx(section, len(item.portraits)) if item.portraits else 0
-            button = MacroButton(item.label, item.portraits, portraitPx)
+            button = self._Button(section, item)
             button.setToolTip(item.tooltip)
             button.setEnabled(item.enabled)
-            button.setMinimumHeight(MACRO_BUTTON_MIN_HEIGHT)
-            ApplyFont(button, MACRO_BUTTON_FONT_SIZE)
             button.singleClicked.connect(
                 lambda macroId=item.id: self._Pick(macroId, False)
             )
@@ -278,15 +261,35 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
             )
             self._buttons.append(button)
             grid.addWidget(button, row, col, 1, span)
+            if isinstance(button, TeamButton):
+                grid.setAlignment(button, Qt.AlignmentFlag.AlignCenter)
         for col in range(columns):
             grid.setColumnStretch(col, 1)
+
+    def _Button(self, section: MacroSection, item: MacroItem) -> MacroButton:
+        if item.portraits:
+            height = self._PortraitPx(section, len(item.portraits))
+            strip = Portraits(item.portraits, height)
+            if strip is not None:
+                singles = [Portraits([path], height) for path in item.portraits]
+                portraits = tuple(single for single in singles if (single is not None))
+                return TeamButton(item.label, TeamArt(strip, portraits, item.tooltip or item.label), self._hoverStyle)
+        button = MacroButton(item.label)
+        button.setMinimumHeight(MACRO_BUTTON_MIN_HEIGHT)
+        ApplyFont(button, MACRO_BUTTON_FONT_SIZE)
+        return button
+
+    def _SavedHoverStyle(self) -> HoverStyle:
+        if self._config is None:
+            return HoverStyleOf(TEAM_HOVER_DEFAULT)
+        return HoverStyleOf(IniRead(self._config.confFile, "General", TEAM_HOVER_KEY, TEAM_HOVER_DEFAULT).strip())
 
     # One size for the section, from its fullest row
     def _PortraitPx(self, section: MacroSection, count: int) -> int:
         perRow = max(section.rows) if section.rows else max(1, section.columns)
         sides = ROOT_MARGINS[0] + ROOT_MARGINS[2] + FOOTER_CORNER_MARGINS[0] + FOOTER_CORNER_MARGINS[2]
         rowWidth = self.winWidth - sides - ((perRow - 1) * SECTION_GRID_SPACING)
-        return FittingPortraitPx(rowWidth // perRow, count, MACRO_PORTRAIT_MAX_PX)
+        return FittingPortraitPx((rowWidth // perRow) - (2 * self._hoverStyle.sides), count, MACRO_PORTRAIT_MAX_PX)
 
     def _Pick(self, macroId: str, run: bool) -> None:
         if self._DefaultTeamMissing():

@@ -13,7 +13,8 @@ from PySide6.QtWidgets import (
 
 from automaton_gui.framework.artwork.ShellIcon import LoadShellIcon
 from automaton_gui.framework.feedback.ResultDialog import DIALOG_ROOT_MARGINS, ResultDialog
-from automaton_gui.framework.Widgets import ApplyFont, DetailHeader, HeaderLayout, MakeButton
+from automaton_gui.framework.NotchButton import FooterButton
+from automaton_gui.framework.Widgets import ApplyFont, DetailHeader, HeaderLayout
 from automaton_gui.ipc import Reply
 from automaton_gui.runtime import GUIConstants as gc
 
@@ -128,17 +129,17 @@ class ConfirmGUI(ResultDialog):
         buttons.setSpacing(BUTTON_ROW_SPACING)
         buttons.addStretch(1)
 
-        # An alert (okOnly) has just an OK button; the confirm has Cancel too.
-        if not self._okOnly:
-            cancel = MakeButton(self.T("common.cancel", "Cancel"))
-            cancel.clicked.connect(self._Reject)
-            buttons.addWidget(cancel)
-
         self._okLabel = self.T("common.ok", "OK")
-        ok = MakeButton(self._okLabel, primary=True)
+        ok = FooterButton(self._okLabel, primary=True)
         ok.clicked.connect(self._Accept)
         buttons.addWidget(ok)
         self._okButton = ok
+
+        # An alert (okOnly) has just an OK button; the confirm has Cancel too.
+        if not self._okOnly:
+            cancel = FooterButton(self.T("common.cancel", "Cancel"))
+            cancel.clicked.connect(self._Reject)
+            buttons.addWidget(cancel)
         return buttons
 
     def OnBuilt(self) -> None:
@@ -216,7 +217,7 @@ class ChoiceGUI(ConfirmGUI):
         row.setSpacing(BUTTON_ROW_SPACING)
         row.addStretch(1)
         for spec in self._buttons:
-            button = MakeButton(str(spec.get("label", "")), primary=bool(spec.get("primary")))
+            button = FooterButton(str(spec.get("label", "")), primary=bool(spec.get("primary")))
             choiceId = str(spec.get("id", ""))
             button.clicked.connect(lambda _checked=False, cid=choiceId: self.Choose(cid))
             row.addWidget(button)

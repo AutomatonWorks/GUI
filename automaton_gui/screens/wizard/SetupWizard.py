@@ -3,7 +3,8 @@ from __future__ import annotations
 from PySide6.QtWidgets import QHBoxLayout, QMessageBox, QStackedWidget, QVBoxLayout, QWidget
 
 from automaton_gui.framework.layout.Window import GuiApp
-from automaton_gui.framework.Widgets import MakeButton, Separator
+from automaton_gui.framework.NotchButton import FooterButton
+from automaton_gui.framework.Widgets import Separator
 from automaton_gui.ipc import Reply
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.screens.wizard.EditorSteps import AccountsStep, KeysStep, TeamsStep
@@ -71,9 +72,9 @@ class SetupWizard(GuiApp):
         row.setContentsMargins(*FOOTER_MARGINS)
         row.setSpacing(FOOTER_SPACING)
         row.addStretch(1)
-        self._backBtn = MakeButton(self.T("wizard.back", "Back"))
+        self._backBtn = FooterButton(self.T("wizard.back", "Back"))
         self._backBtn.clicked.connect(self.Back)
-        self._nextBtn = MakeButton(self.T("wizard.next", "Next"), primary=True)
+        self._nextBtn = FooterButton(self.T("wizard.next", "Next"), primary=True)
         self._nextBtn.clicked.connect(self.Next)
         row.addWidget(self._backBtn)
         row.addWidget(self._nextBtn)

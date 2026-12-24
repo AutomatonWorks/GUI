@@ -16,8 +16,9 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.framework.feedback.ResultDialog import DIALOG_ROOT_MARGINS, ResultDialog
+from automaton_gui.framework.NotchButton import FooterButton
 from automaton_gui.framework.Portrait import Portraits
-from automaton_gui.framework.Widgets import ApplyFont, MakeButton, Separator
+from automaton_gui.framework.Widgets import ApplyFont, Separator
 from automaton_gui.ipc import Reply
 from automaton_gui.runtime import GUIConstants as gc
 
@@ -223,12 +224,12 @@ class NewTeamGUI(ResultDialog):
         buttons = QHBoxLayout()
         buttons.setSpacing(gc.SPACING_ROW)
         buttons.addStretch(1)
-        later = MakeButton(self.T("new_team.later", "Ask me later"))
-        later.clicked.connect(self.close)
-        buttons.addWidget(later)
-        save = MakeButton(self.T("new_team.save", "Save"), primary=True)
+        save = FooterButton(self.T("new_team.save", "Save"), primary=True)
         save.clicked.connect(self._Accept)
         buttons.addWidget(save)
+        later = FooterButton(self.T("new_team.later", "Ask me later"))
+        later.clicked.connect(self.close)
+        buttons.addWidget(later)
         root.addLayout(buttons)
         self.setCentralWidget(central)
 

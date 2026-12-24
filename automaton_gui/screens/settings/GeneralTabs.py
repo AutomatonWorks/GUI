@@ -41,9 +41,10 @@ def GeneralTabs(
     languageHelp: str = "Language for detection strings and labels.",
     launchExtras: tuple | list = (),
     automatonSections: tuple | list = (),
+    advancedExtras: tuple | list = (),
 ) -> list[SettingTab]:
     """Game & launch / Automaton / Advanced. launchExtras go after the game executable,
-    automatonSections (the game's own [Section]s) under the Automaton rows."""
+    automatonSections (the game's own [Section]s) under the Automaton rows, advancedExtras after the log level."""
     def Gt(key: str, default: str) -> str:
         return T(strings, f"general_settings.{key}", default)
 
@@ -69,6 +70,7 @@ def GeneralTabs(
                     default=conf.Default("General", "log_level"),
                     help=Gt("log_level.help", "Minimum severity that gets written to the log."),
                 ),
+                *advancedExtras,
             ),
             DevToggleSection(conf, strings),
         ),

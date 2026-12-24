@@ -193,10 +193,10 @@ class AccountSelectGUI(GuiApp):
         root.addLayout(grid)
         root.addStretch(1)
         footer = QHBoxLayout()
+        footer.addStretch(1)
         cancel = FooterButton(self._labels.get("cancel", "Cancel"))
         cancel.clicked.connect(self.close)
         footer.addWidget(cancel)
-        footer.addStretch(1)
         root.addLayout(footer)
         # the first card would take focus on open and look hovered
         central.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
