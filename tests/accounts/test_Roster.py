@@ -1,4 +1,6 @@
 import pytest
+from PySide6.QtCore import QEvent, QObject
+from PySide6.QtWidgets import QWidget
 
 from automaton_gui.config.Roster import ChangesFrom, EnabledIds
 from automaton_gui.screens.accounts.AccountManager import AccountManagerGUI
@@ -49,6 +51,28 @@ def test_BrokenTextIsIgnored():
 
 
 # ---- window ----------------------------------------------------------------------
+def test_OpeningShowsNoTileAsItsOwnWindow(qapp):
+    class ShownWindows(QObject):
+        def __init__(self) -> None:
+            super().__init__()
+            self.names = []
+
+        def eventFilter(self, watched, event) -> bool:
+            if (event.type() == QEvent.Type.Show) and isinstance(watched, QWidget) and watched.isWindow():
+                self.names.append(type(watched).__name__)
+            return False
+
+    shown = ShownWindows()
+    qapp.installEventFilter(shown)
+    try:
+        picker = _Picker()
+        picker.ShowCentered()
+        picker.close()
+    finally:
+        qapp.removeEventFilter(shown)
+    assert shown.names == ["RosterPicker"]
+
+
 def test_OrderButtonSwapsNewestFirstAndName(qapp):
     picker = _Picker()
     assert _Names(picker) == ["Dora", "Cleo", "Bruno", "Abel"]

@@ -127,7 +127,7 @@ class RosterPicker(GuiApp):
         self._grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self._tiles = []
         for item in self._newestFirst:
-            tile = RosterTile(item)
+            tile = RosterTile(item, content)
             tile.box.setChecked(item.id in self._initial)
             tile.box.toggled.connect(self._ShowCount)
             self._tiles.append(tile)

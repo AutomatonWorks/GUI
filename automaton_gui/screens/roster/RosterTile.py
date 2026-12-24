@@ -19,8 +19,8 @@ NAME_FONT_SIZE = 9
 class RosterTile(QWidget):
     """One character: portrait, checkbox and name. A click anywhere on it toggles it."""
 
-    def __init__(self, item: RosterItem) -> None:
-        super().__init__()
+    def __init__(self, item: RosterItem, parent: QWidget) -> None:
+        super().__init__(parent)
         self.item = item
         self.setFixedWidth(TILE_WIDTH)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
