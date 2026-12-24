@@ -49,7 +49,7 @@ def WithVersionFooter(content: QWidget) -> QWidget:
     layout.setContentsMargins(*FOOTER_CORNER_MARGINS)
     layout.setSpacing(0)
     layout.addWidget(content, 1)
-    layout.addWidget(UpdateStrip())
+    layout.addWidget(UpdateStrip(wrapper))
     layout.addWidget(VersionFooter(), 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom)
     return wrapper
 

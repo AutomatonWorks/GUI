@@ -132,8 +132,8 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         outer.addWidget(self._scroll, 1)
         self._bottom = self._BottomBar()
-        self._bottom.setVisible(not self.embedded)
         outer.addWidget(self._bottom)
+        self._bottom.setVisible(not self.embedded)
         self.setCentralWidget(central)
 
         self._FillAccountCombo(self._section)

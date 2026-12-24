@@ -147,9 +147,9 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
         else:
             outer.addWidget(self._Page(self._pages[0][1]), 1)
         self._footerWidget = self._Footer()
+        outer.addWidget(self._footerWidget)
         # an embedded page is saved by its host (Commit), so its own buttons stay hidden
         self._footerWidget.setVisible(not self.embedded)
-        outer.addWidget(self._footerWidget)
         self.setCentralWidget(central)
 
     def _Page(self, cols: list[list[Section]]) -> QScrollArea:

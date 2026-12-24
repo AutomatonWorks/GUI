@@ -32,8 +32,8 @@ def SetStatus(status: dict | None, notify: Notify) -> None:
 
 
 class UpdateStrip(QWidget):
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.addWidget(Separator())

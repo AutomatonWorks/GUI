@@ -168,7 +168,8 @@ class StageAmountPanel:
 
     def _PresetNoteLabel(self) -> QLabel:
         self._presetNote = self._NoteLabel(self.T("stage_select.preset_note", "Spends all available energy."))
-        self._presetNote.setVisible(self._preset and not self._pickOnly)
+        if (not self._preset) or self._pickOnly:
+            self._presetNote.hide()
         return self._presetNote
 
     def _AmountField(self) -> QLineEdit:
@@ -214,7 +215,8 @@ class StageAmountPanel:
         policy = self._optimize.sizePolicy()
         policy.setRetainSizeWhenHidden(game_conf.OPTIMIZE_RUNS and not self._preset)
         self._optimize.setSizePolicy(policy)
-        self._optimize.setVisible(game_conf.OPTIMIZE_RUNS)
+        if not game_conf.OPTIMIZE_RUNS:
+            self._optimize.hide()
         return self._optimize
 
     # Preset launch: the run spends whatever the account has, so there is no
