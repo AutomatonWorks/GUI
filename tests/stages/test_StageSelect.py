@@ -174,7 +174,7 @@ def test_RunsUnitFlipsAmountLabel(qapp):
 @pytest.mark.parametrize("confirm", ["_Confirm", "OnEnter"])
 def test_ConfirmReportsSelection(qapp, confirm):
     confirmed = []
-    window = _Window(onConfirm=lambda t, s, a, e, c: confirmed.append((t, s, a, e)))
+    window = _Window(onConfirm=lambda t, s, a, e, c, q: confirmed.append((t, s, a, e)))
     getattr(window, confirm)()
     assert confirmed == [(1, 1, FAKE_DEFAULTS.amount, False)]
 
@@ -185,7 +185,7 @@ def test_ConfirmBlockedWithoutStage(qapp):
         FAKE_TYPES,
         FAKE_STAGES,
         StageDefaults(typeID=1),
-        onConfirm=lambda t, s, a, e, c: confirmed.append((t, s, a, e)),
+        onConfirm=lambda t, s, a, e, c, q: confirmed.append((t, s, a, e)),
     )
     window._Confirm()
     assert confirmed == []
@@ -199,7 +199,7 @@ def test_OpenStageSelectGuiRepliesConfirmed(qapp):
     window._Confirm()
     assert reply.replies == [
         ("stage_confirmed", {"typeId": 1, "stageId": 1, "amount": FAKE_DEFAULTS.amount, "bonus": 0,
-          "maxUnits": 1})
+          "maxUnits": 1, "quickFarm": 0})
     ]
 
 
@@ -221,7 +221,7 @@ def test_ConfirmThenCloseDoesNotDoubleReport(qapp):
     window.close()
     assert reply.replies == [
         ("stage_confirmed", {"typeId": 1, "stageId": 1, "amount": FAKE_DEFAULTS.amount, "bonus": 0,
-          "maxUnits": 1})
+          "maxUnits": 1, "quickFarm": 0})
     ]
 
 
@@ -246,7 +246,7 @@ def test_CoffeeEnabledToggleReportsEspresso(qapp):
     confirmed = []
     window = _CoffeeWindow(
         _Coffee(checked=False), defaultType=2, amount=100,
-        onConfirm=lambda t, s, a, e, c: confirmed.append(e),
+        onConfirm=lambda t, s, a, e, c, q: confirmed.append(e),
     )
     assert "(+80)" in window._bonusText.text()
     window._bonusCheck.setChecked(True)
@@ -271,7 +271,7 @@ def test_OptimizeReportsTheCardsItPicked(qapp):
     confirmed = []
     window = _CoffeeWindow(
         _Coffee(state=BONUS_NONE), defaultType=2, amount=120,
-        onConfirm=lambda t, s, a, e, c: confirmed.append(c),
+        onConfirm=lambda t, s, a, e, c, q: confirmed.append(c),
     )
     window._maxUnits = 1
     window._RefreshBreakdown()
@@ -306,7 +306,7 @@ def test_PresetSurvivesATypeChange(qapp):
 
 def test_PresetReportsNoAmount(qapp):
     confirmed = []
-    window = _PresetWindow(onConfirm=lambda t, s, a, e, c: confirmed.append((t, s, a)))
+    window = _PresetWindow(onConfirm=lambda t, s, a, e, c, q: confirmed.append((t, s, a)))
     window._Confirm()
     assert confirmed == [(2, 1, 0)]
 
@@ -353,6 +353,53 @@ def _HsrWindow(typeID=2, amount=None, types=HSR_TYPES, **kwargs):
     if amount is not None:
         window._amount.setText(str(amount))
     return window
+
+
+QUICK_FARM_TYPES = [replace(HSR_TYPES[0], quickFarm=True, quickFarmOn=True), HSR_TYPES[1]]
+
+
+def test_QuickFarmShowsOnlyForTheTypesThatHaveIt(qapp):
+    confirmed = []
+    window = _HsrWindow(types=QUICK_FARM_TYPES, onConfirm=lambda *args: confirmed.append(args[-1]))
+    window.show()
+    assert window._quickFarm.isVisible()
+    assert window._quickFarm.isChecked()
+    window._SelectTypeById(6)
+    window._SelectStageById(1)
+    assert not window._quickFarm.isVisible()
+    window._Confirm()
+    assert confirmed == [False]
+
+
+@pytest.mark.parametrize("isOn", [True, False])
+def test_QuickFarmStartsAsSentAndTheChoiceIsReplied(qapp, isOn):
+    reply = FakeReply()
+    types = [replace(QUICK_FARM_TYPES[0], quickFarmOn=isOn), HSR_TYPES[1]]
+    window = OpenStageSelectGui(reply, types=types, stages=HSR_STAGES, defaults=StageDefaults(2, 1, 50), energy=HSR_ENERGY)
+    assert window._quickFarm.isChecked() == isOn
+    window._quickFarm.click()
+    window._Confirm()
+    assert reply.replies[0][1]["quickFarm"] == (0 if isOn else 1)
+
+
+def test_AReopenedPickerStartsQuickFarmAsSentAgain(qapp):
+    window = _HsrWindow(types=QUICK_FARM_TYPES)
+    window._quickFarm.click()
+    window.Reload(QUICK_FARM_TYPES, HSR_STAGES, StageDefaults(2, 1, 50), None, None, None, "", HSR_ENERGY)
+    assert window._quickFarm.isChecked()
+
+
+def test_APresetPickerHasNoQuickFarm(qapp):
+    window = _HsrWindow(types=QUICK_FARM_TYPES, preset=True)
+    window.show()
+    assert not window._quickFarm.isVisible()
+    assert not window._QuickFarmChoice()
+
+
+def test_TheQuickFarmFieldsAreParsed():
+    types, _ = ParseStageTables([{"id": 2, "name": "Calyx", "quickFarm": 1, "quickFarmOn": 1}, {"id": 6, "name": "Echo"}],
+                                {}, {})
+    assert [(stageType.quickFarm, stageType.quickFarmOn) for stageType in types] == [(True, True), (False, False)]
 
 
 def _StepperButtons(window):

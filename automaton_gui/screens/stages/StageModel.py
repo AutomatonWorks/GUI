@@ -45,6 +45,9 @@ class StageType:
     badge: str = ""  # drop-bonus pill ("x2"/"x3"), empty for none
     # False for the types the game's preset run cannot farm; the preset pickers leave them out.
     presetAllowed: bool = True
+    # The type can be farmed without a fight: shows the Quick Farm toggle, quickFarmOn is how it starts.
+    quickFarm: bool = False
+    quickFarmOn: bool = False
 
 
 @dataclass(frozen=True)

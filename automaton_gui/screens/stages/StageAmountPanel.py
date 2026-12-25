@@ -128,6 +128,7 @@ class StageAmountPanel:
         fields.addLayout(self._AmountRow())
         fields.addSpacing(BONUS_TOP_GAP)
         fields.addLayout(self._BonusRow())
+        fields.addWidget(self._QuickFarmToggle())
         fields.addWidget(self._BreakdownBlock())
         self._unavailableNote = self._NoteLabel("")
         self._unavailableNote.setVisible(False)
@@ -298,6 +299,20 @@ class StageAmountPanel:
             row.addWidget(self._bonusLabel, 1)
         return row
 
+    def _QuickFarmToggle(self) -> QCheckBox:
+        self._quickFarm = QCheckBox(self.T("stage_select.quick_farm", "Quick Farm"))
+        ApplyFont(self._quickFarm, INFO_FONT_SIZE)
+        # a type without it keeps the slot empty, so the fields never move
+        policy = self._quickFarm.sizePolicy()
+        policy.setRetainSizeWhenHidden((not self._preset) and any(stageType.quickFarm for stageType in self._types))
+        self._quickFarm.setSizePolicy(policy)
+        self._quickFarm.setVisible(False)
+        return self._quickFarm
+
+    def _QuickFarmChoice(self) -> bool:
+        stageType = self._CurrentType()
+        return (not self._preset) and (stageType is not None) and stageType.quickFarm and self._quickFarm.isChecked()
+
     # Clicking the (separated) text label toggles the box, so the row behaves like
     # one checkbox; ignored while the box is disabled (a type locked to the off bonus).
     def _ToggleBonusFromText(self, event) -> None:
@@ -342,6 +357,8 @@ class StageAmountPanel:
         hang off its tail - it would simply never run for those."""
         if self._preset:
             return   # both would un-hide what _AmountColumn just hid
+        stageType = self._CurrentType()
+        self._quickFarm.setVisible((stageType is not None) and stageType.quickFarm)
         self._RefreshBonus()
         self._RefreshBreakdown()
 

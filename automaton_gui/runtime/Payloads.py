@@ -33,6 +33,8 @@ def ParseStageTables(rawTypes: list, rawStages: dict, rawBadges: dict):
             unavailable=t.get("unavailable", ""),
             badge=typeBadges.get(str(t["id"]), ""),
             presetAllowed=bool(t.get("presetAllowed", 1)),
+            quickFarm=bool(t.get("quickFarm", 0)),
+            quickFarmOn=bool(t.get("quickFarmOn", 0)),
         )
         for t in rawTypes
     ]

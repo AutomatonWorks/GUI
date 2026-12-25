@@ -64,7 +64,7 @@ START_BUTTON_FONT_SIZE = 20
 # `stage_cancelled` catalog without the window knowing the channel exists. On the
 # AHK side `show_stage_select` blocks (WaitForConfirm); here it is just a reply.
 #
-# The catalog response carries {typeId, stageId, amount, bonus, maxUnits}. AHK still
+# The catalog response carries {typeId, stageId, amount, bonus, maxUnits, quickFarm}. AHK still
 # owns the AUTHORITATIVE post-reply work: the rounding and the run breakdown
 # (StageDatabaseCore RoundEnergy / SplitEnergy) and the OK/Cancel confirm MsgBox
 # (same split as MacroMenu's confirm dialog staying AHK-side). The live preview runs
@@ -86,7 +86,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         types: list[StageType],
         stages: dict[int, list[Stage]],
         defaults: StageDefaults | None = None,
-        onConfirm: Callable[[int, int, int, bool, int], None] | None = None,
+        onConfirm: Callable[[int, int, int, bool, int, bool], None] | None = None,
         onCancel: Callable[[], None] | None = None,
         config=None,
         placeholder: str = "",
@@ -120,6 +120,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         self._bonusCheck = None
         self._bonusText: QLabel | None = None
         self._bonusLabel: QLabel | None = None
+        self._quickFarm = None
         self._breakdown: QWidget | None = None
         self._factValues: dict[str, WrappingValue] = {}
         self._unavailableNote: QLabel | None = None
@@ -234,6 +235,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         self._SelectStageById(self._defaults.stageID)
         if self._defaults.amount:
             self._amount.setText(str(self._defaults.amount))
+        self._quickFarm.setChecked(any(stageType.quickFarmOn for stageType in self._types))
         self._UpdateIcon()
         self._ApplyAvailability()
         self._RefreshInputs()
@@ -392,6 +394,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
                 amount,
                 self._BonusChoice(),
                 self._UnitsChoice(),
+                self._QuickFarmChoice(),
             )
         self.close()
 
@@ -427,13 +430,14 @@ def StageLayoutKey(types, energy, preset: bool, pickOnly: bool, teamChoice, conf
 
 def _ReplyCallbacks(reply: Reply):
     def OnConfirm(typeID: int, stageID: int, amount: int, bonusOn: bool,
-                   maxUnits: int) -> None:
+                   maxUnits: int, quickFarm: bool) -> None:
         reply("stage_confirmed", {
                 "typeId": typeID,
                 "stageId": stageID,
                 "amount": amount,
                 "bonus": 1 if bonusOn else 0,
                 "maxUnits": maxUnits,
+                "quickFarm": 1 if quickFarm else 0,
             },
         )
 
@@ -465,7 +469,7 @@ def OpenStageSelectGui(
     show: bool = True,
 ) -> StageSelectGUI:
     """Show the StageSelectGUI (or only build it, show=False) and map its outcome onto the WM_COPYDATA catalog:
-    a confirm replies `stage_confirmed {typeId, stageId, amount, bonus, maxUnits}`,
+    a confirm replies `stage_confirmed {typeId, stageId, amount, bonus, maxUnits, quickFarm}`,
     dismissal replies `stage_cancelled {}`. AHK does the energy math + confirm
     MsgBox on receiving the reply (that logic stays AHK-side)."""
     onConfirm, onCancel = _ReplyCallbacks(reply)
