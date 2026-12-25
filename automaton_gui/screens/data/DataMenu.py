@@ -3,16 +3,20 @@ Creating and restoring are app-side work (commons DataActions), sent through dat
 
 from __future__ import annotations
 
+import datetime
 import os
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QFileDialog, QMessageBox
 
+from automaton_gui.config import BackupArchive
+from automaton_gui.config.BackupArchive import BackupError
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime.I18n import T
+from automaton_gui.screens.accounts.AccountsFile import CountAccounts
 from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
 from automaton_gui.screens.settings.schema.SettingsSchema import BoolSetting, LabeledSection, NumberSetting
 
@@ -52,7 +56,7 @@ def RestoreBackup(window, data: ConfigMenuData) -> None:
     path = PickBackup(window, data)
     if path == "":
         return
-    answer = AskBackupFirst(window, data.strings)
+    answer = AskBackupFirst(window, data.strings, path)
     if answer == "":
         return
     _Send(data, "restore", path, answer == BACKUP_AND_RESTORE)
@@ -70,12 +74,11 @@ def PickBackup(window, data: ConfigMenuData) -> str:
 
 
 # BACKUP_AND_RESTORE, RESTORE_ONLY, or "" when cancelled
-def AskBackupFirst(window, strings: dict) -> str:
+def AskBackupFirst(window, strings: dict, path: str) -> str:
     box = QMessageBox(window)
     box.setWindowTitle(T(strings, "data.restore_confirm_title", "Restore backup"))
-    box.setText(T(strings, "data.restore_confirm",
-                  "Restoring replaces your current settings and restarts the automaton. "
-                  "Back up the current settings first?"))
+    box.setTextFormat(Qt.TextFormat.RichText)
+    box.setText(RestoreQuestion(strings, path))
     backupFirst = box.addButton(T(strings, "data.restore_backup_first", "Back up and restore"),
                                 QMessageBox.ButtonRole.AcceptRole)
     restoreOnly = box.addButton(T(strings, "data.restore_only", "Restore only"), QMessageBox.ButtonRole.DestructiveRole)
@@ -87,6 +90,35 @@ def AskBackupFirst(window, strings: dict) -> str:
     if box.clickedButton() is restoreOnly:
         return RESTORE_ONLY
     return ""
+
+
+def RestoreQuestion(strings: dict, path: str) -> str:
+    question = T(strings, "data.restore_confirm",
+                 "Restoring replaces your current settings and restarts the automaton.\n\n"
+                 "Back up the current settings first?").replace("\n", "<br>")
+    try:
+        rows = _BackupDetails(strings, path)
+    except (BackupError, OSError):
+        # the app refuses the zip with its own message
+        return question
+    cells = "".join(f"<tr><td style='padding-right:16px'>{label}</td><td><b>{value}</b></td></tr>"
+                    for label, value in rows)
+    return f"<table cellspacing='0' cellpadding='2'>{cells}</table><p>{question}</p>"
+
+
+def _BackupDetails(strings: dict, path: str) -> list[tuple[str, str]]:
+    manifest = BackupArchive.Validate(path, game_conf.APP_NAME, game_conf.INI_FILES)
+    contents = BackupArchive.ReadFiles(path, manifest)
+    created = datetime.datetime.fromisoformat(manifest["created"]).strftime("%Y-%m-%d %H:%M")
+    if manifest["origin"] == "auto":
+        origin = T(strings, "data.restore_type_auto", "Automatic")
+    else:
+        origin = T(strings, "data.restore_type_manual", "Manual")
+    rows = [(T(strings, "data.restore_created", "Created"), created),
+            (T(strings, "data.restore_type", "Type"), origin)]
+    if "accounts" in contents:
+        rows.append((T(strings, "data.restore_accounts", "Accounts"), str(CountAccounts(contents["accounts"]))))
+    return rows
 
 
 def BackupSettingsEditor(data: ConfigMenuData, parent=None) -> IniEditor:

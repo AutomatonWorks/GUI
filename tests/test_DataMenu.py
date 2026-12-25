@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import dataclasses
+import json
+import zipfile
 
 import pytest
 
+from automaton_gui.config import BackupArchive
 from automaton_gui.preview.Fakes import FAKE_OPTIONS, FakeConfig
+from automaton_gui.runtime import Game
 from automaton_gui.screens.data import DataMenu
 from automaton_gui.screens.launch.Launch import LaunchGUI
 from automaton_gui.screens.settings.schema.IniFile import IniRead
@@ -82,7 +86,7 @@ def test_CreateBackupIsSentToTheApp(window, sent):
 ])
 def test_RestoreSendsThePickedZipAndTheAnswer(window, sent, monkeypatch, answer, backupFirst):
     monkeypatch.setattr(DataMenu, "PickBackup", lambda win, data: "C:/b.zip")
-    monkeypatch.setattr(DataMenu, "AskBackupFirst", lambda win, strings: answer)
+    monkeypatch.setattr(DataMenu, "AskBackupFirst", lambda win, strings, path: answer)
     _Trigger(window, "Restore backup...")
     assert sent == [("restore", "C:/b.zip", backupFirst)]
 
@@ -91,9 +95,43 @@ def test_CancelledPickOrQuestionSendsNothing(window, sent, monkeypatch):
     monkeypatch.setattr(DataMenu, "PickBackup", lambda win, data: "")
     _Trigger(window, "Restore backup...")
     monkeypatch.setattr(DataMenu, "PickBackup", lambda win, data: "C:/b.zip")
-    monkeypatch.setattr(DataMenu, "AskBackupFirst", lambda win, strings: "")
+    monkeypatch.setattr(DataMenu, "AskBackupFirst", lambda win, strings, path: "")
     _Trigger(window, "Restore backup...")
     assert sent == []
+
+
+def _Zip(path, origin, accounts=None, app=None):
+    files = {} if (accounts is None) else {"accounts": "Accounts.ini"}
+    manifest = {"version": BackupArchive.MANIFEST_VERSION, "schema": BackupArchive.MANIFEST_SCHEMA,
+                "app": app or Game.APP_NAME, "created": "2026-12-25T17:16:52", "origin": origin, "files": files}
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(BackupArchive.MANIFEST, json.dumps(manifest))
+        if accounts is not None:
+            archive.writestr("Accounts.ini", accounts)
+    return str(path)
+
+
+@pytest.mark.parametrize(("origin", "shown"), [("auto", "Automatic"), ("manual", "Manual")])
+def test_RestoreQuestionDescribesThePickedBackup(tmp_path, origin, shown):
+    # an account without a mail key is not listed anywhere in the app, so it does not count
+    accounts = "[Account0]\nmail=a@b.c\n[Account1]\nmail=\n[Account8]\nAccountName=x\n[Accounts]\nnextId=9\n"
+    text = DataMenu.RestoreQuestion({}, _Zip(tmp_path / "b.zip", origin, accounts))
+    assert "2026-12-25 17:16" in text
+    assert f"<b>{shown}</b>" in text
+    assert "Accounts</td><td><b>2</b>" in text
+    assert text.endswith("restarts the automaton.<br><br>Back up the current settings first?</p>")
+
+
+def test_RestoreQuestionOfABackupWithoutAccountsHasNoCount(tmp_path):
+    text = DataMenu.RestoreQuestion({}, _Zip(tmp_path / "b.zip", "manual"))
+    assert "Manual" in text
+    assert "Accounts" not in text
+
+
+def test_RestoreQuestionOfAnUnusableZipIsOnlyTheQuestion(tmp_path):
+    other = _Zip(tmp_path / "other.zip", "manual", app="Other-Automaton")
+    for path in (other, str(tmp_path / "missing.zip")):
+        assert DataMenu.RestoreQuestion({}, path).startswith("Restoring replaces")
 
 
 def test_AutomaticBackupSettingsSaveToTheConf(qapp, config):

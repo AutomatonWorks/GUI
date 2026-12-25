@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from automaton_gui.config import Inischema
 from automaton_gui.runtime.Game import ACCOUNT_NAME_KEY
 from automaton_gui.screens.settings.schema.IniFile import IniRead
 
@@ -20,6 +21,13 @@ def ExistingAccounts(file: str | Path, maxAccount: int = MAX_ACCOUNT_ID) -> list
         if IniRead(file, section, "mail", "\b") != "\b":
             out.append(section)
     return out
+
+
+def CountAccounts(content: bytes) -> int:
+    """How many accounts ExistingAccounts would list for an accounts file with this content."""
+    data = Inischema.Parse(content.decode("utf-8-sig", errors="surrogateescape"))
+    sections = [f"{ACCOUNT_PREFIX}{i}" for i in range(MAX_ACCOUNT_ID + 1)]
+    return sum(1 for section in sections if data.Get(section, "mail") is not None)
 
 
 def DisplayAccountName(file: str | Path, section: str) -> str:
