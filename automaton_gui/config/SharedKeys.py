@@ -111,9 +111,14 @@ def DevKeys(betaTestMode: bool = False) -> list[Key]:
     return keys
 
 
+GAME_KEYS_SECTION = "GameKeySettings"
+# the one key of that section the game does not own, so it is the same for every account
+MODS_TOGGLE_KEY = "mods_toggle_key"
+
+
 def ModsToggleKey(default: str = "F6", note: str = "") -> Key:
     comment = "Key that toggles the XXMI mods. Written into the importer's key bindings on launch."
-    return Key("mods_toggle_key", default, f"{comment} {note}".strip())
+    return Key(MODS_TOGGLE_KEY, default, f"{comment} {note}".strip())
 
 
 def RemoteKeys() -> list[Key]:

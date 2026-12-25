@@ -7,6 +7,7 @@ from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.accounts.AccountsFile import ACCOUNT_PREFIX, DisplayAccountName, ExistingAccounts
 from automaton_gui.screens.launch.GameExe import ExeProblem
+from automaton_gui.screens.settings.AccountKeybinds import AccountKeybindsEditor
 from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
 from automaton_gui.screens.settings.schema.SharedSettings import DevSection
 
@@ -69,18 +70,24 @@ def KeybindsEditor(
     onSave: Callable[[bool], None] | None = None,
     onCancel: Callable[[], None] | None = None,
     parent=None,
+    accountsFile: str | Path = "",
+    account: str = "",
 ) -> IniEditor:
-    return IniEditor(
-        file,
-        game_conf.KeybindsSchema(strings=strings),
-        columns=2,
-        title=T(strings, "keybinds.title", KEYBINDS_TITLE),
-        strings=strings,
-        onSave=onSave,
-        onCancel=onCancel,
-        fit=True,
-        parent=parent,
-    )
+    """`account` is the [AccountN] shown first. Without saved accounts the game keys are the conf's own."""
+    schema = game_conf.KeybindsSchema(strings=strings)
+    options = {
+        "columns": 2,
+        "title": T(strings, "keybinds.title", KEYBINDS_TITLE),
+        "strings": strings,
+        "onSave": onSave,
+        "onCancel": onCancel,
+        "fit": True,
+        "parent": parent,
+    }
+    accounts = ExistingAccounts(accountsFile) if accountsFile else []
+    if not accounts:
+        return IniEditor(file, schema, **options)
+    return AccountKeybindsEditor(file, schema, accountsFile, accounts, account, **options)
 
 
 def DevEditor(

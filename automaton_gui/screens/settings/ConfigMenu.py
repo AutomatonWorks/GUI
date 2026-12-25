@@ -204,7 +204,8 @@ def _ConfigurationItems(window, data: ConfigMenuData) -> list[dict]:
         "kind": "hotkey",
         "name": T(strings, "config_menu.hotkey_settings", "Hotkey settings"),
         "factory": lambda: KeybindsEditor(
-            data.confFile, strings=strings, onSave=lambda: _SettingsSaved(data), parent=window
+            data.confFile, strings=strings, onSave=lambda: _SettingsSaved(data), parent=window,
+            accountsFile=data.accountsFile, account=ActiveAccountSection(data.confFile),
         ),
     })
     return items

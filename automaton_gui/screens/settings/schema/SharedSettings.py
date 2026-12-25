@@ -4,7 +4,7 @@ Each game's GameConf.py splices them into its General and Keybinds editors."""
 from __future__ import annotations
 
 from automaton_gui.config.Inischema import IniFile
-from automaton_gui.config.SharedKeys import TEAM_HOVER_KEY, TEAM_HOVER_STYLES
+from automaton_gui.config.SharedKeys import GAME_KEYS_SECTION, MODS_TOGGLE_KEY, TEAM_HOVER_KEY, TEAM_HOVER_STYLES
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.settings.schema.SettingsSchema import (
     BoolSetting,
@@ -160,11 +160,11 @@ def ContextActionSettings(conf: IniFile, strings: dict | None = None) -> list[Se
     ), toggleRow]
 
 
-def ModsToggleKeySetting(conf: IniFile, strings: dict | None = None, conflictGroup: str = "") -> Setting:
-    return GameKeySetting(
-        "mods_toggle_key",
+def ModsToggleSection(conf: IniFile, strings: dict | None = None, conflictGroup: str = "") -> Section:
+    toggleKey = GameKeySetting(
+        MODS_TOGGLE_KEY,
         T(strings, "keybinds.mods_toggle", "Mods toggle (XXMI)"),
-        default=conf.Default("GameKeySettings", "mods_toggle_key"),
+        default=conf.Default(GAME_KEYS_SECTION, MODS_TOGGLE_KEY),
         allowModifiers=True,
         conflictGroup=conflictGroup,
         help=T(
@@ -174,6 +174,7 @@ def ModsToggleKeySetting(conf: IniFile, strings: dict | None = None, conflictGro
             "bindings when the game launches through XXMI. Pick one the game does not use.",
         ),
     )
+    return GridSection(GAME_KEYS_SECTION, T(strings, "keybinds.section_shared", "Shared by all accounts"), [toggleKey])
 
 
 def AccountSwitcherSection(conf: IniFile, strings: dict | None = None) -> LabeledSection:
