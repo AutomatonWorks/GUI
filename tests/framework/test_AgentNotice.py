@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QEventLoop, Qt, QTimer
+from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel, QPushButton
 
@@ -68,6 +69,46 @@ def test_WithoutAnImageThereIsNoPortrait(qapp):
     assert _Pictures(window) == 2
     heading = next(label for label in window.findChildren(QLabel) if label.text() == "Heading")
     assert heading.x() == window.centralWidget().layout().contentsMargins().left()
+
+
+def _AreGrey(window) -> list[bool]:
+    return [_IsGrey(label.pixmap().toImage()) for label in window.findChildren(QLabel) if not label.pixmap().isNull()]
+
+
+def _IsGrey(picture) -> bool:
+    colors = (picture.pixelColor(x, y) for x in range(0, picture.width(), 4) for y in range(0, picture.height(), 4))
+    return all((max(c.getRgb()[:3]) - min(c.getRgb()[:3])) <= 4 for c in colors if c.alpha() == 255)
+
+
+@pytest.fixture
+def redPortrait(qapp, tmp_path) -> str:
+    portrait = QPixmap(200, 200)
+    portrait.fill(QColor(220, 40, 40))
+    image = str(tmp_path / "red.png")
+    portrait.save(image)
+    return image
+
+
+def _OpenFromMessage(qapp, data) -> AgentNoticeGUI:
+    host = GuiHost(qapp, lambda message: None)
+    host.Handle(Message(type="show_agent_notice", data={"title": "Title", **data}), FakeReply())
+    return next(w for w in qapp.topLevelWidgets() if isinstance(w, AgentNoticeGUI) and w.isVisible())
+
+
+@pytest.mark.parametrize("data, grey", [({}, True), ({"image_muted": True}, True), ({"image_muted": False}, False)])
+def test_AnAgentThatIsFineKeepsItsColors(qapp, redPortrait, data, grey):
+    window = _OpenFromMessage(qapp, {"image": redPortrait, **data})
+    assert _AreGrey(window) == [grey]
+    window.close()
+
+
+def test_OfSeveralAgentsOnlyTheWrongOnesAreGrey(qapp, redPortrait):
+    muted = [False, True, False, True, True, False]
+    selected = [{"name": f"Agent {index}", "image": redPortrait, "muted": grey} for index, grey in enumerate(muted)]
+    window = _OpenFromMessage(qapp, {"selected": selected})
+    assert _AreGrey(window) == muted
+    assert {character["name"] for character in selected} <= set(_Texts(window))
+    window.close()
 
 
 def test_WithoutSuggestionsThereIsNoDivider(qapp):

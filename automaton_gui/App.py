@@ -351,6 +351,8 @@ class GuiHost:
             suggestions=data.get("suggestions", []),
             timeoutMs=int(data.get("timeout_ms", 0) or 0),
             strings=data.get("strings", {}),
+            imageMuted=bool(data.get("image_muted", True)),
+            selected=data.get("selected", []),
         )
 
     def _OpenChoice(self, message: Message, reply: Reply) -> QWidget:
