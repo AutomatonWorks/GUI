@@ -15,6 +15,7 @@ from pathlib import Path
 
 from automaton_gui.runtime.Game import DAILIES_AREA_DEFAULT
 from automaton_gui.screens.accounts.AccountManager import AccountManagerEditor, AccountManagerGUI
+from automaton_gui.screens.AgentNotice import AgentNoticeGUI
 from automaton_gui.screens.Confirm import ConfirmGUI
 from automaton_gui.screens.launch.Launch import LaunchGUI, LaunchItem, TeamItem
 from automaton_gui.screens.launch.Macro import MacroItem, MacroMenu, MacroSection
@@ -180,6 +181,23 @@ FAKE_CONFIRM_MESSAGE = (
 
 def BuildConfirmPreview() -> ConfirmGUI:
     return ConfirmGUI("Confirmation", FAKE_CONFIRM_MESSAGE)
+
+
+# ---- Agent notice ------------------------------------------------------------
+
+_FAKE_CHARACTERS = Path(__file__).parent.parent / "FakeGame" / ".img" / "characters"
+
+
+def BuildAgentNoticePreview() -> AgentNoticeGUI:
+    suggestions = [{"name": name, "image": str(_FAKE_CHARACTERS / f"{name}.png")} for name in ("Two", "Three")]
+    return AgentNoticeGUI(
+        "Hollow Zero",
+        "One is not supported in Hollow Zero",
+        'Choose a supported agent, or enable One in "Account settings \u2192 Hollow Zero agents".',
+        image=str(_FAKE_CHARACTERS / "One.png"),
+        suggestionsTitle="Try one of these",
+        suggestions=suggestions,
+    )
 
 
 # ---- Config editor (generic) -------------------------------------------------

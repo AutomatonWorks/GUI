@@ -74,6 +74,7 @@ class GuiHost:
             "show_refill": self._OpenRefill,
             "show_accounts": self._OpenAccounts,
             "show_alert": self._OpenAlert,
+            "show_agent_notice": self._OpenAgentNotice,
             "show_choice": self._OpenChoice,
             "show_report": self._OpenReport,
             "show_new_team": self._OpenNewTeam,
@@ -333,6 +334,22 @@ class GuiHost:
             reply,
             title=data.get("title", "Notice"),
             message=data.get("message", ""),
+            strings=data.get("strings", {}),
+        )
+
+    def _OpenAgentNotice(self, message: Message, reply: Reply) -> QWidget:
+        from automaton_gui.screens.AgentNotice import OpenAgentNoticeGui
+
+        data = message.data
+        return OpenAgentNoticeGui(
+            reply,
+            title=data.get("title", ""),
+            heading=data.get("heading", ""),
+            message=data.get("message", ""),
+            image=data.get("image", ""),
+            suggestionsTitle=data.get("suggestions_title", ""),
+            suggestions=data.get("suggestions", []),
+            timeoutMs=int(data.get("timeout_ms", 0) or 0),
             strings=data.get("strings", {}),
         )
 

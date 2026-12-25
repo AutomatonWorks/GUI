@@ -4,6 +4,7 @@ from Demo import DemoWindow
 
 from automaton_gui.preview.Fakes import (
     BuildAccountManagerPreview,
+    BuildAgentNoticePreview,
     BuildConfigEditorPreview,
     BuildConfirmPreview,
     BuildGeneralPreview,
@@ -23,6 +24,7 @@ Register("launch", BuildLaunchPreview)
 Register("macro", BuildMacroPreview)
 Register("stage_select", BuildStageSelectPreview)
 Register("confirm", BuildConfirmPreview)
+Register("agent_notice", BuildAgentNoticePreview)
 Register("config_editor", BuildConfigEditorPreview)
 Register("general", BuildGeneralPreview)
 Register("keybinds", BuildKeybindsPreview)

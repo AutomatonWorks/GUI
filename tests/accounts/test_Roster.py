@@ -1,6 +1,6 @@
 import pytest
 from PySide6.QtCore import QEvent, QObject
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QPushButton, QWidget
 
 from automaton_gui.config.Roster import ChangesFrom, EnabledIds
 from automaton_gui.screens.accounts.AccountManager import AccountManagerGUI
@@ -97,6 +97,23 @@ def test_EnableAllOnlyTouchesTheShownRank(qapp):
     picker._rankBtns["A"].click()
     picker._SetShown(True)
     assert picker.Enabled() == {2, 4}
+
+
+def _ClickDefaults(picker: RosterPicker) -> None:
+    next(button for button in picker.findChildren(QPushButton) if button.text() == "Defaults").click()
+
+
+def test_DefaultsButtonRestoresTheDefaults(qapp):
+    picker = _Picker(enabled=(2, 3, 4))
+    _ClickDefaults(picker)
+    assert picker.Enabled() == {1, 3}
+
+
+def test_DefaultsButtonOnlyTouchesTheShownRank(qapp):
+    picker = _Picker(enabled=(2, 4))
+    picker._rankBtns["S"].click()
+    _ClickDefaults(picker)
+    assert picker.Enabled() == {1, 2, 3, 4}
 
 
 def test_SaveHandsOverTheSelectionAndCancelDoesNot(qapp):

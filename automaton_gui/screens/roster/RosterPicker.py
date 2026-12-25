@@ -93,6 +93,9 @@ class RosterPicker(GuiApp):
             self._rankBtns[rank] = button
             row.addWidget(button)
         row.addStretch(1)
+        defaults = QPushButton(self.T("roster.defaults", "Defaults"))
+        defaults.clicked.connect(self._SetShownToDefaults)
+        row.addWidget(defaults)
         for key, text, on in (("enable_all", "Enable all", True), ("disable_all", "Disable all", False)):
             button = QPushButton(self.T(f"roster.{key}", text))
             button.clicked.connect(lambda _=False, state=on: self._SetShown(state))
@@ -167,6 +170,10 @@ class RosterPicker(GuiApp):
     def _SetShown(self, on: bool) -> None:
         for tile in self.ShownTiles():
             tile.box.setChecked(on)
+
+    def _SetShownToDefaults(self, *_) -> None:
+        for tile in self.ShownTiles():
+            tile.box.setChecked(tile.item.isDefault)
 
     def Enabled(self) -> set[int]:
         return {tile.item.id for tile in self._tiles if tile.box.isChecked()}
