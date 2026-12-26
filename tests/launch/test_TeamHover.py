@@ -1,5 +1,5 @@
 import pytest
-from PySide6.QtCore import QRect
+from PySide6.QtCore import QRect, QVariantAnimation
 from PySide6.QtGui import QImage
 
 from automaton_gui.config.SharedKeys import TEAM_HOVER_DEFAULT, TEAM_HOVER_KEY, TEAM_HOVER_STYLES
@@ -25,7 +25,7 @@ def _Menu(tmp_path, styleId: str, teams: int = 2) -> MacroMenu:
 
 
 def _Hovered(button) -> QImage:
-    button._hover.setCurrentTime(button._hover.duration())
+    button.setDown(True)
     return button.grab().toImage()
 
 
@@ -42,9 +42,19 @@ def test_EachStyleDrawsAroundTheArt(qapp, tmp_path, styleId):
     plain = button.grab().toImage()
     hovered = _Hovered(button)
     assert hovered != plain
-    if styleId != "spread":
-        middle = QRect(button.width() // 3, style.above, button.width() // 3, button._art.height)
-        assert hovered.copy(middle) == plain.copy(middle)
+    middle = QRect(button.width() // 3, style.above, button.width() // 3, button._art.height)
+    assert hovered.copy(middle) == plain.copy(middle)
+
+
+def test_OnlyTheSpreadStyleMovesThePortraits(qapp, tmp_path):
+    moving = []
+    for styleId in HOVER_STYLES:
+        button = _Menu(tmp_path, styleId)._buttons[0]
+        button.setDown(True)
+        button._SlidePortraits()
+        if button._spread.state() == QVariantAnimation.State.Running:
+            moving.append(styleId)
+    assert moving == ["spread"]
 
 
 @pytest.mark.parametrize("styleId", HOVER_STYLES)

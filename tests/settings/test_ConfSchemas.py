@@ -10,6 +10,7 @@ from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
 from automaton_gui.screens.settings.schema.ConfCommon import (
     GENERAL_TITLE,
     KEYBINDS_TITLE,
+    DevEditor,
     GeneralEditor,
     KeybindsEditor,
 )
@@ -63,6 +64,17 @@ def test_GeneralRoundTripsToConf(qapp, tmp_path):
     assert IniRead(conf, "General", "activeAccount") == "2"
     assert IniRead(conf, "General", "show_report") == "0"
     assert IniRead(conf, "General", "launchMode") == "open_game"
+
+
+def test_CaptureOverlayIsInGeneralAndNotInDev(qapp, tmp_path):
+    conf = tmp_path / "app.conf"
+    editor = _General(conf)
+    assert editor._controls["Dev.CaptureOverlayHK"].value() == "~!c"
+    editor._controls["Dev.capture_overlay"].setChecked(True)
+    editor.Save()
+    assert IniRead(conf, "Dev", "capture_overlay") == "1"
+    dev = DevEditor(conf)
+    assert not {"Dev.CaptureOverlayHK", "Dev.capture_overlay"} & set(dev._controls)
 
 
 # ---- keybinds schema structure ----

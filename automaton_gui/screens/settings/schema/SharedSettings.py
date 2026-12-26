@@ -213,6 +213,32 @@ def DevToggleSection(conf: IniFile, strings: dict | None = None) -> LabeledSecti
     )
 
 
+def CaptureOverlaySection(conf: IniFile, strings: dict | None = None) -> Section:
+    toggleKey = HotkeySetting(
+        "CaptureOverlayHK",
+        T(strings, "general_settings.capture_overlay_hk.label", "Toggle capture overlay"),
+        default=conf.Default("Dev", "CaptureOverlayHK"),
+        help=T(
+            strings,
+            "general_settings.capture_overlay_hk.help",
+            "Switches Capture overlay on and off. The status bar shows a red crossed eye while it is on, "
+            "because pixel and OCR reads then hit the overlay.",
+        ),
+    )
+    captureOverlay = BoolSetting(
+        "capture_overlay",
+        T(strings, "general_settings.capture_overlay.label", "Capture overlay"),
+        default=conf.Default("Dev", "capture_overlay"),
+        help=T(
+            strings,
+            "general_settings.capture_overlay.help",
+            "Let screenshots and screen recordings capture the status overlay and the key hints. Pixel and OCR "
+            "reads can then see them.",
+        ),
+    )
+    return LabeledSection("Dev", "", toggleKey, captureOverlay)
+
+
 # The Dev editor's grid, a row of (factory, key, i18n id, label, help, options) cells each. The label
 # and help come from dev.<id> and dev.<id>_help; every default is the conf schema's.
 DEV_ROWS = (
@@ -246,14 +272,6 @@ DEV_ROWS = (
          "Skip the dialog AppCompiler shows after a successful build.", {}),
         (BoolSetting, "full_reload", "full_reload", "Full reload",
          "Reload restarts the whole app, so code changes are picked up. Off, it only stops every macro.", {}),
-    ),
-    (
-        (HotkeySetting, "CaptureOverlayHK", "capture_overlay_hk", "Toggle capture overlay",
-         ("Switches Capture overlay on and off. The status bar shows a green eye while pixel and OCR reads see "
-          "through the overlay, a red crossed one while they hit it."), {}),
-        (BoolSetting, "capture_overlay", "capture_overlay", "Capture overlay",
-         ("Let screenshots and screen recordings capture the status overlay and the key hints. Pixel and OCR "
-          "reads can then see them."), {}),
     ),
 )
 # only offered when the game's conf schema has the key

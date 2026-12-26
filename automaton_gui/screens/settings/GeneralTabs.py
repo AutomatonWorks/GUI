@@ -17,7 +17,12 @@ from automaton_gui.screens.settings.schema.SettingsSchema import (
     SettingTab,
     Tab,
 )
-from automaton_gui.screens.settings.schema.SharedSettings import LOG_LEVELS, DevToggleSection, OverlaySettings
+from automaton_gui.screens.settings.schema.SharedSettings import (
+    LOG_LEVELS,
+    CaptureOverlaySection,
+    DevToggleSection,
+    OverlaySettings,
+)
 
 # Same resolutions as SupportedResolutions in automaton_commons.screen.capture.LibScreen, grouped by aspect ratio:
 # the widest group first, and inside each group the most pixels first
@@ -68,10 +73,12 @@ def GeneralTabs(
                     Gt("log_level.label", "Log level"),
                     LOG_LEVELS,
                     default=conf.Default("General", "log_level"),
+                    fill=True,
                     help=Gt("log_level.help", "Minimum severity that gets written to the log."),
                 ),
                 *advancedExtras,
             ),
+            CaptureOverlaySection(conf, strings),
             DevToggleSection(conf, strings),
         ),
     ]

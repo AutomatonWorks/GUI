@@ -208,8 +208,9 @@ class AccountSelectGUI(GuiApp):
 
     def _Pick(self, slot: int) -> None:
         self._picked = True
-        self._onChoose(slot)
+        # closed first: the macro side brings the game to the front as soon as it hears the pick
         self.close()
+        self._onChoose(slot)
 
     def OnClose(self) -> bool:
         if not self._picked:

@@ -151,9 +151,8 @@ class GuiHost:
             self._app.quit()
 
     def _ReportOpen(self) -> bool:
-        from automaton_gui.screens.Report import ReportGUI
-
-        return any(isinstance(window, ReportGUI) and window.keepsAppOpen and window.isVisible() for window in self._openWindows)
+        # no import here: after a self-update the exe on disk is the new one, and a first import from it fails
+        return any(getattr(window, "keepsAppOpen", False) and window.isVisible() for window in self._openWindows)
 
     def _OpenLaunch(self, message: Message, reply: Reply) -> QWidget:
         # The macro side supplies the real launch options + team presets in the payload

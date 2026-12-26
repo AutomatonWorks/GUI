@@ -104,11 +104,13 @@ def ForceForeground(hwnd: int, keepTopmost: bool = False) -> None:
     game that owns the foreground. A background process (the GUI host is a child
     of AHK, not the foreground app) cannot SetForegroundWindow on its own: Windows'
     foreground lock blocks it, so a plain Qt raise_/activateWindow leaves the
-    window stranded behind the game. The fix is the documented workaround:
-    AttachThreadInput to the foreground thread so we share its input state (which
-    satisfies SetForegroundWindow's caller check), plus a TOPMOST->NOTOPMOST toggle
-    to lift the z-order without pinning the window always-on-top. No-op off Windows
-    or when the window has no native handle yet (headless/offscreen).
+    window stranded behind the game. An empty mouse event makes this process the
+    last one to send input, which satisfies SetForegroundWindow's caller check.
+    AttachThreadInput to the foreground thread does too, but only as a last resort:
+    sharing the game's input state left ZZZ ignoring every key and click afterwards.
+    The TOPMOST->NOTOPMOST toggle lifts the z-order without pinning the window
+    always-on-top. No-op off Windows or when the window has no native handle yet
+    (headless/offscreen).
     keepTopmost skips the NOTOPMOST step: it would clear a stays-on-top window's flag."""
     if sys.platform != "win32" or not hwnd:
         return
@@ -125,7 +127,10 @@ def ForceForeground(hwnd: int, keepTopmost: bool = False) -> None:
         foreground = user32.GetForegroundWindow()
         targetThread = user32.GetWindowThreadProcessId(foreground, None)
         thisThread = kernel32.GetCurrentThreadId()
-        attached = bool(targetThread) and targetThread != thisThread
+        user32.mouse_event(0, 0, 0, 0, 0)
+        user32.SetForegroundWindow(handle)
+        isInFront = (user32.GetForegroundWindow() == hwnd)
+        attached = bool(targetThread) and (targetThread != thisThread) and (not isInFront)
         if attached:
             user32.AttachThreadInput(targetThread, thisThread, True)
         user32.SetWindowPos(handle, HWND_TOPMOST, 0, 0, 0, 0, flags)

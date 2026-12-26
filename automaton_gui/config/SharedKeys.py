@@ -103,8 +103,8 @@ def DevKeys(betaTestMode: bool = False) -> list[Key]:
         Key("perf_metrics", 0, "Log how long the startup, the tray menu and the launch menu take. Only while Dev is 1. Value: 1 or 0"),
         Key("full_reload", 0, "Reload restarts the whole app, so code changes are picked up. Off, it only stops every macro. Only while Dev is 1. Value: 1 or 0"),
         Key("compile_skip_prompt", 0, "Skip the dialog AppCompiler shows after a successful build. Value: 1 or 0"),
-        Key("capture_overlay", 0, "Let screenshots and screen recordings capture the status overlay and the key hints. Only while Dev is 1; pixel and OCR reads can then see them. Value: 1 or 0"),
-        Key("CaptureOverlayHK", "!c", "Switches capture_overlay on and off. Only while Dev is 1."),
+        Key("capture_overlay", 0, "Let screenshots and screen recordings capture the status overlay and the key hints. Works without Dev; pixel and OCR reads can then see them. Value: 1 or 0"),
+        Key("CaptureOverlayHK", "!c", "Switches capture_overlay on and off. Works without Dev."),
     ]
     if betaTestMode:
         keys.append(Key("beta_test_mode", 0, "Adds colour tolerance to every pixel search, for beta clients that dither the UI. Only while Dev is 1. Value: 1 or 0"))

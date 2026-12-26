@@ -8,7 +8,7 @@ from automaton_gui.framework.NotchButton import NotchButton
 from automaton_gui.framework.Portrait import FRAME_SLOPE
 from automaton_gui.screens.launch.TeamHover import HoverStyle, TeamArt
 
-HOVER_MS = 180
+SPREAD_MS = 180
 # keeps the smoothed edges of the art and the hover drawing inside the mask
 MASK_PAD_PX = 2
 
@@ -44,11 +44,11 @@ class TeamButton(MacroButton):
         super().__init__(text)
         self._art = art
         self._style = style
-        self._hover = QVariantAnimation(self)
-        self._hover.setStartValue(0.0)
-        self._hover.setEndValue(1.0)
-        self._hover.setDuration(HOVER_MS)
-        self._hover.valueChanged.connect(lambda _value: self.update())
+        self._spread = QVariantAnimation(self)
+        self._spread.setStartValue(0.0)
+        self._spread.setEndValue(float(style.spread))
+        self._spread.setDuration(SPREAD_MS)
+        self._spread.valueChanged.connect(lambda _value: self.update())
         self.setFixedSize(art.strip.width() + (2 * style.sides), style.above + art.height + style.below)
         # only the leaning strip takes the mouse, not the empty corners beside it
         self.setMask(self._LeaningRegion())
@@ -64,35 +64,45 @@ class TeamButton(MacroButton):
 
     def enterEvent(self, event) -> None:
         super().enterEvent(event)
-        self._SlideHover()
+        self._SlidePortraits()
 
     def leaveEvent(self, event) -> None:
         super().leaveEvent(event)
-        self._SlideHover()
+        self._SlidePortraits()
 
     def focusInEvent(self, event) -> None:
         super().focusInEvent(event)
-        self._SlideHover()
+        self._SlidePortraits()
 
     def focusOutEvent(self, event) -> None:
         super().focusOutEvent(event)
-        self._SlideHover()
+        self._SlidePortraits()
 
-    def _SlideHover(self) -> None:
-        shown = self.isEnabled() and (self.underMouse() or self.hasFocus())
-        if self._hover.currentValue() == (1.0 if shown else 0.0):
+    def _Lit(self) -> bool:
+        return self.isEnabled() and (self.underMouse() or self.isDown() or self.hasFocus())
+
+    def _SlidePortraits(self) -> None:
+        apart = self._Lit()
+        if self._spread.currentValue() == (float(self._style.spread) if apart else 0.0):
             return
-        self._hover.setDirection(QVariantAnimation.Direction.Forward if shown else QVariantAnimation.Direction.Backward)
-        if self._hover.state() != QVariantAnimation.State.Running:
-            self._hover.start()
+        self._spread.setDirection(QVariantAnimation.Direction.Forward if apart else QVariantAnimation.Direction.Backward)
+        if self._spread.state() != QVariantAnimation.State.Running:
+            self._spread.start()
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
         painter.translate(self._style.sides, self._style.above)
-        progress = self._hover.currentValue()
-        if progress > 0:
-            self._style.paint(painter, self._art, progress)
-        else:
-            painter.drawPixmap(0, 0, self._art.strip)
+        self._PaintPortraits(painter)
+        if self._Lit():
+            self._style.paint(painter, self._art)
         painter.end()
+
+    def _PaintPortraits(self, painter: QPainter) -> None:
+        apart = self._spread.currentValue()
+        if apart == 0:
+            painter.drawPixmap(0, 0, self._art.strip)
+            return
+        for index, portrait in enumerate(self._art.portraits):
+            shift = (index - self._art.middle) * apart
+            painter.drawPixmap(QPointF((index * self._art.step) + shift, 0), portrait)

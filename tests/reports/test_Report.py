@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel, QPlainTextEdit, QPushButton
@@ -88,6 +90,17 @@ def test_OnlyAReportWithSomeoneToReadItKeepsTheAppOpen(qapp, monkeypatch, keepsA
     host.Handle(Message("quit", {}), lambda kind, data: None)
     assert quits == ([] if keepsAppOpen else ["quit"])
     host._openWindows[-1].close()
+
+
+def test_QuitImportsNoScreen(qapp, monkeypatch):
+    # after a self-update nothing more can be imported from the replaced exe
+    quits = []
+    monkeypatch.setattr(qapp, "quit", lambda: quits.append("quit"))
+    host = GuiHost(qapp, lambda message: None)
+    host.Handle(Message("show_alert", {"message": "Hello"}), lambda kind, data: None)
+    monkeypatch.setitem(sys.modules, "automaton_gui.screens.Report", None)
+    host.Handle(Message("quit", {}), lambda kind, data: None)
+    assert quits == ["quit"]
 
 
 def test_EnterAndCloseDismissOnce(qapp):
