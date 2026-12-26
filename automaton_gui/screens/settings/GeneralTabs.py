@@ -3,6 +3,8 @@ Each game's GameConf.general_schema() calls GeneralTabs() and slots its own rows
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from automaton_gui.config.Displays import Display, ListDisplays
 from automaton_gui.config.Inischema import IniFile
 from automaton_gui.runtime.I18n import T
@@ -49,7 +51,7 @@ def GeneralTabs(
     advancedExtras: tuple | list = (),
 ) -> list[SettingTab]:
     """Game & launch / Automaton / Advanced. launchExtras go after the game executable,
-    automatonSections (the game's own [Section]s) under the Automaton rows, advancedExtras after the log level."""
+    automatonSections (the game's own [Section]s) under the columns of the Automaton tab, advancedExtras after the log level."""
     def Gt(key: str, default: str) -> str:
         return T(strings, f"general_settings.{key}", default)
 
@@ -60,28 +62,40 @@ def GeneralTabs(
         ),
         Tab(
             Gt("tab_automaton", "Automaton"),
-            AutomatonSection(conf, strings, languages, languageDefault, languageHelp, launchModes, accountChoices, activeAccountHelp),
-            *automatonSections,
+            replace(StartSection(conf, strings, languages, languageDefault, languageHelp, launchModes, accountChoices,
+                                 activeAccountHelp), column=0),
+            replace(FeedbackSection(conf, strings), column=1),
+            *(replace(section, below=True) for section in automatonSections),
+            columns=2,
         ),
-        Tab(
-            Gt("tab_advanced", "Advanced"),
-            LabeledSection(
-                "General",
-                "",
-                ChoiceSetting(
-                    "log_level",
-                    Gt("log_level.label", "Log level"),
-                    LOG_LEVELS,
-                    default=conf.Default("General", "log_level"),
-                    fill=True,
-                    help=Gt("log_level.help", "Minimum severity that gets written to the log."),
-                ),
-                *advancedExtras,
-            ),
-            CaptureOverlaySection(conf, strings),
-            DevToggleSection(conf, strings),
-        ),
+        AdvancedTab(conf, strings, advancedExtras),
     ]
+
+
+def AdvancedTab(conf: IniFile, strings: dict | None, extras: tuple | list) -> SettingTab:
+    def Gt(key: str, default: str) -> str:
+        return T(strings, f"general_settings.{key}", default)
+
+    logging = LabeledSection(
+        "General",
+        "",
+        ChoiceSetting(
+            "log_level",
+            Gt("log_level.label", "Log level"),
+            LOG_LEVELS,
+            default=conf.Default("General", "log_level"),
+            fill=True,
+            help=Gt("log_level.help", "Minimum severity that gets written to the log."),
+        ),
+        *extras,
+    )
+    return Tab(
+        Gt("tab_advanced", "Advanced"),
+        replace(logging, column=0),
+        replace(DevToggleSection(conf, strings), column=0),
+        replace(CaptureOverlaySection(conf, strings), column=1),
+        columns=2,
+    )
 
 
 def LaunchSection(conf: IniFile, strings: dict | None, gameExeHelp: str, launchExtras: tuple | list) -> Section:
@@ -102,7 +116,7 @@ def LaunchSection(conf: IniFile, strings: dict | None, gameExeHelp: str, launchE
     )
 
 
-def AutomatonSection(
+def StartSection(
     conf: IniFile,
     strings: dict | None,
     languages: list,
@@ -142,6 +156,16 @@ def AutomatonSection(
             fill=True,
             help=Gt("active_account.help", activeAccountHelp),
         ),
+    )
+
+
+def FeedbackSection(conf: IniFile, strings: dict | None) -> Section:
+    def Gt(key: str, default: str) -> str:
+        return T(strings, f"general_settings.{key}", default)
+
+    return LabeledSection(
+        "General",
+        "",
         BoolSetting(
             "show_report",
             Gt("show_report.label", "Show report after macros"),

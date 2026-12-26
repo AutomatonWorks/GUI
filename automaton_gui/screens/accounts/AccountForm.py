@@ -33,11 +33,9 @@ LEFT_ALIGNED = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 
 
 def FieldWidth(s: Setting) -> int:
-    """The fixed width of a setting's field in the account form; 0 leaves it at its natural size."""
+    """The fixed width of a setting's field in the account form."""
     if s.width:
         return s.width
-    if s.type == SettingType.BOOL:
-        return 0
     if s.type == SettingType.NUMBER:
         return NUMBER_FIELD_WIDTH
     if s.type == SettingType.PASSWORD:
@@ -93,9 +91,7 @@ class AccountForm:
         name = f"{section}.{s.key}"
         self.settings[name] = s
         label, widget = self._LabelledField(name, s)
-        width = FieldWidth(s)
-        if width:
-            widget.setFixedWidth(width)
+        widget.setFixedWidth(FieldWidth(s))
         self._RegisterRow(name, label, widget)
         # a row that comes and goes keeps its room, so the columns never shift
         if s.shownWhen or s.shownBy:

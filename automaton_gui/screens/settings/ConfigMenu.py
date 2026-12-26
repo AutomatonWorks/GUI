@@ -119,6 +119,36 @@ def _OpenEditor(window, kind: str, factory: Callable[[], object]) -> None:
     editor.ShowCentered()
 
 
+def OpenAccountSettings(window, data: ConfigMenuData, section: str) -> None:
+    """Account settings on `section`, whichever account an open one shows."""
+    existing = _openEditors.get("account")
+    if (existing is not None) and shiboken6.isValid(existing) and existing.isVisible():
+        if existing.parentWidget() is window:
+            existing.BringToFront()
+            existing.ShowSection(section)
+            return
+        # it would report its save to the window it came from; it stays when its unsaved edits are not discarded
+        if not existing.close():
+            return
+    _OpenEditor(window, "account", lambda: _AccountEditor(window, data, section))
+
+
+def _AccountEditor(window, data: ConfigMenuData, section: str):
+    return AccountManagerEditor(
+        data.accountsFile,
+        dailiesAreas=data.dailiesAreas,
+        dailiesDefault=data.dailiesDefault,
+        stageTypes=data.stageTypes,
+        stageStages=data.stageStages,
+        placeholder=data.placeholder,
+        selected=section,
+        strings=data.strings,
+        onSave=lambda: _AccountSettingsSaved(window),
+        parent=window,
+        stageTeams=data.stageTeams,
+    )
+
+
 # The app applies the saved values in place (hotkeys, log level, console, game keys).
 def _SettingsSaved(data: ConfigMenuData) -> None:
     if data.onSettingsSaved is not None:
@@ -173,19 +203,7 @@ def _ConfigurationItems(window, data: ConfigMenuData) -> list[dict]:
         items.append({
             "kind": "account",
             "name": T(strings, "config_menu.account_settings", "Account settings"),
-            "factory": lambda: AccountManagerEditor(
-                data.accountsFile,
-                dailiesAreas=data.dailiesAreas,
-                dailiesDefault=data.dailiesDefault,
-                stageTypes=data.stageTypes,
-                stageStages=data.stageStages,
-                placeholder=data.placeholder,
-                selected=ActiveAccountSection(data.confFile),
-                strings=strings,
-                onSave=lambda: _AccountSettingsSaved(window),
-                parent=window,
-                stageTeams=data.stageTeams,
-            ),
+            "factory": lambda: _AccountEditor(window, data, ActiveAccountSection(data.confFile)),
         })
     if data.accountsFile and data.stageTeams and data.stageTeams.teams:
         items.append({

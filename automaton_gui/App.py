@@ -225,7 +225,13 @@ class GuiHost:
             menu.SetLocks(message.data.get("config", {}).get("locks", []))
 
     def _OnMacroAccounts(self, message: Message, reply: Reply) -> None:
-        # The answer to the menu's Account switcher button
+        # The answer to the menu's Account switcher button, or to an open switcher whose accounts were edited
+        from automaton_gui.screens.accounts.AccountSelect import AccountSelectGUI
+
+        for window in self._openWindows:
+            if isinstance(window, AccountSelectGUI) and window.isVisible():
+                window.Reload(message.data)
+                return
         menu = self._ShownMacroMenu()
         if menu is not None:
             self._Track(menu.ShowAccounts(message.data))
@@ -322,7 +328,7 @@ class GuiHost:
     def _OpenAccounts(self, message: Message, reply: Reply) -> QWidget:
         from automaton_gui.screens.accounts.AccountSelect import OpenAccountSelectGui
 
-        return OpenAccountSelectGui(reply, message.data)
+        return OpenAccountSelectGui(reply, message.data, self._NotifyAhk, self._Config(message.data))
 
     def _OpenAlert(self, message: Message, reply: Reply) -> QWidget:
         # A single-OK notice (the AHK one-button MsgBox). Drawn on the game's

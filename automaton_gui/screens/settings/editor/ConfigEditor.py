@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -75,9 +76,10 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
         pages = [(tab.label, tab.sections, tab.columns) for tab in sections] if self._tabbed else [("", list(sections), None)]
         self._sections = [sec for _, pageSections, _ in pages for sec in pageSections]
         self._pages = [
-            (label, self._Distribute(pageSections, max(1, pageColumns or self._columns)))
+            (label, self._Distribute([sec for sec in pageSections if not sec.below], max(1, pageColumns or self._columns)))
             for label, pageSections, pageColumns in pages
         ]
+        self._below = {label: [sec for sec in pageSections if sec.below] for label, pageSections, _ in pages}
         self._validate = validate
         self._onSave = onSave
         self._onCancel = onCancel
@@ -121,11 +123,12 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
     def _Distribute(self, sections: list[Section], columns: int) -> list[list[Section]]:
         cols: list[list[tuple[int, Section]]] = [[] for _ in range(columns)]
         heights = [0] * columns
+        # the ones with a column of their own first, so the rest balance around them
         order = sorted(
-            enumerate(sections), key=lambda e: -self._SectionWeight(e[1])
+            enumerate(sections), key=lambda e: (e[1].column is None, -self._SectionWeight(e[1]))
         )
         for index, sec in order:
-            target = min(range(columns), key=lambda i: heights[i])
+            target = sec.column if (sec.column is not None) else min(range(columns), key=lambda i: heights[i])
             cols[target].append((index, sec))
             heights[target] += self._SectionWeight(sec)
         return [[sec for _, sec in sorted(col, key=lambda e: e[0])] for col in cols]
@@ -144,33 +147,69 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
             self._tabWidget.setDocumentMode(True)
             for label, cols in self._pages:
                 # && so Qt shows a literal & instead of taking it as a mnemonic
-                self._tabWidget.addTab(self._Page(cols), label.replace("&", "&&"))
+                self._tabWidget.addTab(self._Page(cols, self._below[label]), label.replace("&", "&&"))
             outer.addWidget(self._tabWidget, 1)
         else:
-            outer.addWidget(self._Page(self._pages[0][1]), 1)
+            outer.addWidget(self._Page(self._pages[0][1], self._below[""]), 1)
         self._footerWidget = self._Footer()
         outer.addWidget(self._footerWidget)
         # an embedded page is saved by its host (Commit), so its own buttons stay hidden
         self._footerWidget.setVisible(not self.embedded)
         self.setCentralWidget(central)
 
-    def _Page(self, cols: list[list[Section]]) -> QScrollArea:
+    def _Page(self, cols: list[list[Section]], below: list[Section]) -> QScrollArea:
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
         content = QWidget()
-        columns = QHBoxLayout(content)
         # an embedded single page sits among its host's own fields, so it lines up with them
         flush = self.embedded and not self._tabbed
-        columns.setContentsMargins(*((0, 0, 0, 0) if flush else CONTENT_MARGINS))
-        columns.setSpacing(CONTENT_SPACING)
-        for colSecs in cols:
-            columns.addLayout(self._Column(colSecs), 1)
+        columns = [self._Column(colSecs) for colSecs in cols]
+        row = self._SideBySide(columns)
+        page = self._WithBelow(row, columns[0], len(cols), below) if below else row
+        page.setContentsMargins(*((0, 0, 0, 0) if flush else CONTENT_MARGINS))
+        content.setLayout(page)
         scroll.setWidget(content)
         self._contents.append(content)
         return scroll
+
+    def _WithBelow(self, row: QHBoxLayout, firstColumn: QVBoxLayout, columnCount: int, below: list[Section]) -> QVBoxLayout:
+        page = QVBoxLayout()
+        page.setSpacing(COLUMN_SPACING)
+        page.addLayout(row)
+        for sec in below:
+            page.addWidget(SectionTitle(sec.label, topGap=True))
+            block = self._Column([replace(sec, label="")])
+            self._AlignLabels(firstColumn, block)
+            blockRow = self._SideBySide([block])
+            for _ in range(1, columnCount):
+                # an empty layout would lose the gap between columns
+                blockRow.addWidget(QWidget(), 1)
+            page.addLayout(blockRow)
+        page.addStretch(1)
+        return page
+
+    @staticmethod
+    def _SideBySide(columns: list[QVBoxLayout]) -> QHBoxLayout:
+        row = QHBoxLayout()
+        row.setSpacing(CONTENT_SPACING)
+        for column in columns:
+            row.addLayout(column, 1)
+        return row
+
+    @staticmethod
+    def _AlignLabels(column: QVBoxLayout, block: QVBoxLayout) -> None:
+        """Start the fields of `block` where the ones of the column above it do."""
+        def Labels(layout: QVBoxLayout) -> list[QWidget]:
+            form = layout.itemAt(0).layout()
+            items = [form.itemAt(row, QFormLayout.ItemRole.LabelRole) for row in range(form.rowCount())]
+            return [item.widget() for item in items if item is not None]
+
+        width = max((label.sizeHint().width() for label in Labels(column)), default=0)
+        for label in Labels(block):
+            label.setMinimumWidth(width)
 
     def _Column(self, colSecs: list[Section]) -> QVBoxLayout:
         col = QVBoxLayout()

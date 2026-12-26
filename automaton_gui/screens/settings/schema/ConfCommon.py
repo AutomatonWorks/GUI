@@ -21,6 +21,10 @@ DEV_TITLE = f"{game_conf.APP_NAME} | Dev settings"
 GAME_EXE_FIELD = "General.game_exe"
 
 
+# fits the two columns of the Advanced tab with the longest rows a game has there
+GENERAL_WIDTH = 760
+
+
 def GeneralEditor(
     file: str | Path,
     languages: list | None = None,
@@ -55,6 +59,7 @@ def GeneralEditor(
         file,
         schema,
         columns=1,
+        width=GENERAL_WIDTH,
         title=T(strings, "general_settings.title", GENERAL_TITLE),
         validate=CheckGameExe,
         strings=strings,

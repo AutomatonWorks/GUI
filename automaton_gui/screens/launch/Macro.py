@@ -312,11 +312,18 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
     def ShowAccounts(self, data: dict) -> AccountSelectGUI:
         if self._accountSelect is not None:
             return self._accountSelect
-        window = AccountSelectGUI(data, onChoose=self._PickAccount, onCancel=self._AccountsCancelled, parent=self)
+        window = AccountSelectGUI(data, onChoose=self._PickAccount, onCancel=self._AccountsCancelled, parent=self,
+                                  config=self._config, onRefresh=self._AccountsEdited)
         window.setWindowModality(Qt.WindowModality.WindowModal)
         window.ShowCentered()
         self._accountSelect = window
         return window
+
+    # Account settings were saved from the switcher: this menu shows them too
+    def _AccountsEdited(self) -> None:
+        self.RequestRefresh()
+        self._SyncAccountCombo()
+        self._OpenAccountSwitcher()
 
     # The host deletes closed windows, so a closed switcher is not kept
     def _AccountsCancelled(self) -> None:

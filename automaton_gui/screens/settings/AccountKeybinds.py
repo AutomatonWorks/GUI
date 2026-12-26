@@ -37,8 +37,8 @@ class AccountKeybindsEditor(IniEditor):
         super().__init__(file, sections, **options)
 
     # ---- the account bar ----
-    def _Page(self, cols: list[list[Section]]) -> QWidget:
-        page = super()._Page(cols)
+    def _Page(self, cols: list[list[Section]], below: list[Section]) -> QWidget:
+        page = super()._Page(cols, below)
         if not any(_IsAccountKey(sec.section, s.key) for col in cols for sec in col for s in sec.settings):
             return page
         holder = QWidget()

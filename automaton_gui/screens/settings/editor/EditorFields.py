@@ -25,6 +25,7 @@ from automaton_gui.framework.artwork.ImageBoard import ImageBoard
 from automaton_gui.framework.feedback.ErrorBubble import ErrorBubble
 from automaton_gui.framework.input import Hotkeys
 from automaton_gui.framework.input.HotkeyField import ICON_BUTTON_WIDTH, ICON_RESET, HotkeyField
+from automaton_gui.framework.ToggleSwitch import ToggleSwitch
 from automaton_gui.framework.Widgets import SectionDivider
 from automaton_gui.screens.roster.RosterField import RosterField
 from automaton_gui.screens.settings.editor.FieldErrors import HideOnEdit
@@ -166,7 +167,6 @@ class SettingFields:
             return
 
         fieldWidget = self._Field(name, s)
-        # a checkbox carries no text; the form label is the setting label
         label = QLabel(s.label)
         self._SetBuddy(label, name, s)
         if s.help:
@@ -184,9 +184,9 @@ class SettingFields:
 
     def _Input(self, name: str, s: Setting) -> QWidget:
         if s.type == SettingType.BOOL:
-            box = QCheckBox()
-            self._controls[name] = box
-            return box
+            switch = ToggleSwitch(self._strings)
+            self._controls[name] = switch
+            return switch
 
         if s.type == SettingType.NUMBER:
             spin = QSpinBox()

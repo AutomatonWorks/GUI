@@ -1,11 +1,16 @@
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QLabel
 
 from automaton_gui.screens.accounts.AccountSelect import AccountButton, OpenAccountSelectGui
 
 DATA = {"accounts": [
     {"slot": 0, "name": "Nirvash", "mail": "nir****@example.com", "server": "EU", "current": True,
+     "lastUsed": "last used: 5d ago", "lastUsedAt": "Last used on Tuesday",
      "details": {"lines": [["Dailies", "6th Street"]], "image": "", "caption": ["Area Patrol", "Some stage"]}},
-    {"slot": 4, "name": "Saba", "mail": "sab*@example.com", "server": "NA", "current": False, "details": None},
+    {"slot": 4, "name": "Saba", "mail": "sab*@example.com", "server": "NA", "current": False,
+     "lastUsed": "last used: 3d ago", "lastUsedAt": "Last used on Thursday", "details": None},
 ]}
 
 
@@ -31,6 +36,17 @@ def test_ClickingAnAccountRepliesItsSlotOnce(qapp):
     reply = FakeReply()
     window = OpenAccountSelectGui(reply, DATA)
     _Buttons(window)[1].click()
+    window.close()
+    assert reply.replies == [("account_chosen", {"slot": 4})]
+
+
+def test_TheLastUseHasATooltipStillPicksAndIsLeftOutWhileLoggedIn(qapp):
+    reply = FakeReply()
+    window = OpenAccountSelectGui(reply, DATA)
+    labels = [label for label in window.findChildren(QLabel) if label.text().startswith("last used")]
+    assert [(label.text(), label.toolTip()) for label in labels] == [("last used: 3d ago", "Last used on Thursday")]
+    QTest.mouseClick(window.windowHandle(), Qt.MouseButton.LeftButton,
+                     pos=labels[0].mapTo(window, labels[0].rect().center()))
     window.close()
     assert reply.replies == [("account_chosen", {"slot": 4})]
 

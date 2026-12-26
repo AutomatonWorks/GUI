@@ -251,6 +251,24 @@ def test_EmergencyStopClosesTheMenuAndItsSwitcher(qapp, tmp_path):
     assert reply.replies == [("gui_closed", {"which": "macro"})]
 
 
+def test_AccountSettingsSavedFromTheSwitcherRefreshItAndTheMenu(qapp, tmp_path, monkeypatch):
+    host, menu, _reply = _MenuWithSwitcherOpen(tmp_path)
+    switcher = menu._accountSelect
+    asked = []
+    monkeypatch.setattr(menu, "_onRefresh", lambda: asked.append("sections"))
+    switcher._OpenSettings("Account0")
+    [editor] = switcher._configEditors
+    editor._controls["Account0.AccountName"].setText("Renamed")
+    monkeypatch.setitem(ACCOUNTS, "accounts", [{"slot": 0, "name": "Renamed", "current": True}])
+    editor.Save()
+    cards = switcher.centralWidget().findChildren(AccountButton)
+    assert [card.accessibleName() for card in cards] == ["Renamed"]
+    assert menu._accountSelect is switcher
+    assert asked == ["sections"]
+    assert menu._accountCombo.currentText() == "Renamed"
+    host.Handle(Message("close_windows", {}), _NoReply)
+
+
 def test_AccountSwitcherButtonCanBeLeftOut(qapp, tmp_path):
     from PySide6.QtWidgets import QPushButton
 

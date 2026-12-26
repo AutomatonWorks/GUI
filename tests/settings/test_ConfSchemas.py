@@ -66,6 +66,21 @@ def test_GeneralRoundTripsToConf(qapp, tmp_path):
     assert IniRead(conf, "General", "launchMode") == "open_game"
 
 
+def test_AutomatonHasTheDropdownsOnTheLeftAndTheSwitchesOnTheRight(qapp, tmp_path):
+    label, columns = _General(tmp_path / "g.conf")._pages[1]
+    assert label == "Automaton"
+    keys = [[s.key for sec in column for s in sec.settings] for column in columns]
+    assert keys[0] == ["language", "launchMode", "activeAccount"]
+    assert keys[1][:2] == ["show_report", "overlay_enabled"]
+
+
+def test_AdvancedHasTheLogAndDevModeOnTheLeftAndTheCaptureOverlayOnTheRight(qapp, tmp_path):
+    label, columns = _General(tmp_path / "g.conf")._pages[-1]
+    assert label == "Advanced"
+    assert [[s.key for sec in column for s in sec.settings] for column in columns] == [
+        ["log_level", "Dev"], ["CaptureOverlayHK", "capture_overlay"]]
+
+
 def test_CaptureOverlayIsInGeneralAndNotInDev(qapp, tmp_path):
     conf = tmp_path / "app.conf"
     editor = _General(conf)

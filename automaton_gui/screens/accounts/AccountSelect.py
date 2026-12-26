@@ -2,22 +2,24 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QPointF, QRect, QSize, Qt
+from PySide6.QtCore import QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QSizePolicy, QVBoxLayout, QWidget
 
 from automaton_gui.framework.FittedLabel import FittedLabel
 from automaton_gui.framework.layout.Window import GuiApp
 from automaton_gui.framework.NotchButton import KEY_BADGE_PX, FooterButton, NotchButton
 from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
-from automaton_gui.ipc import Reply
+from automaton_gui.ipc import Message, Notify, Reply
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime import GUIConstants as gc
+from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.About import WithVersionFooter
+from automaton_gui.screens.accounts.AccountsFile import ACCOUNT_PREFIX
 from automaton_gui.theme import HexOf, theme
 
 # ---- layout constants (edit these to restyle this screen) ----
-WINDOW_WIDTH = 820
+WINDOW_WIDTH = 900
 ROOT_MARGINS = (gc.MARGIN_SCREEN_SIDE, 16, gc.MARGIN_SCREEN_SIDE, 16)
 ROOT_SPACING = gc.SPACING_SCREEN
 GRID_COLUMNS = 3
@@ -38,7 +40,7 @@ STAGE_NAME_LINES = 2
 CARD_HEIGHT = 132
 
 # AccountSelectGUI: the accounts the game has, as notch buttons in a grid. The game sends
-# {accounts: [{slot, name, mail, server, current, details}], strings}; details is None or
+# {accounts: [{slot, name, mail, server, lastUsed, lastUsedAt, current, details}], strings}; details is None or
 # {lines: [[label, value]], image, caption: [line, ...]}, which each game fills in its own way.
 # A click replies `account_chosen {slot}`; closing without one replies `gui_closed {which: "accounts"}`.
 
@@ -124,9 +126,19 @@ class AccountButton(NotchButton):
         row.addWidget(_Fitted(account.get("name", ""), NAME_FONT_SIZE, bold=True))
         if self._current:
             row.addWidget(_Label(loggedInText, SMALL_FONT_SIZE, bold=True, accent=True))
+        elif account.get("lastUsed"):
+            row.addWidget(self._LastUsed(account["lastUsed"], account.get("lastUsedAt", "")))
         row.addStretch(1)
         row.addWidget(_Label(account.get("server", ""), SMALL_FONT_SIZE, subtle=True))
         return row
+
+    @staticmethod
+    def _LastUsed(text: str, tooltip: str) -> QLabel:
+        label = _Label(text, SMALL_FONT_SIZE, subtle=True)
+        label.setToolTip(tooltip)
+        # a label out of the mouse's reach shows no tooltip; it still passes clicks on to the button
+        label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, False)
+        return label
 
     @staticmethod
     def _Rule() -> QFrame:
@@ -182,7 +194,13 @@ class AccountSelectGUI(GuiApp):
         onChoose: Callable[[int], None],
         onCancel: Callable[[], None],
         parent: QWidget | None = None,
+        config=None,
+        onRefresh: Callable[[], None] | None = None,
     ) -> None:
+        # ConfigMenuData; without it, or without an accounts file, the window has no way to Account settings
+        self._config = config if (config and config.accountsFile) else None
+        self._configEditors: list[GuiApp] = []
+        self._onRefresh = onRefresh
         self._accounts: list[dict] = list(data.get("accounts", []))
         self._onChoose = onChoose
         self._onCancel = onCancel
@@ -192,9 +210,41 @@ class AccountSelectGUI(GuiApp):
         self._labels = strings
         super().__init__(parent, strings=strings)
 
-    # a quick pick window: no menu bar
+    # a quick pick window: its menu bar is the one button
     def Menu(self) -> None:
-        pass
+        if self._config is not None:
+            self.menuBar().addAction(f"&{self._SettingsLabel()}").triggered.connect(
+                lambda checked=False: self._OpenSettings(self._ActiveSection()))
+
+    def _SettingsLabel(self) -> str:
+        return T(self._config.strings, "config_menu.account_settings", "Account settings")
+
+    def _ActiveSection(self) -> str:
+        from automaton_gui.screens.stages.StageTeam import ActiveAccountSection
+
+        return ActiveAccountSection(self._config.confFile)
+
+    def _OpenSettings(self, section: str) -> None:
+        from automaton_gui.screens.settings.ConfigMenu import OpenAccountSettings
+
+        OpenAccountSettings(self, self._config, section)
+
+    def _ShowCardMenu(self, button: AccountButton, position: QPoint) -> None:
+        menu = QMenu(self)
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
+        section = f"{ACCOUNT_PREFIX}{button.fixedKey}"
+        menu.addAction(self._SettingsLabel()).triggered.connect(lambda checked=False: self._OpenSettings(section))
+        menu.popup(button.mapToGlobal(position))
+
+    # Account settings saved: the game sends the accounts again, for Reload
+    def RequestRefresh(self) -> None:
+        if self._onRefresh is not None:
+            self._onRefresh()
+
+    def Reload(self, data: dict) -> None:
+        self._accounts = list(data.get("accounts", []))
+        self.Build()
+        self.OnBuilt()
 
     def Build(self) -> None:
         central = QWidget()
@@ -210,6 +260,10 @@ class AccountSelectGUI(GuiApp):
         for index, (account, button) in enumerate(zip(self._accounts, buttons, strict=True)):
             button.setFixedHeight(cardHeight)
             button.clicked.connect(lambda _=False, slot=int(account["slot"]): self._Pick(slot))
+            if self._config is not None:
+                button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+                button.customContextMenuRequested.connect(
+                    lambda position, card=button: self._ShowCardMenu(card, position))
             grid.addWidget(button, index // GRID_COLUMNS, index % GRID_COLUMNS)
         # an empty column loses its spacing, which would widen the cards
         for col in range(len(buttons), GRID_COLUMNS):
@@ -244,11 +298,14 @@ class AccountSelectGUI(GuiApp):
         return False
 
 
-def OpenAccountSelectGui(reply: Reply, data: dict) -> AccountSelectGUI:
+def OpenAccountSelectGui(reply: Reply, data: dict, notify: Notify | None = None, config=None) -> AccountSelectGUI:
+    """`notify` sends `macro_accounts`, which the game answers with the accounts as they are now."""
     window = AccountSelectGUI(
         data,
         onChoose=lambda slot: reply("account_chosen", {"slot": slot}),
         onCancel=lambda: reply("gui_closed", {"which": "accounts"}),
+        config=config,
+        onRefresh=(lambda: notify(Message(type="macro_accounts", data={}))) if notify else None,
     )
     window.ShowCentered()
     return window

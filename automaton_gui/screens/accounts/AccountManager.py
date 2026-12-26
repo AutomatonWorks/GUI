@@ -279,6 +279,10 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
                 self._LoadValue(name, self.settings[name], value)
         self._RefreshSaveEnabled()
 
+    def ShowSection(self, section: str) -> None:
+        if section != self._section:
+            self._SwitchTo(section)
+
     def _SwitchTo(self, section: str) -> None:
         if self._SettlePendingEdits():
             self._ReloadAccounts(section)

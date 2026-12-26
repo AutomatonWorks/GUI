@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
 
 class SettingType:
-    BOOL = "bool"            # checkbox        -> 1 / 0
+    BOOL = "bool"            # ON/OFF switch   -> 1 / 0
     NUMBER = "number"        # spin box        -> clamped to min/max
     CHOICE = "choice"        # dropdown        -> one of `values`
     TEXT = "text"            # free-form edit  -> raw string
@@ -141,6 +141,10 @@ class Section:
     # labels are not drawn
     image: str = ""
     spots: list[tuple[float, float]] | None = None
+    # the page column it goes in, counted from 0; None lets the editor balance the columns
+    column: int | None = None
+    # drawn under all the columns: its title across the page, its settings as wide as the first column
+    below: bool = False
 
 
 @dataclass
