@@ -7,6 +7,7 @@ from PySide6.QtCore import QEvent, QObject, Qt, QUrl
 from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QKeyEvent
 from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QMessageBox, QWidget
 
+from automaton_gui.framework.input.WindowAccessKeys import WindowAccessKeys
 from automaton_gui.framework.layout.Anchor import CenterWindow, ForceForeground
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.I18n import T
@@ -61,6 +62,8 @@ class GuiApp(QMainWindow):
     winHeight: int = gc.WINDOW_DEFAULT_HEIGHT
     themed: bool = True
     autoShow: bool = False
+    # holding Alt shows a key for every control (not for windows that capture hotkeys)
+    accessKeys: bool = False
 
     def __init__(
         self, parent: QWidget | None = None, strings: dict | None = None, embedded: bool = False
@@ -90,6 +93,8 @@ class GuiApp(QMainWindow):
         self.OnBuilt()
         if not embedded:
             EnterRouter.Instance().Register(self)
+            if self.accessKeys:
+                WindowAccessKeys(self)
         if self.autoShow:
             self.ShowCentered()
 

@@ -146,12 +146,14 @@ class TeamCard(QFrame):
         grid.setVerticalSpacing(FIELD_GRID_SPACING)
         self.presetLabel = QLabel(t("new_team.preset", "Squad preset position"))
         self.preset = self._Spin(1, self.team.presetMax, self.team.presetValue)
+        self.presetLabel.setBuddy(self.preset)
         grid.addWidget(self.presetLabel, 0, 0)
         grid.addWidget(self.preset, 0, 1)
         self.mindscape: QSpinBox | None = None
         if self.team.mindscapeLabel:
             self.mindscapeLabel = QLabel(t("new_team.mindscape", "{name} mindscape", name=self.team.mindscapeLabel))
             self.mindscape = self._Spin(0, 6, self.team.mindscapeValue)
+            self.mindscapeLabel.setBuddy(self.mindscape)
             grid.addWidget(self.mindscapeLabel, 1, 0)
             grid.addWidget(self.mindscape, 1, 1)
         grid.setColumnStretch(2, 1)

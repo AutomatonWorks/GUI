@@ -80,6 +80,7 @@ class PresetRowMixin:
         NarrowCombo(accountCombo, PRESET_COMBO_WIDTH)
         ApplyFont(accountCombo, PRESET_COMBO_FONT_SIZE)
         accountCombo.currentIndexChanged.connect(self._AccountChanged)
+        accountLabel.setBuddy(accountCombo)
         row.addWidget(accountCombo)
 
         if self._showAccountSwitcher:
@@ -97,6 +98,7 @@ class PresetRowMixin:
             self._presetButton = QPushButton()
             self._presetButton.setMaximumWidth(PRESET_BUTTON_MAX_WIDTH)
             self._presetButton.clicked.connect(self._OpenPresetPicker)
+            presetLabel.setBuddy(self._presetButton)
             row.addWidget(self._presetButton, 1)
 
             self._skipCheck = QCheckBox(self.T("launch.skip_picker", "Skip picker"))

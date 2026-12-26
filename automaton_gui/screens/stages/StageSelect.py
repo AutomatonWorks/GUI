@@ -78,6 +78,7 @@ START_BUTTON_FONT_SIZE = 20
 
 
 class StageSelectGUI(StageAmountPanel, GuiApp):
+    accessKeys = True
     winWidth = WIN_WIDTH
     winHeight = WIN_HEIGHT
 
@@ -220,6 +221,8 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         self._typeChips.changed.connect(self._OnTypeChanged)
         self._stageList.itemSelectionChanged.connect(self._OnStageChanged)
         self.setTabOrder(self._typeChips, self._stageList)
+        # the list has no label to carry a key: a type's key leads to its stages
+        self._typeChips.keyPicked.connect(lambda: self._stageList.setFocus(Qt.FocusReason.ShortcutFocusReason))
 
     def OnBuilt(self) -> None:
         # the window is as wide as the chip row, so the chips end flush with Start

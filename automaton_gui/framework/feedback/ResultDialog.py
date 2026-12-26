@@ -19,6 +19,7 @@ class ResultDialog(GuiApp):
     winHeight = 320
     themed = True
     staysOnTop = True
+    accessKeys = True
 
     def __init__(self, parent: QWidget | None = None, strings: dict | None = None) -> None:
         self._resolved = False

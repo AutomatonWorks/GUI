@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.config.SharedKeys import TEAM_HOVER_DEFAULT, TEAM_HOVER_KEY
-from automaton_gui.framework.input.WindowAccessKeys import AssignWindowKeys
 from automaton_gui.framework.layout.Window import FIXED_SIZE_DIALOG_FLAGS, GuiApp
 from automaton_gui.framework.Portrait import FittingPortraitPx, Portraits
 from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
@@ -32,7 +31,6 @@ from automaton_gui.screens.launch.PresetRow import PresetRowMixin
 from automaton_gui.screens.launch.TeamHover import HoverStyle, HoverStyleOf, TeamArt
 from automaton_gui.screens.settings.schema.IniFile import IniRead
 from automaton_gui.screens.teams.DefaultTeamRow import DefaultTeamRowMixin
-from automaton_gui.screens.UpdateNotice import UpdateStrip
 
 # ---- layout constants (edit these to restyle this screen) ----
 ROOT_MARGINS = (gc.MARGIN_SCREEN_SIDE, 16, gc.MARGIN_SCREEN_SIDE, 30)
@@ -85,6 +83,7 @@ class MacroSection:
 
 
 class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
+    accessKeys = True
     winWidth = 900
     winHeight = 760
 
@@ -177,10 +176,6 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         root.addStretch(1)
         self.setCentralWidget(WithVersionFooter(central))
 
-    def OnBuilt(self) -> None:
-        AssignWindowKeys(self)
-        self.findChild(UpdateStrip).changed.connect(lambda: AssignWindowKeys(self))
-
     def _SectionBox(self, section: MacroSection) -> QWidget:
         box = QWidget()
         layout = QVBoxLayout(box)
@@ -218,8 +213,6 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
             widget = grid.takeAt(0).widget()
             if widget is not None:
                 self._buttons.remove(widget)
-                # until it is deleted it would still answer to its access key
-                widget.hide()
                 widget.deleteLater()
 
     def SetLocks(self, locks: list) -> None:
@@ -240,7 +233,6 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
                 self._FillGrid(grid, new)
                 self._sections[index] = new
         self._ShowFilledSections()
-        AssignWindowKeys(self)
 
     def RefreshHoverStyle(self) -> None:
         self.SetSections(list(self._sections))

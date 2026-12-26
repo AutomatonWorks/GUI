@@ -140,7 +140,7 @@ class SettingFields:
         resetAll.setProperty("role", "iconButton")
         resetAll.setFixedSize(ICON_BUTTON_WIDTH, ICON_BUTTON_WIDTH)
         resetAll.setToolTip(self.T("hotkey.reset_all", "Restore all of these to their defaults"))
-        resetAll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        resetAll.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         resetAll.clicked.connect(RestoreAll)
         board.SetCornerWidget(resetAll)
         return board

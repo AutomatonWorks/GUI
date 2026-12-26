@@ -44,6 +44,9 @@ FONT_LIST = 13  # small data rows: StageSelectGUI type/stage lists, team card na
 # so editing one changes that control everywhere it appears, on every screen.
 CHROME_BUTTON_RADIUS = 4
 CHROME_BUTTON_PADDING = "5px 14px"
+# the outline of a button or checkbox reached by keyboard; what it adds comes off the inside so nothing moves
+CHROME_FOCUS_WIDTH = 2
+CHROME_BUTTON_FOCUS_PADDING = "4px 13px"
 CHROME_INPUT_RADIUS = 2
 CHROME_INPUT_PADDING = "4px 6px"
 # a focused input gets a thicker accent bottom edge; the padding loses what the edge gains so it does not grow
@@ -58,6 +61,7 @@ CHROME_COMBO_ARROW_SIZE = 12
 CHROME_SPINNER_BUTTON_WIDTH = 16
 CHROME_SPINNER_ARROW_SIZE = 10
 CHROME_CHECKBOX_SIZE = 16
+CHROME_CHECKBOX_FOCUS_SIZE = 14
 CHROME_CHECKBOX_RADIUS = 3
 CHROME_RADIO_RADIUS = 8
 CHROME_GROUPBOX_RADIUS = 6

@@ -207,7 +207,7 @@ def _ButtonRules(c: ChromeColors) -> str:
         border-color: {c.accent};
     }}
     QPushButton[chip="true"][focused="true"] {{
-        border: 2px solid {c.accentHi};
+        border: {gc.CHROME_FOCUS_WIDTH}px solid {c.text};
     }}
     QPushButton[role="iconButton"] {{
         background-color: transparent;
@@ -286,6 +286,9 @@ def _ComboAndListRules(c: ChromeColors) -> str:
         border: 1px solid {c.border};
         outline: none;
     }}
+    QListWidget:focus {{
+        border: 1px solid {c.accent};
+    }}
     QListWidget::item:selected {{
         background-color: {c.accent};
         color: {c.primaryFg};
@@ -350,6 +353,27 @@ def _CheckAndGroupRules(c: ChromeColors) -> str:
     }}"""
 
 
+# keyFocus is set by framework/input/KeyFocus.py
+def _KeyFocusRules(c: ChromeColors) -> str:
+    return f"""
+    QPushButton[keyFocus="true"] {{
+        border: {gc.CHROME_FOCUS_WIDTH}px solid {c.accent};
+        padding: {gc.CHROME_BUTTON_FOCUS_PADDING};
+    }}
+    QPushButton[primary="true"][keyFocus="true"], QPushButton[filter="true"][keyFocus="true"]:checked {{
+        border: {gc.CHROME_FOCUS_WIDTH}px solid {c.text};
+    }}
+    QPushButton[role="iconButton"][keyFocus="true"] {{
+        border: {gc.CHROME_FOCUS_WIDTH}px solid {c.accent};
+        padding: 0px;
+    }}
+    QCheckBox[keyFocus="true"]::indicator {{
+        width: {gc.CHROME_CHECKBOX_FOCUS_SIZE}px;
+        height: {gc.CHROME_CHECKBOX_FOCUS_SIZE}px;
+        border: {gc.CHROME_FOCUS_WIDTH}px solid {c.text};
+    }}"""
+
+
 def _TabRules(c: ChromeColors) -> str:
     return f"""
     QToolBox::tab {{
@@ -382,6 +406,9 @@ def _TabRules(c: ChromeColors) -> str:
         color: {c.text};
         font-weight: 600;
         border-bottom: {gc.CHROME_TAB_ACCENT_WIDTH}px solid {c.accent};
+    }}
+    QTabBar::tab:selected:focus {{
+        background-color: {c.hover};
     }}"""
 
 
@@ -489,6 +516,7 @@ _RULE_GROUPS = (
     _ComboAndListRules,
     _SpinnerRules,
     _CheckAndGroupRules,
+    _KeyFocusRules,
     _TabRules,
     _MenuRules,
     _ScrollRules,

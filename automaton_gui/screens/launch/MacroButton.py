@@ -4,7 +4,7 @@ from PySide6.QtCore import QPointF, Qt, QTimer, QVariantAnimation, Signal
 from PySide6.QtGui import QPainter, QPaintEvent, QPolygonF, QRegion
 from PySide6.QtWidgets import QApplication
 
-from automaton_gui.framework.NotchButton import NotchButton
+from automaton_gui.framework.NotchButton import KEY_BADGE_PX, NotchButton
 from automaton_gui.framework.Portrait import FRAME_SLOPE
 from automaton_gui.screens.launch.TeamHover import HoverStyle, TeamArt
 
@@ -54,6 +54,13 @@ class TeamButton(MacroButton):
         self.setMask(self._LeaningRegion())
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
+    # its text is never painted
+    def AccessText(self) -> str:
+        return ""
+
+    def KeyBadgeCorner(self) -> QPointF:
+        return QPointF((self._art.strip.width() - KEY_BADGE_PX) / 2, self._art.height - KEY_BADGE_PX)
+
     def _LeaningRegion(self) -> QRegion:
         topLeft = -(self._style.above * FRAME_SLOPE) - MASK_PAD_PX
         lean = self.height() * FRAME_SLOPE
@@ -78,11 +85,8 @@ class TeamButton(MacroButton):
         super().focusOutEvent(event)
         self._SlidePortraits()
 
-    def _Lit(self) -> bool:
-        return self.isEnabled() and (self.underMouse() or self.isDown() or self.hasFocus())
-
     def _SlidePortraits(self) -> None:
-        apart = self._Lit()
+        apart = self.IsLit()
         if self._spread.currentValue() == (float(self._style.spread) if apart else 0.0):
             return
         self._spread.setDirection(QVariantAnimation.Direction.Forward if apart else QVariantAnimation.Direction.Backward)
@@ -94,8 +98,9 @@ class TeamButton(MacroButton):
         painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
         painter.translate(self._style.sides, self._style.above)
         self._PaintPortraits(painter)
-        if self._Lit():
+        if self.IsLit():
             self._style.paint(painter, self._art)
+        self._PaintKeyBadge(painter)
         painter.end()
 
     def _PaintPortraits(self, painter: QPainter) -> None:

@@ -108,9 +108,11 @@ class RefillGUI(ResultDialog):
         subtitle.setProperty("subtle", True)
         row.addWidget(subtitle, 0, Qt.AlignmentFlag.AlignBottom)
         row.addStretch(1)
-        row.addWidget(QLabel(self.T("refill.target", "Target")))
+        target = QLabel(self.T("refill.target", "Target"))
+        row.addWidget(target)
         # the amount picked, editable here in whole runs
         self._targetSpin = self._Spin(int(self._data.get("target", 0)))
+        target.setBuddy(self._targetSpin)
         self._targetSpin.setMinimum(max(1, self._runCost))
         self._targetSpin.setSingleStep(max(1, self._runCost))
         self._targetSpin.valueChanged.connect(lambda _value: self._Refresh())
@@ -186,14 +188,14 @@ class RefillGUI(ResultDialog):
         col = QVBoxLayout(cell)
         col.setContentsMargins(*CELL_MARGINS)
         col.setSpacing(CELL_SPACING)
-        col.addLayout(self._CellTitle(label, icon, owned), 0)
+        col.addLayout(self._CellTitle(label, icon, owned, spin), 0)
         col.addWidget(self._Stepper(spin), 0, Qt.AlignmentFlag.AlignHCenter)
         ApplyFont(note, SMALL_FONT_SIZE)
         note.setProperty("subtle", True)
         col.addWidget(note, 0, Qt.AlignmentFlag.AlignHCenter)
         return cell
 
-    def _CellTitle(self, label: str, icon: str, owned) -> QHBoxLayout:
+    def _CellTitle(self, label: str, icon: str, owned, spin: QSpinBox) -> QHBoxLayout:
         row = QHBoxLayout()
         row.setSpacing(8)
         row.addStretch(1)
@@ -205,6 +207,7 @@ class RefillGUI(ResultDialog):
         text = QVBoxLayout()
         text.setSpacing(0)
         name = QLabel(label)
+        name.setBuddy(spin)
         ApplyFont(name, gc.APP_FONT_POINT_SIZE, bold=True)
         text.addWidget(name)
         if owned is not None:

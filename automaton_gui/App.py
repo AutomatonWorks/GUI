@@ -7,6 +7,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QWidget
 
 from automaton_gui.framework.artwork.Assets import AppIcon, SetTaskbarIdentity
+from automaton_gui.framework.input.KeyFocus import InstallKeyFocusGuard
 from automaton_gui.framework.input.WheelGuard import InstallWheelGuard
 from automaton_gui.framework.layout.Anchor import AnchorOverWindow, SetAnchorProvider
 from automaton_gui.ipc import Message, Notify, Reply
@@ -31,6 +32,7 @@ def BuildApp() -> QApplication:
     if app is None:
         app = QApplication(sys.argv)
         InstallWheelGuard(app)
+        InstallKeyFocusGuard(app)
     app.setWindowIcon(AppIcon())
     return app
 

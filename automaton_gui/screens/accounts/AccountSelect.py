@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QRect, QSize, Qt
+from PySide6.QtCore import QPointF, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from automaton_gui.framework.layout.Window import GuiApp
-from automaton_gui.framework.NotchButton import FooterButton, NotchButton
+from automaton_gui.framework.NotchButton import KEY_BADGE_PX, FooterButton, NotchButton
 from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
 from automaton_gui.ipc import Reply
 from automaton_gui.runtime import Game as game_conf
@@ -100,6 +100,10 @@ class AccountButton(NotchButton):
     def minimumSizeHint(self) -> QSize:
         return self.layout().minimumSize()
 
+    # the name takes the top left corner
+    def KeyBadgeCorner(self) -> QPointF:
+        return QPointF(self.width() - KEY_BADGE_PX, self.height() - KEY_BADGE_PX)
+
     def _TopRow(self, account: dict, loggedInText: str) -> QHBoxLayout:
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, KEY_RIGHT_PAD, 0)
@@ -153,6 +157,7 @@ class AccountButton(NotchButton):
 
 
 class AccountSelectGUI(GuiApp):
+    accessKeys = True
     winWidth = WINDOW_WIDTH
 
     def __init__(

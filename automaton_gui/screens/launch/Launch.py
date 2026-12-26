@@ -82,7 +82,7 @@ class _LaunchButton(NotchButton):
         middle = self.height() / 2
         painter.setPen(color)
         painter.setFont(font)
-        painter.drawText(QRectF(left, 0, labelWidth, self.height()), int(Qt.AlignmentFlag.AlignCenter), self.text())
+        self.DrawLabel(painter, QRectF(left, 0, labelWidth, self.height()), Qt.AlignmentFlag.AlignCenter)
         ruleX = left + labelWidth + BADGE_RULE_GAP
         ruleHalf = (QFontMetrics(font).height() * BADGE_RULE_HEIGHT_RATIO) / 2
         painter.setPen(QColor(HexOf(theme.palette.border)))
@@ -94,6 +94,7 @@ class _LaunchButton(NotchButton):
 
 
 class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
+    accessKeys = True
     winWidth = 700
     winHeight = 760
 

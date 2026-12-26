@@ -21,6 +21,7 @@ def TeamComboRow(labelText: str, combo: QComboBox) -> QHBoxLayout:
     row.setSpacing(TEAM_ROW_SPACING)
     row.addStretch(1)
     label = QLabel(labelText)
+    label.setBuddy(combo)
     ApplyFont(label, TEAM_LABEL_FONT_SIZE)
     row.addWidget(label)
     NarrowCombo(combo, gc.TEAM_COMBO_WIDTH)

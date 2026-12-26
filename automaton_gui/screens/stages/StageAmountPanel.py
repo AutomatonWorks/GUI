@@ -125,6 +125,7 @@ class StageAmountPanel:
         self._amountTitle = CaptionLabel(self.T("stage_select.energy", "Energy"))
         fields.addWidget(self._amountTitle)
         self._amount = self._AmountField()
+        self._amountTitle.setBuddy(self._amount)
         fields.addLayout(self._AmountRow())
         fields.addSpacing(BONUS_TOP_GAP)
         fields.addLayout(self._BonusRow())
@@ -285,6 +286,7 @@ class StageAmountPanel:
             self._bonusCheck.setChecked(self._bonus.checked)
             self._bonusCheck.toggled.connect(lambda _c: self._RefreshInputs())
             self._bonusText = QLabel()
+            self._bonusText.setBuddy(self._bonusCheck)
             self._bonusText.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
             self._bonusText.mousePressEvent = self._ToggleBonusFromText
             ApplyFont(self._bonusText, INFO_FONT_SIZE)

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from PySide6.QtCore import QRectF, QSize, Qt, Signal
+from PySide6.QtCore import QEvent, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFontMetrics
 from PySide6.QtWidgets import QButtonGroup, QPushButton, QStyle, QStyleOptionButton, QStylePainter, QWidget
 
+from automaton_gui.framework.input.AccessKeys import PaintsAccessKey
 from automaton_gui.framework.layout.FlowLayout import FlowLayout
 from automaton_gui.framework.Widgets import BADGE_GAP, BADGE_PAD_X, ApplyFont, PaintBadge
 from automaton_gui.theme.Palettes import HexOf
@@ -18,8 +19,10 @@ CHIP_PAD_X = 14
 CHIP_SPACING = 6
 
 
-class TypeChip(QPushButton):
+class TypeChip(PaintsAccessKey, QPushButton):
     """A checkable chip with the type's name and, after it, its drop-bonus badge."""
+
+    keyPicked = Signal()
 
     def __init__(self, name: str, typeID: int, badge: str) -> None:
         super().__init__(name)
@@ -30,6 +33,13 @@ class TypeChip(QPushButton):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         ApplyFont(self, CHIP_FONT_SIZE)
+
+    def event(self, event) -> bool:
+        if event.type() == QEvent.Type.Shortcut:
+            self.setChecked(True)
+            self.keyPicked.emit()
+            return True
+        return super().event(event)
 
     def _BadgeWidth(self) -> int:
         if not self.badge:
@@ -55,8 +65,8 @@ class TypeChip(QPushButton):
         textWidth = metrics.horizontalAdvance(self.text())
         left = (self.width() - textWidth - self._BadgeWidth()) / 2
         painter.setPen(color)
-        painter.drawText(QRectF(left, 0, textWidth + 1, self.height()),
-                         Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, self.text())
+        self.DrawLabel(painter, QRectF(left, 0, textWidth + 1, self.height()),
+                       Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft)
         if self.badge:
             PaintBadge(painter, left + textWidth + BADGE_GAP, self.height() / 2, self.badge, color, self.font())
 
@@ -65,6 +75,8 @@ class TypeChips(QWidget):
     """The chip row. Emits `changed(typeID)` when the pick moves."""
 
     changed = Signal(int)
+    # a chip's access key was pressed, its type picked already or not
+    keyPicked = Signal()
 
     def __init__(self) -> None:
         super().__init__()
@@ -79,6 +91,7 @@ class TypeChips(QWidget):
         chip = TypeChip(name, typeID, badge)
         self._group.addButton(chip, len(self._chips))
         self._chips.append(chip)
+        chip.keyPicked.connect(self.keyPicked)
         self._layout.addWidget(chip)
 
     def count(self) -> int:

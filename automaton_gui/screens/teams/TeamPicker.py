@@ -118,9 +118,11 @@ class TeamPicker(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(BLOCK_SPACING)
-        layout.addWidget(CaptionLabel(caption))
+        captionLabel = CaptionLabel(caption)
+        layout.addWidget(captionLabel)
 
         self._combo = CenteredCombo()
+        captionLabel.setBuddy(self._combo)
         for team in self._teams:
             self._combo.addItem(team.label, team.id)
             self._combo.setItemData(self._combo.count() - 1, Portraits(team.images, POPUP_PORTRAIT_PX), PORTRAITS_ROLE)
