@@ -27,6 +27,7 @@ SCREEN_MARGIN = 60
 
 class RosterPicker(GuiApp):
     themed = False
+    accessKeys = True
 
     def __init__(
         self,
@@ -58,6 +59,7 @@ class RosterPicker(GuiApp):
         self._footer = self._Footer()
         self._scroll = QScrollArea()
         self._scroll.setWidgetResizable(True)
+        self._scroll.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll.setWidget(self._Tiles())
         outer.addWidget(self._hintBar)

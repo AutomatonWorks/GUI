@@ -45,6 +45,7 @@ SWITCH_CANCEL = "cancel"
 
 
 class TeamSettingsGUI(GuiApp):
+    accessKeys = True
     winWidth = WIN_WIDTH
     winHeight = WIN_HEIGHT
 
@@ -85,6 +86,7 @@ class TeamSettingsGUI(GuiApp):
         outer.addWidget(self._AccountBar())
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidget(self._CardGrid())
         outer.addWidget(scroll, 1)
@@ -99,8 +101,10 @@ class TeamSettingsGUI(GuiApp):
         row = QHBoxLayout(bar)
         row.setContentsMargins(*BAR_MARGINS)
         row.setSpacing(BAR_SPACING)
-        row.addWidget(QLabel(self.T("team_settings.account", "Account")))
+        accountLabel = QLabel(self.T("team_settings.account", "Account"))
+        row.addWidget(accountLabel)
         self._accountCombo = QComboBox()
+        accountLabel.setBuddy(self._accountCombo)
         self._accountCombo.setFixedWidth(ACCOUNT_COMBO_WIDTH)
         for section in self._accounts:
             self._accountCombo.addItem(DisplayAccountName(self.file, section), section)
@@ -134,8 +138,10 @@ class TeamSettingsGUI(GuiApp):
         row = QHBoxLayout(bar)
         row.setContentsMargins(*BAR_MARGINS)
         row.setSpacing(BAR_SPACING)
-        row.addWidget(QLabel(self.T("team_settings.default_team", "Default team used")))
+        defaultLabel = QLabel(self.T("team_settings.default_team", "Default team used"))
+        row.addWidget(defaultLabel)
         self._defaultCombo = QComboBox()
+        defaultLabel.setBuddy(self._defaultCombo)
         self._defaultCombo.setFixedWidth(DEFAULT_COMBO_WIDTH)
         self._defaultCombo.currentIndexChanged.connect(self._RefreshSaveEnabled)
         row.addWidget(self._defaultCombo)

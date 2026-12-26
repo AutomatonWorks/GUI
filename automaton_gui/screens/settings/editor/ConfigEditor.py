@@ -50,6 +50,8 @@ FIT_FRAME_ALLOWANCE = 4
 # reading values in field_values.py and the schema rules in field_rules.py.
 
 class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
+    accessKeys = True
+
     def __init__(
         self,
         file: str | Path,
@@ -155,6 +157,7 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
     def _Page(self, cols: list[list[Section]]) -> QScrollArea:
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
+        scroll.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
         content = QWidget()

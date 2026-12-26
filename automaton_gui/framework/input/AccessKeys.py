@@ -65,6 +65,8 @@ class PaintsAccessKey:
     """For a QPushButton that paints its own text: Alt + key clicks it and text() stays the plain label."""
 
     accessKey = ""
+    # a key this button always has, whatever its text; it is painted without Alt too
+    fixedKey = ""
 
     def AccessText(self) -> str:
         """The text the key is picked from; "" gives the button a digit."""

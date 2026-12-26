@@ -92,6 +92,7 @@ class TeamSettingsCard(QFrame):
         grid.setVerticalSpacing(FIELD_GRID_SPACING)
         self.slotLabel = QLabel(t("team_settings.slot", "Squad preset slot"))
         self.slot = self._Spin(SLOT_MIN, SLOT_MAX)
+        self.slotLabel.setBuddy(self.slot)
         grid.addWidget(self.slotLabel, 0, 0)
         grid.addWidget(self.slot, 0, 1)
         self.mindscapeLabel: QLabel | None = None
@@ -100,6 +101,7 @@ class TeamSettingsCard(QFrame):
             self.mindscapeLabel = QLabel(
                 t("team_settings.mindscape", "{name} mindscape", name=self.team.mindscapeLabel))
             self.mindscape = self._Spin(MINDSCAPE_MIN, MINDSCAPE_MAX)
+            self.mindscapeLabel.setBuddy(self.mindscape)
             grid.addWidget(self.mindscapeLabel, 1, 0)
             grid.addWidget(self.mindscape, 1, 1)
         grid.setColumnStretch(2, 1)

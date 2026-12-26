@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from automaton_gui.framework.layout.TabOrder import TabBefore
 from automaton_gui.framework.layout.Window import GuiApp
 from automaton_gui.framework.NotchButton import FooterButton
 from automaton_gui.framework.Widgets import MakeButton
@@ -63,6 +64,7 @@ ACCOUNT_COMBO_MIN_WIDTH = 200
 
 
 class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
+    accessKeys = True
     winWidth = 920
     winHeight = 700
 
@@ -129,6 +131,7 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
         outer.addWidget(self._top)
         self._scroll = QScrollArea()
         self._scroll.setWidgetResizable(True)
+        self._scroll.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         outer.addWidget(self._scroll, 1)
         self._bottom = self._BottomBar()
@@ -173,7 +176,9 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
         self._removeBtn = MakeButton(self.T("common.remove", "Remove"))
         self._removeBtn.clicked.connect(self._Remove)
 
-        row.addWidget(QLabel(self.T("account.account_label", "Account")))
+        accountLabel = QLabel(self.T("account.account_label", "Account"))
+        accountLabel.setBuddy(self._accountCombo)
+        row.addWidget(accountLabel)
         row.addWidget(self._accountCombo)
         row.addWidget(self._addBtn)
         row.addWidget(self._removeBtn)
@@ -185,13 +190,13 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
         row = QHBoxLayout(bar)
         row.setContentsMargins(*BAR_MARGINS)
         row.setSpacing(BAR_SPACING)
-        cancel = FooterButton(self.T("common.cancel", "Cancel"))
-        cancel.clicked.connect(self.close)
+        self._cancelBtn = FooterButton(self.T("common.cancel", "Cancel"))
+        self._cancelBtn.clicked.connect(self.close)
         self._saveBtn = FooterButton(self.T("common.save", "Save"), primary=True)
         self._saveBtn.clicked.connect(self.Save)
         row.addStretch(1)
         row.addWidget(self._saveBtn)
-        row.addWidget(cancel)
+        row.addWidget(self._cancelBtn)
         return bar
 
     # ---- account selection ----
@@ -234,7 +239,9 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
         self._rowVisibility = {}
         self._raw = {}
         self._presetButtons = {}
-        self._scroll.setWidget(self._AccountForm(section))  # deletes the old form
+        form = self._AccountForm(section)
+        self._scroll.setWidget(form)  # deletes the old form
+        TabBefore(form, [self._saveBtn, self._cancelBtn])
         for name, s in self.settings.items():
             self._LoadValue(name, s, IniRead(self.file, section, s.key, str(s.default)))
         self._WireRules()

@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.config.SharedKeys import TEAM_HOVER_DEFAULT, TEAM_HOVER_KEY
+from automaton_gui.framework.layout.TabOrder import ChainTabOrder
 from automaton_gui.framework.layout.Window import FIXED_SIZE_DIALOG_FLAGS, GuiApp
 from automaton_gui.framework.Portrait import FittingPortraitPx, Portraits
 from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
@@ -233,6 +234,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
                 self._FillGrid(grid, new)
                 self._sections[index] = new
         self._ShowFilledSections()
+        ChainTabOrder([grid.itemAt(index).widget() for grid in self._grids for index in range(grid.count())])
 
     def RefreshHoverStyle(self) -> None:
         self.SetSections(list(self._sections))

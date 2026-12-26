@@ -95,6 +95,10 @@ class HotkeyEdit(QLineEdit):
         if not self._listening:
             self._ShowIdle()
 
+    @property
+    def capturesKeys(self) -> bool:
+        return self._listening
+
     def StartListening(self) -> None:
         if self._listening:
             return

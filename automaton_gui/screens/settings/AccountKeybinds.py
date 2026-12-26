@@ -57,6 +57,7 @@ class AccountKeybindsEditor(IniEditor):
         label = QLabel(self.T("keybinds.editing_for", "Editing keybinds for"))
         ApplyFont(label, BAR_FONT_SIZE, bold=True)
         combo = QComboBox()
+        label.setBuddy(combo)
         combo.setMinimumWidth(ACCOUNT_COMBO_WIDTH)
         for section in self._accounts:
             combo.addItem(DisplayAccountName(self._accountsFile, section), section)

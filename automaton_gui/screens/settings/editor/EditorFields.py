@@ -84,12 +84,18 @@ class SettingFields:
         """The setting's label and field, both carrying its help as a tooltip."""
         label = QLabel(s.label)
         fieldWidget = self._Field(name, s)
+        self._SetBuddy(label, name, s)
         if s.help:
             label.setToolTip(s.help)
             fieldWidget.setToolTip(s.help)
             # a composite field (password, file) keeps its input apart from the container
             self._controls[name].setToolTip(s.help)
         return label, fieldWidget
+
+    # The key fields go without an Alt key: a keybinds page has more of them than there are keys
+    def _SetBuddy(self, label: QLabel, name: str, s: Setting) -> None:
+        if s.type not in KEY_TYPES:
+            label.setBuddy(self._controls[name])
 
     def _Grid(self, sec: Section) -> QWidget:
         block = QWidget()
@@ -162,6 +168,7 @@ class SettingFields:
         fieldWidget = self._Field(name, s)
         # a checkbox carries no text; the form label is the setting label
         label = QLabel(s.label)
+        self._SetBuddy(label, name, s)
         if s.help:
             label.setToolTip(s.help)
         form.addRow(label, fieldWidget)

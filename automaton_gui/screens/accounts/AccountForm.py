@@ -79,7 +79,9 @@ class AccountForm:
         pairs = [self._AccountPair(section, shared) for shared in rowSettings]
         if any((s.key == PRESET_SKIP_KEY) for s in rowSettings):
             stageLabel = QLabel(self.T("account_settings.preset_stage.label", "Stage"))
-            pairs.insert(0, (stageLabel, self._BuildPresetStageButton(section)))
+            stageButton = self._BuildPresetStageButton(section)
+            stageLabel.setBuddy(stageButton)
+            pairs.insert(0, (stageLabel, stageButton))
         columns = [(FIRST_LABEL_COLUMN, FIRST_FIELD_COLUMN), (SECOND_LABEL_COLUMN, SECOND_FIELD_COLUMN)]
         for (label, widget), (labelColumn, fieldColumn) in zip(pairs, columns):
             grid.addWidget(label, row, labelColumn, LEFT_ALIGNED)

@@ -62,7 +62,7 @@ class GuiApp(QMainWindow):
     winHeight: int = gc.WINDOW_DEFAULT_HEIGHT
     themed: bool = True
     autoShow: bool = False
-    # holding Alt shows a key for every control (not for windows that capture hotkeys)
+    # holding Alt shows a key for every control
     accessKeys: bool = False
 
     def __init__(

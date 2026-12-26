@@ -81,7 +81,8 @@ class NotchButton(PaintsAccessKey, QPushButton):
         self.DrawLabel(painter, textRect, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap)
 
     def _PaintKeyBadge(self, painter: QPainter) -> None:
-        if not self.accessKey:
+        key = self.accessKey or self.fixedKey
+        if not key:
             return
         corner = self.KeyBadgeCorner()
         badge = QRectF(corner.x(), corner.y(), KEY_BADGE_PX, KEY_BADGE_PX)
@@ -89,10 +90,10 @@ class NotchButton(PaintsAccessKey, QPushButton):
         font = QFont(self.font())
         font.setPointSize(KEY_BADGE_FONT_SIZE)
         font.setBold(True)
-        font.setUnderline(True)
+        font.setUnderline(bool(self.accessKey))
         painter.setFont(font)
         painter.setPen(QColor(HexOf(theme.palette.primaryFg)))
-        painter.drawText(badge, int(Qt.AlignmentFlag.AlignCenter), self.accessKey)
+        painter.drawText(badge, int(Qt.AlignmentFlag.AlignCenter), key)
 
     def _PaintPlain(self, painter: QPainter, outline: QPainterPath, lit: bool) -> int:
         palette = theme.palette

@@ -10,7 +10,6 @@ from automaton_gui.preview.Fakes import FAKE_DEFAULTS, FAKE_STAGES, FAKE_TYPES
 from automaton_gui.screens.accounts.AccountSelect import AccountButton, AccountSelectGUI
 from automaton_gui.screens.battery.Refill import RefillGUI
 from automaton_gui.screens.Confirm import ConfirmGUI
-from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
 from automaton_gui.screens.stages.StageModel import BONUS_CHOOSE, BonusConfig, EnergyConfig
 from automaton_gui.screens.stages.StageSelect import StageSelectGUI
 from automaton_gui.screens.stages.StageTeam import TeamChoice, TeamOption
@@ -93,7 +92,7 @@ def test_AccountsArePickedByNumber(qapp):
     window = _Shown(qapp, AccountSelectGUI({"accounts": accounts}, picked.append, lambda: None))
     _HoldAlt(window)
     buttons = window.findChildren(AccountButton)
-    assert [button.shortcut().toString() for button in buttons] == ["Alt+1", "Alt+2"]
+    assert [button.shortcut().toString() for button in buttons] == ["Alt+3", "Alt+5"]
     assert not window.findChildren(QMenuBar)
     _Press(window, buttons[1])
     QTest.qWait(200)
@@ -117,7 +116,3 @@ def test_RefillFieldsAreReachedByTheirNames(qapp):
         _HoldAlt(window)
         _Press(window, spin)
         assert spin.hasFocus()
-
-
-def test_WindowsThatCaptureHotkeysLeaveAltAlone():
-    assert not IniEditor.accessKeys

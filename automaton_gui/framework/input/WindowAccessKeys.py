@@ -29,7 +29,7 @@ class WindowAccessKeys(QObject):
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         kind = event.type()
         if kind == QEvent.Type.KeyPress:
-            if (event.key() == Qt.Key.Key_Alt) and isinstance(watched, QWidget) and (watched.window() is self._window):
+            if (event.key() == Qt.Key.Key_Alt) and self._IsForWindow(watched):
                 self._Show()
         elif kind == QEvent.Type.ShortcutOverride:
             if self._shown and (event.key() != Qt.Key.Key_Alt):
@@ -41,10 +41,20 @@ class WindowAccessKeys(QObject):
             self._Hide()
         return False
 
+    # A field capturing a hotkey needs Alt for itself
+    def _IsForWindow(self, watched: QObject) -> bool:
+        return (isinstance(watched, QWidget) and (watched.window() is self._window)
+                and not getattr(watched, "capturesKeys", False))
+
     def _Show(self) -> None:
         self._shown = True
-        controls = _Controls(self._window.centralWidget())
-        keys = AssignKeys([_Text(control) for control in controls], _MenuKeys(self._window))
+        everyControl = _Controls(self._window.centralWidget())
+        fixed = [control for control in everyControl if getattr(control, "fixedKey", "")]
+        for control in fixed:
+            _SetKey(control, control.fixedKey)
+        controls = [control for control in everyControl if control not in fixed]
+        taken = _MenuKeys(self._window) | {control.fixedKey for control in fixed}
+        keys = AssignKeys([_Text(control) for control in controls], taken)
         for control, key in zip(controls, keys):
             _SetKey(control, key)
 

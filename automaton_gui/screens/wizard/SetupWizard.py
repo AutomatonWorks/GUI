@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from PySide6.QtWidgets import QHBoxLayout, QMessageBox, QStackedWidget, QVBoxLayout, QWidget
 
+from automaton_gui.framework.layout.TabOrder import TabBefore
 from automaton_gui.framework.layout.Window import GuiApp
 from automaton_gui.framework.NotchButton import FooterButton
 from automaton_gui.framework.Widgets import Separator
@@ -28,6 +29,7 @@ class SetupWizard(GuiApp):
     """The first-run setup: one step at a time over copies of the settings files. Finish hands the copies
     (and the imported backup, if any) to the automaton, which writes them; closing ends the automaton."""
 
+    accessKeys = True
     winWidth = WIN_WIDTH
     winHeight = WIN_HEIGHT
 
@@ -105,6 +107,7 @@ class SetupWizard(GuiApp):
         page = self._steps[index].Build()
         self._stack.addWidget(page)
         self._stack.setCurrentWidget(page)
+        TabBefore(page, [self._backBtn, self._nextBtn])
         if old is not None:
             self._stack.removeWidget(old)
             old.deleteLater()

@@ -6,6 +6,7 @@ from PySide6.QtCore import QPointF, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
+from automaton_gui.framework.FittedLabel import FittedLabel
 from automaton_gui.framework.layout.Window import GuiApp
 from automaton_gui.framework.NotchButton import KEY_BADGE_PX, FooterButton, NotchButton
 from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
@@ -28,13 +29,16 @@ NAME_FONT_SIZE = 12
 SMALL_FONT_SIZE = 8
 MAIL_FONT_SIZE = 9
 STAGE_FONT_SIZE = 9
-# keeps the key label clear of the cut corner
-KEY_RIGHT_PAD = 10
+# keeps the server clear of the cut corner
+SERVER_RIGHT_PAD = 10
 IMAGE_WIDTH = 84
 IMAGE_HEIGHT = 36
+STAGE_NAME_LINES = 2
+# room for one line and a stage with a two line name, so the cards of every game are the same size
+CARD_HEIGHT = 132
 
 # AccountSelectGUI: the accounts the game has, as notch buttons in a grid. The game sends
-# {accounts: [{slot, name, mail, key, current, details}], strings}; details is None or
+# {accounts: [{slot, name, mail, server, current, details}], strings}; details is None or
 # {lines: [[label, value]], image, caption: [line, ...]}, which each game fills in its own way.
 # A click replies `account_chosen {slot}`; closing without one replies `gui_closed {which: "accounts"}`.
 
@@ -42,10 +46,18 @@ IMAGE_HEIGHT = 36
 def _Label(text: str, size: int, *, bold: bool = False, subtle: bool = False, accent: bool = False) -> QLabel:
     label = QLabel(text)
     ApplyFont(label, size, bold=bold)
-    if subtle:
-        label.setProperty("subtle", True)
     if accent:
         label.setProperty("role", "accent")
+    return _Styled(label, subtle)
+
+
+def _Fitted(text: str, size: int, *, bold: bool = False, subtle: bool = False, lines: int = 1) -> QLabel:
+    return _Styled(FittedLabel(text, size, bold=bold, lines=lines), subtle)
+
+
+def _Styled(label: QLabel, subtle: bool) -> QLabel:
+    if subtle:
+        label.setProperty("subtle", True)
     # clicks go through to the button underneath
     label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
     return label
@@ -70,27 +82,28 @@ def _StageImage(path: str) -> QLabel | None:
 
 
 class AccountButton(NotchButton):
-    """One account: name, key and masked mail, then whatever details the game sent. The logged in
-    account keeps the accent edge."""
+    """One account: name, server and masked mail, then whatever details the game sent. The slot number sits
+    in the corner and is its Alt key. The logged in account keeps the accent edge."""
 
     def __init__(self, account: dict, loggedInText: str) -> None:
         super().__init__()
         self._current = bool(account.get("current"))
+        self.fixedKey = str(account["slot"])
         self.setAccessibleName(account.get("name", ""))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
-        # cards on one row share its height
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(*CARD_MARGINS)
         layout.setSpacing(CARD_SPACING)
         layout.addLayout(self._TopRow(account, loggedInText))
-        layout.addWidget(_Label(account.get("mail", ""), MAIL_FONT_SIZE, subtle=True))
+        layout.addWidget(_Fitted(account.get("mail", ""), MAIL_FONT_SIZE, subtle=True))
         details = account.get("details")
         if details:
             layout.addWidget(self._Rule())
             for label, value in details.get("lines", []):
                 layout.addLayout(self._Line(label, value))
-            layout.addLayout(self._Stage(details))
+            if details.get("caption"):
+                layout.addLayout(self._Stage(details))
         layout.addStretch(1)
 
     # QPushButton sizes itself from its text, not from a child layout
@@ -106,13 +119,13 @@ class AccountButton(NotchButton):
 
     def _TopRow(self, account: dict, loggedInText: str) -> QHBoxLayout:
         row = QHBoxLayout()
-        row.setContentsMargins(0, 0, KEY_RIGHT_PAD, 0)
+        row.setContentsMargins(0, 0, SERVER_RIGHT_PAD, 0)
         row.setSpacing(8)
-        row.addWidget(_Label(account.get("name", ""), NAME_FONT_SIZE, bold=True))
+        row.addWidget(_Fitted(account.get("name", ""), NAME_FONT_SIZE, bold=True))
         if self._current:
             row.addWidget(_Label(loggedInText, SMALL_FONT_SIZE, bold=True, accent=True))
         row.addStretch(1)
-        row.addWidget(_Label(account.get("key", ""), SMALL_FONT_SIZE, subtle=True))
+        row.addWidget(_Label(account.get("server", ""), SMALL_FONT_SIZE, subtle=True))
         return row
 
     @staticmethod
@@ -128,7 +141,7 @@ class AccountButton(NotchButton):
         row = QHBoxLayout()
         row.setSpacing(6)
         row.addWidget(_Label(label, SMALL_FONT_SIZE, subtle=True))
-        row.addWidget(_Label(value, STAGE_FONT_SIZE))
+        row.addWidget(_Fitted(value, STAGE_FONT_SIZE))
         row.addStretch(1)
         return row
 
@@ -141,10 +154,13 @@ class AccountButton(NotchButton):
             row.addWidget(image)
         text = QVBoxLayout()
         text.setSpacing(0)
-        caption = details.get("caption", [])
-        for index, line in enumerate(caption):
-            last = (index == (len(caption) - 1))
-            text.addWidget(_Label(line, STAGE_FONT_SIZE if last else SMALL_FONT_SIZE, subtle=not last))
+        text.addStretch(1)
+        *above, name = details["caption"]
+        for line in above:
+            text.addWidget(_Fitted(line, SMALL_FONT_SIZE, subtle=True))
+        nameLines = STAGE_NAME_LINES if details.get("lines") else (STAGE_NAME_LINES + 1)
+        text.addWidget(_Fitted(name, STAGE_FONT_SIZE, lines=nameLines))
+        text.addStretch(1)
         row.addLayout(text, 1)
         return row
 
@@ -189,10 +205,15 @@ class AccountSelectGUI(GuiApp):
         grid = QGridLayout()
         grid.setSpacing(GRID_SPACING)
         loggedIn = self._labels.get("logged_in", "Logged in")
-        for index, account in enumerate(self._accounts):
-            button = AccountButton(account, loggedIn)
+        buttons = [AccountButton(account, loggedIn) for account in self._accounts]
+        cardHeight = max([CARD_HEIGHT, *(button.sizeHint().height() for button in buttons)])
+        for index, (account, button) in enumerate(zip(self._accounts, buttons, strict=True)):
+            button.setFixedHeight(cardHeight)
             button.clicked.connect(lambda _=False, slot=int(account["slot"]): self._Pick(slot))
             grid.addWidget(button, index // GRID_COLUMNS, index % GRID_COLUMNS)
+        # an empty column loses its spacing, which would widen the cards
+        for col in range(len(buttons), GRID_COLUMNS):
+            grid.addWidget(QWidget(), 0, col)
         for col in range(GRID_COLUMNS):
             grid.setColumnStretch(col, 1)
         root.addLayout(grid)
