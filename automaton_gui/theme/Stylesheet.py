@@ -16,6 +16,7 @@ from automaton_gui.theme.Palettes import Darken, HexOf, Mix, Palette
 # and BuildStylesheet concatenates the groups.
 
 NOT_WORKING_RED = 0xC42B1C
+NOT_WORKING_TINT = 0.4
 
 
 def _ArrowTriangle(size: int, direction: str) -> QPolygonF:
@@ -128,7 +129,7 @@ class ChromeColors:
             # a faint accent tint for selection backgrounds that still reads on either mode
             selection=HexOf(Mix(p.surface, p.accent, 0.35)),
             notWorking=HexOf(NOT_WORKING_RED),
-            notWorkingTint=HexOf(Mix(p.surface, NOT_WORKING_RED, 0.4)),
+            notWorkingTint=HexOf(Mix(p.surface, NOT_WORKING_RED, NOT_WORKING_TINT)),
             disabledFg=HexOf(Mix(p.text, p.bg, 0.55)),
             handle=HexOf(Mix(p.bg, p.subtle, 0.5)),
             arrow=_ArrowPng(subtle),

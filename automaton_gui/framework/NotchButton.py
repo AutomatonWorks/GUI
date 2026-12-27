@@ -95,11 +95,17 @@ class NotchButton(PaintsAccessKey, QPushButton):
         painter.setPen(QColor(HexOf(theme.palette.primaryFg)))
         painter.drawText(badge, int(Qt.AlignmentFlag.AlignCenter), key)
 
+    def _PlainFill(self, lit: bool) -> int:
+        return theme.palette.hover if lit else theme.palette.surface
+
+    def _PlainEdge(self) -> int:
+        return theme.palette.border
+
     def _PaintPlain(self, painter: QPainter, outline: QPainterPath, lit: bool) -> int:
         palette = theme.palette
         accent = QColor(HexOf(palette.accent))
-        painter.fillPath(outline, QColor(HexOf(palette.hover if lit else palette.surface)))
-        painter.setPen(QPen(accent if lit else QColor(HexOf(palette.border)), 1))
+        painter.fillPath(outline, QColor(HexOf(self._PlainFill(lit))))
+        painter.setPen(QPen(accent if lit else QColor(HexOf(self._PlainEdge())), 1))
         painter.drawPath(outline)
         if lit:
             painter.fillRect(QRectF(1, self.height() - 1 - HOVER_UNDERLINE_PX, self.width() - 2, HOVER_UNDERLINE_PX), accent)

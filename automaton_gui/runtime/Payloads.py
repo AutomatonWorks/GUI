@@ -83,7 +83,8 @@ def ParseLaunchOptions(data: dict) -> tuple[list, list]:
     from automaton_gui.screens.launch.Launch import LaunchItem, TeamItem
 
     options = [
-        LaunchItem(o["id"], o["label"], o.get("tip", ""), bool(o.get("preset", 0)), o.get("badge", ""))
+        LaunchItem(o["id"], o["label"], o.get("tip", ""), bool(o.get("preset", 0)), o.get("badge", ""),
+                   bool(o.get("notWorking", 0)))
         for o in data.get("options", [])
     ]
     teams = [TeamItem(t["id"], t["label"]) for t in data.get("teams", [])]

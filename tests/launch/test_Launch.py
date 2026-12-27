@@ -3,9 +3,11 @@ from PySide6.QtCore import QEvent
 
 from automaton_gui.preview.Fakes import FAKE_OPTIONS, FAKE_STAGES, FAKE_TEAMS, FAKE_TYPES, FakeConfig
 from automaton_gui.runtime.Game import PRESET_SKIP_KEY, PRESET_STAGE_KEY, PRESET_TYPE_KEY
+from automaton_gui.runtime.Payloads import ParseLaunchOptions
 from automaton_gui.screens.launch import PresetRow
 from automaton_gui.screens.launch.Launch import LaunchGUI, LaunchItem, OpenLaunchGui
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.theme.Stylesheet import NOT_WORKING_RED
 
 
 class FakeReply:
@@ -28,6 +30,13 @@ def test_BadgeIsPaintedNotAddedToTheLabel(qapp):
     assert [b.text() for b in window._buttons] == ["Full farm", "Open"]
     assert window._buttons[0]._badge == "x3"
     assert window._buttons[1]._badge == ""
+
+
+def test_OnlyTheModesSentAsNotWorkingAreRed(qapp):
+    options, _ = ParseLaunchOptions({"options": [
+        {"id": "open", "label": "Open"}, {"id": "farm", "label": "Farm", "notWorking": 1}]})
+    window = LaunchGUI(options)
+    assert [button._PlainEdge() == NOT_WORKING_RED for button in window._buttons] == [False, True]
 
 
 def test_ClickingAModeButtonSelectsThatMode(qapp):
