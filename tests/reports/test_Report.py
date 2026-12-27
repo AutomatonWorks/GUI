@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QPlainTextEdit, QPushButton
 
 from automaton_gui.App import GuiHost
 from automaton_gui.ipc.Protocol import Message
-from automaton_gui.screens.Report import OpenReportGui, ReportGUI
+from automaton_gui.screens.Report import COLOR_FAILED, OpenReportGui, ReportGUI
 
 
 def _Dismissals():
@@ -36,6 +36,15 @@ def _ButtonTexts(window):
 def test_ItemTextIsOnePlainLine(qapp):
     assert ReportGUI._ItemText({"name": "Mail", "detail": "3 claimed"}) == "Mail: 3 claimed"
     assert ReportGUI._ItemText({"name": "Training", "detail": ""}) == "Training"
+
+
+def test_OnlyAFailedLineIsRed(qapp):
+    items = [{"status": status, "name": status, "detail": ""}
+             for status in ("done", "locked", "nothing", "failed", "info")]
+    window = ReportGUI({**_Payload(), "items": items})
+    texts = {label.text(): label for label in window.findChildren(QLabel)}
+    red = [item["name"] for item in items if COLOR_FAILED in texts[item["name"]].styleSheet()]
+    assert red == ["failed"]
 
 
 def test_NoErrorOnlyOkButton(qapp):

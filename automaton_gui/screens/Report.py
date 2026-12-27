@@ -173,6 +173,8 @@ class ReportGUI(ResultDialog):
         text = QLabel(self._ItemText(item))
         text.setWordWrap(True)
         ApplyFont(text, BODY_FONT_SIZE, bold=status == "failed")
+        if status == "failed":
+            text.setStyleSheet(f"color: {COLOR_FAILED};")
         line.addWidget(text, 1)
         return line
 
