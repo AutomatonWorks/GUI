@@ -16,6 +16,8 @@ from automaton_gui.theme.Palettes import Darken, HexOf, Mix, Palette
 # and BuildStylesheet concatenates the groups.
 
 NOT_WORKING_RED = 0xC42B1C
+DONE_GREEN = 0x3FA66B
+DONE_TINT = 0.4
 NOT_WORKING_TINT = 0.4
 
 
@@ -102,6 +104,8 @@ class ChromeColors:
     selection: str
     notWorking: str
     notWorkingTint: str
+    done: str
+    doneTint: str
     disabledFg: str
     handle: str
     arrow: str
@@ -130,6 +134,8 @@ class ChromeColors:
             selection=HexOf(Mix(p.surface, p.accent, 0.35)),
             notWorking=HexOf(NOT_WORKING_RED),
             notWorkingTint=HexOf(Mix(p.surface, NOT_WORKING_RED, NOT_WORKING_TINT)),
+            done=HexOf(DONE_GREEN),
+            doneTint=HexOf(Mix(p.surface, DONE_GREEN, DONE_TINT)),
             disabledFg=HexOf(Mix(p.text, p.bg, 0.55)),
             handle=HexOf(Mix(p.bg, p.subtle, 0.5)),
             arrow=_ArrowPng(subtle),
@@ -219,6 +225,13 @@ def _ButtonRules(c: ChromeColors) -> str:
     }}
     QPushButton[chip="true"][notWorking="true"]:checked {{
         background-color: {c.notWorking};
+    }}
+    QPushButton[chip="true"][done="true"] {{
+        background-color: {c.doneTint};
+        border-color: {c.done};
+    }}
+    QPushButton[chip="true"][done="true"]:checked {{
+        background-color: {c.done};
     }}
     QPushButton[chip="true"][focused="true"] {{
         border: {gc.CHROME_FOCUS_WIDTH}px solid {c.text};

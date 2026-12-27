@@ -187,7 +187,8 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
 
         self._typeChips = TypeChips()
         for stageType in self._types:
-            self._typeChips.AddChip(stageType.name, stageType.id, stageType.badge, stageType.notWorking)
+            self._typeChips.AddChip(stageType.name, stageType.id, stageType.badge, stageType.notWorking,
+                                    bool(stageType.unavailable))
         root.addWidget(self._typeChips)
 
         columns = QHBoxLayout()

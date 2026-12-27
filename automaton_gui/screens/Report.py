@@ -17,6 +17,8 @@ from automaton_gui.framework.NotchButton import FooterButton
 from automaton_gui.framework.Widgets import ApplyFont, DetailHeader, HeaderLayout
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.screens.ClipboardCopy import CopyFenced, CopyLastRunLog
+from automaton_gui.theme.Palettes import HexOf
+from automaton_gui.theme.Stylesheet import DONE_GREEN
 
 # ---- layout constants (edit these to restyle this screen) ----
 ROOT_SPACING = 14
@@ -41,7 +43,7 @@ ITEM_BADGE_SPACING = 6
 SECTION_TITLE_FONT_SIZE = 10
 ACCOUNT_FONT_SIZE = 12
 BADGE_FAMILIES = ["Segoe UI Symbol", "DejaVu Sans", "Arial Unicode MS"]
-COLOR_DONE = "#3FA66B"
+COLOR_DONE = HexOf(DONE_GREEN)
 COLOR_FAILED = "#D9534F"
 COLOR_MUTED = "#8A8A8A"
 

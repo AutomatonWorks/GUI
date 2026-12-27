@@ -31,6 +31,7 @@ def ParseStageTables(rawTypes: list, rawStages: dict, rawBadges: dict):
             bonusMode=t.get("bonusMode", BONUS_HIDDEN),
             bonusStep=t.get("bonusStep", 0),
             unavailable=t.get("unavailable", ""),
+            note=t.get("note", ""),
             badge=typeBadges.get(str(t["id"]), ""),
             presetAllowed=bool(t.get("presetAllowed", 1)),
             quickFarm=bool(t.get("quickFarm", 0)),

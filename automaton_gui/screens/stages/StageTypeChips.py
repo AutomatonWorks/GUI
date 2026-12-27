@@ -17,7 +17,7 @@ CHIP_FONT_SIZE = 10
 CHIP_HEIGHT = 30
 CHIP_PAD_X = 14
 CHIP_SPACING = 6
-NOT_WORKING_FG = "#FFFFFF"
+COLORED_FG = "#FFFFFF"
 
 
 class TypeChip(PaintsAccessKey, QPushButton):
@@ -25,14 +25,15 @@ class TypeChip(PaintsAccessKey, QPushButton):
 
     keyPicked = Signal()
 
-    def __init__(self, name: str, typeID: int, badge: str, notWorking: bool) -> None:
+    def __init__(self, name: str, typeID: int, badge: str, notWorking: bool, isDone: bool) -> None:
         super().__init__(name)
         self.typeID = typeID
         self.badge = badge
-        self.notWorking = notWorking
+        self.isColored = notWorking or isDone
         self.setCheckable(True)
         self.setProperty("chip", True)
         self.setProperty("notWorking", notWorking)
+        self.setProperty("done", isDone and (not notWorking))
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         ApplyFont(self, CHIP_FONT_SIZE)
@@ -63,7 +64,7 @@ class TypeChip(PaintsAccessKey, QPushButton):
         option.text = ""
         painter.drawControl(QStyle.ControlElement.CE_PushButton, option)
         pal = theme.palette
-        checkedColor = NOT_WORKING_FG if self.notWorking else HexOf(pal.primaryFg)
+        checkedColor = COLORED_FG if self.isColored else HexOf(pal.primaryFg)
         color = QColor(checkedColor if self.isChecked() else HexOf(pal.text))
         metrics = QFontMetrics(self.font())
         textWidth = metrics.horizontalAdvance(self.text())
@@ -91,8 +92,9 @@ class TypeChips(QWidget):
         self._group.idToggled.connect(self._OnToggled)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
-    def AddChip(self, name: str, typeID: int, badge: str = "", notWorking: bool = False) -> None:
-        chip = TypeChip(name, typeID, badge, notWorking)
+    def AddChip(self, name: str, typeID: int, badge: str = "", notWorking: bool = False,
+                isDone: bool = False) -> None:
+        chip = TypeChip(name, typeID, badge, notWorking, isDone)
         self._group.addButton(chip, len(self._chips))
         self._chips.append(chip)
         chip.keyPicked.connect(self.keyPicked)

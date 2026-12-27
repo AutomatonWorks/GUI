@@ -368,8 +368,9 @@ class StageAmountPanel:
     def _RefreshBreakdown(self) -> None:
         stageType = self._CurrentType()
         blocked = stageType is not None and bool(stageType.unavailable)
-        self._unavailableNote.setText(stageType.unavailable if blocked else "")
-        self._unavailableNote.setVisible(blocked)
+        note = (stageType.unavailable or stageType.note) if (stageType is not None) else ""
+        self._unavailableNote.setText(note)
+        self._unavailableNote.setVisible(note != "")
         applies = (stageType is not None and not blocked
                    and stageType.unit == ENERGY and stageType.step > 0)
         self._optimize.setVisible(game_conf.OPTIMIZE_RUNS and applies and stageType.unitsAdjustable)

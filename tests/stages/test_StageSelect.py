@@ -515,6 +515,23 @@ def test_UnavailableTypeBlocksTheRun(qapp):
     assert window._start.isEnabled()
 
 
+def test_ATypeAtItsLimitIsGreenUnlessItDoesNotWork(qapp):
+    types = [*_LockedTypes(), replace(HSR_TYPES[0], id=9, unavailable="Weekly Limit Reached", notWorking=True)]
+    window = _HsrWindow(types=types)
+    chips = [window._typeChips.Chip(index) for index in range(window._typeChips.count())]
+    assert [chip.property("done") for chip in chips] == [False, True, False]
+
+
+def test_TheNoteOfATypeStandsUnderItsAmount(qapp):
+    types, _ = ParseStageTables([{"id": 2, "name": "Calyx"}, {"id": 6, "name": "Echo", "note": "2 of 3 left"}], {}, {})
+    window = _HsrWindow(typeID=6, types=types)
+    assert window._unavailableNote.text() == "2 of 3 left"
+    assert not window._unavailableNote.isHidden()
+    assert window._amount.isEnabled()
+    window._SelectTypeById(2)
+    assert window._unavailableNote.isHidden()
+
+
 def test_UnavailableTypeCanStillBeSavedAsPreset(qapp):
     window = _HsrWindow(typeID=6, types=_LockedTypes(), preset=True)
     assert window._start.isEnabled()
