@@ -100,6 +100,11 @@ class Display:
     height: int
     primary: bool
 
+    @property
+    def name(self) -> str:
+        """The label without "Display N: "."""
+        return self.label.partition(": ")[2]
+
 
 def ListDisplays() -> list[Display]:
     """Every monitor as "Display N: Name" with its desktop size, in EnumDisplayMonitors order."""

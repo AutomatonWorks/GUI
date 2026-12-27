@@ -5,6 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QCursor, QMouseEvent
 from PySide6.QtWidgets import (
     QDialog,
     QGridLayout,
@@ -16,6 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.config.SharedKeys import TEAM_HOVER_DEFAULT, TEAM_HOVER_KEY
+from automaton_gui.framework.layout.Anchor import CenterWindow
 from automaton_gui.framework.layout.TabOrder import ChainTabOrder
 from automaton_gui.framework.layout.Window import FIXED_SIZE_DIALOG_FLAGS, GuiApp
 from automaton_gui.framework.Portrait import FittingPortraitPx, Portraits
@@ -27,6 +29,7 @@ from automaton_gui.runtime.I18n import T
 from automaton_gui.runtime.Version import VersionedTitle
 from automaton_gui.screens.About import FOOTER_CORNER_MARGINS, WithVersionFooter
 from automaton_gui.screens.accounts.AccountSelect import AccountSelectGUI
+from automaton_gui.screens.launch.GameWindowBox import GameWindowBox
 from automaton_gui.screens.launch.MacroButton import MacroButton, TeamButton
 from automaton_gui.screens.launch.PresetRow import PresetRowMixin
 from automaton_gui.screens.launch.TeamHover import HoverStyle, HoverStyleOf, TeamArt
@@ -103,6 +106,8 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         onRefresh: Callable[[], None] | None = None,
         onOpenAccounts: Callable[[], None] | None = None,
         onChooseAccount: Callable[[int], None] | None = None,
+        onGameWindow: Callable[[dict], None] | None = None,
+        gameWindow: dict | None = None,
     ) -> None:
         self._sections = list(sections)
         self._onChoose = onChoose
@@ -110,6 +115,9 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._onRefresh = onRefresh
         self._onOpenAccounts = onOpenAccounts
         self._onChooseAccount = onChooseAccount
+        self._onGameWindow = onGameWindow
+        self._gameWindow = gameWindow or {}
+        self._gameWindowBox: GameWindowBox | None = None
         self._accountSelect: AccountSelectGUI | None = None
         self._config = config
         self._hoverStyle = self._SavedHoverStyle()
@@ -175,7 +183,33 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._ShowFilledSections()
 
         root.addStretch(1)
-        self.setCentralWidget(WithVersionFooter(central))
+        # only the menu whose macro side answers for the game's window has the button
+        windowButton = None
+        if self._onGameWindow is not None:
+            windowButton = QPushButton()
+        self.setCentralWidget(WithVersionFooter(central, windowButton))
+        if windowButton is not None:
+            self._gameWindowBox = GameWindowBox(windowButton, self.centralWidget(), self._onGameWindow, self._strings)
+            self._gameWindowBox.ShowOnButton(self._gameWindow)
+
+    def ShowGameWindow(self, state: dict) -> None:
+        if self._gameWindowBox is not None:
+            self._gameWindowBox.Answer(state)
+
+    def FollowGame(self) -> None:
+        """Over the game on its new monitor and in front, the mouse on the same spot of the menu as before."""
+        mouse = QCursor.pos()
+        before = self.frameGeometry()
+        CenterWindow(self)
+        # a mouse the user took elsewhere meanwhile stays there
+        if before.contains(mouse):
+            QCursor.setPos(self.frameGeometry().topLeft() + (mouse - before.topLeft()))
+        self.BringToFront()
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if self._gameWindowBox is not None:
+            self._gameWindowBox.hide()
+        super().mousePressEvent(event)
 
     def _SectionBox(self, section: MacroSection) -> QWidget:
         box = QWidget()
@@ -430,6 +464,7 @@ def OpenMacroGui(
     which: str = "macro",
     showPresetRow: bool = False,
     showAccountSwitcher: bool = True,
+    gameWindow: dict | None = None,
 ) -> MacroMenu:
     """Show the MacroMenu and map its outcome onto the WM_COPYDATA catalog: a pick
     replies `macro_chosen {id, run}` (run=true on double-click / run-now), an account
@@ -451,6 +486,9 @@ def OpenMacroGui(
     def OnChooseAccount(slot: int) -> None:
         reply("account_chosen", {"slot": slot})
 
+    def OnGameWindow(change: dict) -> None:
+        notify(Message(type="game_window", data=change))
+
     window = MacroMenu(
         sections,
         onChoose=OnChoose,
@@ -458,6 +496,8 @@ def OpenMacroGui(
         onRefresh=OnRefresh if which == "macro" else None,
         onOpenAccounts=OnOpenAccounts,
         onChooseAccount=OnChooseAccount,
+        onGameWindow=OnGameWindow if which == "macro" else None,
+        gameWindow=gameWindow,
         config=config,
         title=title,
         heading=heading,

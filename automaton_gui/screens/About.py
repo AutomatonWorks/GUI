@@ -22,6 +22,7 @@ from automaton_gui.system.SystemReport import Section, Sections, SectionsText
 FOOTER_FONT_SIZE = 10
 FOOTER_SEPARATOR = "  |  "
 FOOTER_CORNER_MARGINS = (0, 0, 8, 4)
+FOOTER_CORNER_WIDGET_MARGINS = (8, 0, 0, 4)
 
 ABOUT_DIALOG_WIDTH = 400
 ABOUT_ROOT_MARGINS = (20, 15, 20, 15)
@@ -42,16 +43,24 @@ def VersionFooter() -> QLabel:
     return footer
 
 
-def WithVersionFooter(content: QWidget) -> QWidget:
+def WithVersionFooter(content: QWidget, corner: QWidget | None = None) -> QWidget:
     """`content` above the update strip (hidden without an update) and the version footer, the footer in the
-    window's bottom right corner outside its margins."""
+    window's bottom right corner outside its margins and `corner` across from it."""
     wrapper = QWidget()
     layout = QVBoxLayout(wrapper)
     layout.setContentsMargins(*FOOTER_CORNER_MARGINS)
     layout.setSpacing(0)
     layout.addWidget(content, 1)
     layout.addWidget(UpdateStrip(wrapper))
-    layout.addWidget(VersionFooter(), 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom)
+    if corner is None:
+        layout.addWidget(VersionFooter(), 0, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignBottom)
+        return wrapper
+    row = QHBoxLayout()
+    row.setContentsMargins(*FOOTER_CORNER_WIDGET_MARGINS)
+    row.addWidget(corner)
+    row.addStretch(1)
+    row.addWidget(VersionFooter(), 0, Qt.AlignmentFlag.AlignBottom)
+    layout.addLayout(row)
     return wrapper
 
 

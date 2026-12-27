@@ -185,7 +185,7 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
     displays = ListDisplays()
 
     def ResolutionChoices(displayPath: object) -> list:
-        return [gameDefault, *_ResolutionsFitting(_TargetDisplay(displays, str(displayPath)))]
+        return [gameDefault, *ResolutionsFitting(_TargetDisplay(displays, str(displayPath)))]
 
     def OnDisplayChange(editor, section: str, displayPath: object) -> None:
         editor.SetChoices(f"{section}.launch_resolution", ResolutionChoices(displayPath))
@@ -205,7 +205,7 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
             "launch_resolution",
             Gt("launch_resolution.label", "Launch resolution"),
             # every resolution so any saved one loads; the display's onChange narrows the list right after
-            [gameDefault, *_ResolutionsFitting(None)],
+            [gameDefault, *ResolutionsFitting(None)],
             default=conf.Default("General", "launch_resolution"),
             fill=True,
             help=Gt("launch_resolution.help", "Resolution the game starts at.") + "\n" + unlockerNote,
@@ -227,7 +227,16 @@ def _TargetDisplay(displays: list[Display], path: str) -> Display | None:
     return None
 
 
-def _ResolutionsFitting(display: Display | None) -> list:
+def ResolutionName(resolution: str) -> str:
+    """"UW-QHD" for "3440x1440", the size itself when it has no name."""
+    for _aspect, members in LAUNCH_RESOLUTIONS:
+        for name, width, height in members:
+            if resolution == f"{width}x{height}":
+                return name
+    return resolution
+
+
+def ResolutionsFitting(display: Display | None) -> list:
     """LAUNCH_RESOLUTIONS no bigger than the monitor's desktop, all of them when its size is unknown."""
     known = (display is not None) and (display.width > 0)
     choices = []

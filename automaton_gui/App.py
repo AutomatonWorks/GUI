@@ -87,6 +87,8 @@ class GuiHost:
             "quit": self._OnQuit,
             "macro_sections": self._OnMacroSections,
             "macro_accounts": self._OnMacroAccounts,
+            "game_window": self._OnGameWindow,
+            "game_moved": self._OnGameMoved,
             "tray_menu": self._OnTrayMenu,
             "tray_action": self._OnTrayAction,
             "prepare_stage_select": self._OnPrepareStageSelect,
@@ -196,6 +198,7 @@ class GuiHost:
             which=data.get("which", "macro"),
             showPresetRow=data.get("preset_row", False),
             showAccountSwitcher=data.get("account_switcher", True),
+            gameWindow=data.get("game_window"),
         )
 
     def _OnUpdateStatus(self, message: Message, reply: Reply) -> None:
@@ -223,6 +226,17 @@ class GuiHost:
         if menu is not None:
             menu.SetSections(ParseMacroSections(message.data))
             menu.SetLocks(message.data.get("config", {}).get("locks", []))
+
+    def _OnGameWindow(self, message: Message, reply: Reply) -> None:
+        # The answer to the menu's Display button and to every pick in its box
+        menu = self._ShownMacroMenu()
+        if menu is not None:
+            menu.ShowGameWindow(message.data)
+
+    def _OnGameMoved(self, message: Message, reply: Reply) -> None:
+        menu = self._ShownMacroMenu()
+        if menu is not None:
+            menu.FollowGame()
 
     def _OnMacroAccounts(self, message: Message, reply: Reply) -> None:
         # The answer to the menu's Account switcher button, or to an open switcher whose accounts were edited
