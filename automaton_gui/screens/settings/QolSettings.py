@@ -6,8 +6,10 @@ from __future__ import annotations
 from automaton_gui.config.Inischema import IniFile
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.settings.schema.SettingsSchema import (
+    BoolSetting,
     GameKeySetting,
     GridSection,
+    LabeledSection,
     Section,
     Setting,
     SettingTab,
@@ -39,6 +41,16 @@ def QolButtonsTab(conf: IniFile, strings: dict | None = None, *extraSections: Se
     gridHelp = "Moves the selection in item grids and side menus."
     return Tab(
         T(strings, "keybinds.tab_qol", "QoL buttons"),
+        LabeledSection(
+            QOL_SECTION,
+            "",
+            BoolSetting(
+                "qol_enabled",
+                T(strings, "keybinds.qol_enabled", "Enable QoL buttons"),
+                default=conf.Default(QOL_SECTION, "qol_enabled"),
+                help=T(strings, "keybinds.qol_enabled_help", "Off, these keys do nothing and no key hints are shown."),
+            ),
+        ),
         GridSection(
             QOL_SECTION,
             T(strings, "keybinds.section_qol_menus", "Menus"),

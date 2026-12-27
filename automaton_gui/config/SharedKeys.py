@@ -66,6 +66,7 @@ def TeamHoverKeys() -> list[Key]:
 def QoLKeys() -> list[Key]:
     """[QoLKeys]: keys the automaton answers on game menus, drawn as key hints. Read through QoLKey."""
     return [
+        Key("qol_enabled", 1, "Answer the QoL keys on game menus and draw their key hints. Value: 1 or 0"),
         Key("qol_up", "w"),
         Key("qol_down", "s"),
         Key("qol_left", "a"),
