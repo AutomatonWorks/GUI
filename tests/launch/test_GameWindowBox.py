@@ -236,3 +236,14 @@ def test_AClickBesideTheBoxClosesIt(qapp, sent):
     assert box.isVisible()
     QTest.mouseClick(menu.centralWidget(), Qt.MouseButton.LeftButton)
     assert box.isHidden()
+
+
+def test_AWindowsResolutionChangeAsksForTheState(qapp, sent):
+    menu, box = _Opened(sent, FULL)
+    box._DisplaysChanged()
+    assert [message.data for message in sent] == [{}]
+    menu.ShowGameWindow(SMALL)
+    _Pick(box._resolution, "3440x1440")
+    sent.clear()
+    box._DisplaysChanged()
+    assert sent == []

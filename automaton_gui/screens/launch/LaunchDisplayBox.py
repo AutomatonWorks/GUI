@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.launch.GameWindowBox import GameWindowBox
-from automaton_gui.screens.settings.GeneralTabs import NATIVE_RESOLUTION, ResolutionName
+from automaton_gui.screens.settings.GeneralTabs import NATIVE_RESOLUTION, RelistDisplays, ResolutionName
 from automaton_gui.screens.settings.schema.ChoiceGroups import FillCombo, IndexOfValue
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import NormalizeChoices
@@ -42,6 +42,12 @@ class LaunchDisplayBox(GameWindowBox):
         self._ListResolutions(display, self._Saved(RESOLUTION))
         self._borderless.setChecked(self._Saved(BORDERLESS).strip() == "1")
         self._ShowPicked()
+
+    def _DisplaysChanged(self) -> None:
+        RelistDisplays(self._settings[DISPLAY])
+        self._monitor.clear()
+        FillCombo(self._monitor, self._settings[DISPLAY])
+        self.Reload()
 
     def _Saved(self, key: str) -> str:
         return IniRead(self._confFile, SECTION, key, str(self._settings[key].default))

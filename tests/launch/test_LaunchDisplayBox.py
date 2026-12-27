@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
@@ -143,3 +145,18 @@ def test_ClickingBesideTheBoxClosesIt(qapp, conf):
     QTest.mouseClick(menu.centralWidget(), Qt.MouseButton.LeftButton, pos=menu.centralWidget().rect().topLeft())
     assert box.isHidden()
     assert menu.isVisible()
+
+
+def test_AWindowsResolutionChangeUpdatesTheOpenBoxAndSavesNothing(qapp, conf, monkeypatch):
+    _Save(conf, ULTRAWIDE.path, "3440x1440")
+    _menu, box = _Menu(conf)
+    box._button.click()
+    monkeypatch.setattr(GeneralTabs, "ListDisplays", lambda: [replace(ULTRAWIDE, width=1920, height=1080)])
+    box._DisplaysChanged()
+    assert box.isVisible()
+    assert box._monitor.count() == 2
+    assert IndexOfValue(box._resolution, "3440x1440") == -1
+    assert _Saved(conf)[:2] == (ULTRAWIDE.path, "3440x1440")
+    monkeypatch.setattr(GeneralTabs, "ListDisplays", lambda: [ULTRAWIDE, FHD])
+    box._DisplaysChanged()
+    assert _Shown(box) == (ULTRAWIDE.path, "3440x1440", False)

@@ -13,6 +13,7 @@ from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.settings.GeneralTabs import ResolutionName, ResolutionsFitting
 from automaton_gui.screens.settings.schema.ChoiceGroups import FillCombo, IndexOfValue
 from automaton_gui.screens.settings.schema.SettingsSchema import ChoiceSetting
+from automaton_gui.system.DisplayWatch import DisplayWatch
 from automaton_gui.theme.Palettes import HexOf, Mix
 from automaton_gui.theme.Theme import theme
 
@@ -58,6 +59,7 @@ class GameWindowBox(QWidget):
         # the menu closes the box on a click beside it
         self.setAttribute(Qt.WidgetAttribute.WA_NoMousePropagation, True)
         self._Build()
+        DisplayWatch(self, self._DisplaysChanged)
 
     def _Build(self) -> None:
         root = QVBoxLayout(self)
@@ -132,6 +134,11 @@ class GameWindowBox(QWidget):
             self._closeTimer.start()
             return
         self.hide()
+
+    # the answer lists the monitors anew; the one to a change under way does too
+    def _DisplaysChanged(self) -> None:
+        if not self._changing:
+            self._onChange({})
 
     def _HasMouse(self) -> bool:
         mouse = QCursor.pos()

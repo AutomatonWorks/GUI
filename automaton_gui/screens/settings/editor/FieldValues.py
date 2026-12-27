@@ -81,6 +81,16 @@ class FieldValues:
         combo.blockSignals(False)
         self._RefreshSaveEnabled()
 
+    def RefillChoices(self, name: str, value: object) -> None:
+        """The setting's choices again with `value` chosen, without running its onChange."""
+        combo = self._controls[name]
+        self._raw[name] = value
+        combo.blockSignals(True)
+        combo.clear()
+        FillCombo(combo, self.settings[name])
+        self._ChooseValue(combo, self.settings[name], value)
+        combo.blockSignals(False)
+
     # ---- values: resolve / dirty ----
     def ValueOf(self, name: str) -> object:
         s = self.settings[name]

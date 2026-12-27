@@ -14,6 +14,7 @@ from automaton_gui.screens.settings.schema.SettingsSchema import (
     ChoiceSetting,
     FileSetting,
     LabeledSection,
+    NormalizeChoices,
     Section,
     Setting,
     SettingTab,
@@ -185,7 +186,6 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
 
     lastUsed = ("", Gt("launch_default", "Last used"))
     unlockerNote = Gt("launch_unlocker_note", "Not applied when Genshin starts through the FPS Unlocker, which has its own settings.")
-    displays = ListDisplays()
 
     def ResolutionChoices(display: Display | None) -> list:
         nativeSize = f"{display.width}x{display.height}" if ((display is not None) and (display.width > 0)) else ""
@@ -193,13 +193,13 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
         return [lastUsed, native, *ResolutionsFitting(display)]
 
     def OnDisplayChange(editor, section: str, displayPath: object) -> None:
-        editor.SetChoices(f"{section}.launch_resolution", ResolutionChoices(_TargetDisplay(displays, str(displayPath))))
+        editor.SetChoices(f"{section}.launch_resolution", ResolutionChoices(_TargetDisplay(ListDisplays(), str(displayPath))))
 
     return [
         ChoiceSetting(
             "launch_display",
             Gt("launch_display.label", "Launch display"),
-            [lastUsed, *((d.path, d.label) for d in displays)],
+            [lastUsed, *((d.path, d.label) for d in ListDisplays())],
             default=conf.Default("General", "launch_display"),
             fill=True,
             placeholder=Gt("launch_display.missing", "Saved monitor (not connected)"),
@@ -222,6 +222,11 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
             help=Gt("launch_borderless.help", "Start the game as a window without borders instead of fullscreen.") + "\n" + unlockerNote,
         ),
     ]
+
+
+def RelistDisplays(display: Setting) -> None:
+    """The connected monitors as the launch display's choices, after its "Last used"."""
+    NormalizeChoices(display, [(display.values[0], display.labels[0]), *((d.path, d.label) for d in ListDisplays())])
 
 
 def _TargetDisplay(displays: list[Display], path: str) -> Display | None:

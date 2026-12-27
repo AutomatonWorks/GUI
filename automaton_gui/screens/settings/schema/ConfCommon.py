@@ -9,6 +9,7 @@ from automaton_gui.screens.accounts.AccountsFile import ACCOUNT_PREFIX, DisplayA
 from automaton_gui.screens.launch.GameExe import ExeProblem
 from automaton_gui.screens.settings.AccountKeybinds import AccountKeybindsEditor
 from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
+from automaton_gui.screens.settings.LaunchDisplayFollow import FollowDisplays
 from automaton_gui.screens.settings.schema.SharedSettings import DevSection
 
 # The generic parts of the two conf editors (ConfSchemas.ahk2's ConfSchema +
@@ -55,7 +56,7 @@ def GeneralEditor(
                              names=game_conf.GAME_EXE_NAMES)
         return {GAME_EXE_FIELD: problem} if problem else {}
 
-    return IniEditor(
+    editor = IniEditor(
         file,
         schema,
         columns=1,
@@ -67,6 +68,8 @@ def GeneralEditor(
         onCancel=onCancel,
         parent=parent,
     )
+    FollowDisplays(editor)
+    return editor
 
 
 def KeybindsEditor(

@@ -1,10 +1,13 @@
+from dataclasses import replace
+
 import pytest
 
 from automaton_gui.config.Displays import Display
 from automaton_gui.FakeGame import GameConf
-from automaton_gui.screens.settings import GeneralTabs
+from automaton_gui.screens.settings import GeneralTabs, LaunchDisplayFollow
 from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
 from automaton_gui.screens.settings.GeneralTabs import LaunchDisplaySettings
+from automaton_gui.screens.settings.LaunchDisplayFollow import FollowDisplays
 from automaton_gui.screens.settings.schema.ChoiceGroups import NOTE_ROLE, IndexOfValue
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import SettingSection
@@ -102,3 +105,56 @@ def test_ASavedResolutionTheMonitorCannotFitIsClearedOnSave(qapp, tmp_path):
     assert editor.IsDirty()
     editor.Save()
     assert IniRead(conf, "General", "launch_resolution") == ""
+
+
+def _Followed(monkeypatch, editor):
+    watches = []
+    monkeypatch.setattr(LaunchDisplayFollow, "DisplayWatch", lambda _parent, onChange: watches.append(onChange))
+    FollowDisplays(editor)
+
+    def Change(*displays):
+        monkeypatch.setattr(GeneralTabs, "ListDisplays", lambda: list(displays))
+        watches[0]()
+    return Change
+
+
+def test_AWindowsResolutionChangeUpdatesTheListAndKeepsTheEdits(qapp, tmp_path, monkeypatch):
+    editor = _Editor(tmp_path / "d.conf")
+    change = _Followed(monkeypatch, editor)
+    resolution = editor._controls["General.launch_resolution"]
+    _Pick(resolution, "1920x1080")
+    editor._controls["General.launch_borderless"].setChecked(True)
+    change(replace(ULTRAWIDE, width=1920, height=1080), FHD)
+    assert _Options(resolution) == ["", "native", "1920x1080"]
+    assert (resolution.currentData(), editor.ValueOf("General.launch_borderless")) == ("1920x1080", 1)
+
+
+def test_AResolutionComesBackOnceItFitsAgain(qapp, tmp_path, monkeypatch):
+    conf = tmp_path / "d.conf"
+    IniApply(conf, {("General", "launch_display"): ULTRAWIDE.path, ("General", "launch_resolution"): "3440x1440"})
+    small = replace(ULTRAWIDE, width=1920, height=1080)
+    monkeypatch.setattr(GeneralTabs, "ListDisplays", lambda: [small])
+    editor = _Editor(conf)
+    change = _Followed(monkeypatch, editor)
+    resolution = editor._controls["General.launch_resolution"]
+    assert resolution.currentData() == ""
+    for _ in range(2):
+        change(ULTRAWIDE)
+        assert resolution.currentData() == "3440x1440"
+        assert not editor.IsDirty()
+        change(small)
+        assert resolution.currentData() == ""
+
+
+def test_AMonitorPluggedInAgainIsChosenAgain(qapp, tmp_path, monkeypatch):
+    conf = tmp_path / "d.conf"
+    IniApply(conf, {("General", "launch_display"): FHD.path})
+    editor = _Editor(conf)
+    change = _Followed(monkeypatch, editor)
+    display = editor._controls["General.launch_display"]
+    change(ULTRAWIDE)
+    assert _Options(display) == ["", ULTRAWIDE.path]
+    assert display.currentIndex() == -1
+    assert not editor.IsDirty()
+    change(ULTRAWIDE, FHD)
+    assert display.currentData() == FHD.path

@@ -8,6 +8,7 @@ from automaton_gui.framework.feedback.ErrorBubble import ErrorBubble
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.screens.launch.GameExe import ExeProblem
 from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
+from automaton_gui.screens.settings.LaunchDisplayFollow import FollowDisplays
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import LabeledSection
 from automaton_gui.screens.wizard.WizardStep import StepPage, WizardStep
@@ -100,6 +101,7 @@ class GameStep(WizardStep):
         self._launch = IniEditor(self.ctx.staging.conf,
                                  [LabeledSection(GENERAL, "", *game_conf.LaunchOptions(self.ctx.strings))],
                                  strings=self.ctx.strings, embedded=True)
+        FollowDisplays(self._launch)
         column.addWidget(self._launch)
         column.addStretch(1)
         return page
