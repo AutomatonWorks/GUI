@@ -57,10 +57,11 @@ def _Settings(menu):
 
 
 @pytest.mark.parametrize("display, resolution, text", [
-    ("", "", "Display: Game default"),
+    ("", "", "Display: Last used"),
     (FHD.path, "1920x1080", "Display: FHD (FHD)"),
-    (ULTRAWIDE.path, "", "Display: Ultrawide (Game default)"),
-    ("", "3440x1440", "Display: Game default (UW-QHD)"),
+    (ULTRAWIDE.path, "", "Display: Ultrawide (Last used)"),
+    (FHD.path, "native", "Display: FHD (Native resolution)"),
+    ("", "3440x1440", "Display: Last used (UW-QHD)"),
     ("path-unplugged", "1920x1080", "Display: Saved monitor (not connected)"),
 ])
 def test_TheButtonShowsWhatIsSaved(qapp, conf, display, resolution, text):

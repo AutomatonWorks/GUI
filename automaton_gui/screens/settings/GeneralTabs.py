@@ -34,6 +34,9 @@ LAUNCH_RESOLUTIONS = [
     ("16:10", [("WQXGA", 2560, 1600), ("WUXGA", 1920, 1200)]),
 ]
 
+# launch_resolution's value for the monitor's own size, read when the game starts
+NATIVE_RESOLUTION = "native"
+
 
 def GeneralTabs(
     conf: IniFile,
@@ -180,21 +183,23 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
     def Gt(key: str, default: str) -> str:
         return T(strings, f"general_settings.{key}", default)
 
-    gameDefault = ("", Gt("launch_default", "Game default"))
+    lastUsed = ("", Gt("launch_default", "Last used"))
     unlockerNote = Gt("launch_unlocker_note", "Not applied when Genshin starts through the FPS Unlocker, which has its own settings.")
     displays = ListDisplays()
 
-    def ResolutionChoices(displayPath: object) -> list:
-        return [gameDefault, *ResolutionsFitting(_TargetDisplay(displays, str(displayPath)))]
+    def ResolutionChoices(display: Display | None) -> list:
+        nativeSize = f"{display.width}x{display.height}" if ((display is not None) and (display.width > 0)) else ""
+        native = (NATIVE_RESOLUTION, Gt("launch_native", "Native resolution"), nativeSize)
+        return [lastUsed, native, *ResolutionsFitting(display)]
 
     def OnDisplayChange(editor, section: str, displayPath: object) -> None:
-        editor.SetChoices(f"{section}.launch_resolution", ResolutionChoices(displayPath))
+        editor.SetChoices(f"{section}.launch_resolution", ResolutionChoices(_TargetDisplay(displays, str(displayPath))))
 
     return [
         ChoiceSetting(
             "launch_display",
             Gt("launch_display.label", "Launch display"),
-            [gameDefault, *((d.path, d.label) for d in displays)],
+            [lastUsed, *((d.path, d.label) for d in displays)],
             default=conf.Default("General", "launch_display"),
             fill=True,
             placeholder=Gt("launch_display.missing", "Saved monitor (not connected)"),
@@ -205,7 +210,7 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
             "launch_resolution",
             Gt("launch_resolution.label", "Launch resolution"),
             # every resolution so any saved one loads; the display's onChange narrows the list right after
-            [gameDefault, *ResolutionsFitting(None)],
+            ResolutionChoices(None),
             default=conf.Default("General", "launch_resolution"),
             fill=True,
             help=Gt("launch_resolution.help", "Resolution the game starts at.") + "\n" + unlockerNote,
@@ -220,7 +225,7 @@ def LaunchDisplaySettings(conf: IniFile, strings: dict | None = None) -> list[Se
 
 
 def _TargetDisplay(displays: list[Display], path: str) -> Display | None:
-    """The chosen monitor; with "Game default" the primary one, where the game opens unless told otherwise."""
+    """The chosen monitor; with "Last used" the primary one, where the game opens unless told otherwise."""
     for display in displays:
         if (display.path == path) if path else display.primary:
             return display

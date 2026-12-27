@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.launch.GameWindowBox import GameWindowBox
-from automaton_gui.screens.settings.GeneralTabs import ResolutionName
+from automaton_gui.screens.settings.GeneralTabs import NATIVE_RESOLUTION, ResolutionName
 from automaton_gui.screens.settings.schema.ChoiceGroups import FillCombo, IndexOfValue
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import NormalizeChoices
@@ -48,7 +48,7 @@ class LaunchDisplayBox(GameWindowBox):
 
     def _ListResolutions(self, display: str, chosen: str) -> None:
         self._settings[DISPLAY].onChange(self, SECTION, display)
-        # a size the monitor does not fit becomes "Game default", like in General settings
+        # a size the monitor does not fit becomes "Last used", like in General settings
         self._resolution.setCurrentIndex(max(IndexOfValue(self._resolution, chosen), 0))
 
     def SetChoices(self, _name: str, choices: list) -> None:
@@ -65,7 +65,8 @@ class LaunchDisplayBox(GameWindowBox):
             # without "Display N: "
             monitor = monitor.partition(": ")[2]
         if connected and (resolution or self._monitor.currentData()):
-            size = ResolutionName(resolution) if resolution else self._resolution.currentText()
+            isSize = resolution not in ("", NATIVE_RESOLUTION)
+            size = ResolutionName(resolution) if isSize else self._resolution.currentText()
             text = T(self._strings, "game_window.button_state", "Display: {monitor} ({resolution})", monitor=monitor, resolution=size)
         else:
             text = T(self._strings, "game_window.button_monitor", "Display: {monitor}", monitor=monitor)

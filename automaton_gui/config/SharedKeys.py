@@ -17,7 +17,7 @@ def XxmiKeys() -> list[Key]:
 def LaunchDisplayKeys() -> list[Key]:
     note = "Not applied when Genshin starts through the FPS Unlocker, which has its own settings."
     return [
-        Key("launch_resolution", "", f"Resolution the game starts at, as WIDTHxHEIGHT (e.g. 2560x1440). Empty = the game's own. {note}"),
+        Key("launch_resolution", "", f"Resolution the game starts at, as WIDTHxHEIGHT (e.g. 2560x1440). native = the monitor's. Empty = the game's own. {note}"),
         Key("launch_display", "", f"Device path of the monitor the game starts on, picked in the settings window. Empty = the game's own. {note}"),
         Key("launch_borderless", 0, f"Start the game as a borderless window. Value: 1 or 0. {note}"),
     ]

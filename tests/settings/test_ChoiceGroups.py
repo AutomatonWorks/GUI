@@ -53,7 +53,7 @@ def test_LaunchResolutionsAreGroupedByAspectLargestFirst(qapp, tmp_path, monkeyp
     editor = IniEditor(tmp_path / "r.conf", [SettingSection("General", *LaunchDisplaySettings(GameConf.CONF))])
     combo = editor._controls["General.launch_resolution"]
     assert _Rows(combo) == [
-        "Game default",
+        "Last used", "Native resolution",
         "21:9", "3440x1440", "2560x1080",
         "16:9", "3840x2160", "2560x1440", "1920x1080",
         "16:10", "2560x1600", "1920x1200",
