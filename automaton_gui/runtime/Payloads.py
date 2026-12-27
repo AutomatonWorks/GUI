@@ -35,6 +35,7 @@ def ParseStageTables(rawTypes: list, rawStages: dict, rawBadges: dict):
             presetAllowed=bool(t.get("presetAllowed", 1)),
             quickFarm=bool(t.get("quickFarm", 0)),
             quickFarmOn=bool(t.get("quickFarmOn", 0)),
+            notWorking=bool(t.get("notWorking", 0)),
         )
         for t in rawTypes
     ]

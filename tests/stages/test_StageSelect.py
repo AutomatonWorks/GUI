@@ -401,6 +401,13 @@ def test_TheQuickFarmFieldsAreParsed():
     assert [(stageType.quickFarm, stageType.quickFarmOn) for stageType in types] == [(True, True), (False, False)]
 
 
+def test_OnlyTheTypesSentAsNotWorkingAreRed(qapp):
+    types, _ = ParseStageTables([{"id": 2, "name": "Calyx"}, {"id": 6, "name": "Echo", "notWorking": 1}], {}, {})
+    window = _HsrWindow(types=types)
+    chips = [window._typeChips.Chip(index) for index in range(window._typeChips.count())]
+    assert [chip.property("notWorking") for chip in chips] == [False, True]
+
+
 def _StepperButtons(window):
     return window._stepper.findChildren(QPushButton)
 

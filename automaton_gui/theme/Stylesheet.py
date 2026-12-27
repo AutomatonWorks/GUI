@@ -15,6 +15,8 @@ from automaton_gui.theme.Palettes import Darken, HexOf, Mix, Palette
 # stylesheet string, so each control group below gets the same derived colors
 # and BuildStylesheet concatenates the groups.
 
+NOT_WORKING_RED = 0xC42B1C
+
 
 def _ArrowTriangle(size: int, direction: str) -> QPolygonF:
     """The arrow triangle for a `size` px square canvas (3..13 wide, 6..11 tall
@@ -97,6 +99,8 @@ class ChromeColors:
     primaryFg: str
     accentPressed: str
     selection: str
+    notWorking: str
+    notWorkingTint: str
     disabledFg: str
     handle: str
     arrow: str
@@ -123,6 +127,8 @@ class ChromeColors:
             accentPressed=HexOf(Darken(p.accent, 0.85)),
             # a faint accent tint for selection backgrounds that still reads on either mode
             selection=HexOf(Mix(p.surface, p.accent, 0.35)),
+            notWorking=HexOf(NOT_WORKING_RED),
+            notWorkingTint=HexOf(Mix(p.surface, NOT_WORKING_RED, 0.4)),
             disabledFg=HexOf(Mix(p.text, p.bg, 0.55)),
             handle=HexOf(Mix(p.bg, p.subtle, 0.5)),
             arrow=_ArrowPng(subtle),
@@ -205,6 +211,13 @@ def _ButtonRules(c: ChromeColors) -> str:
     QPushButton[chip="true"]:checked {{
         background-color: {c.accent};
         border-color: {c.accent};
+    }}
+    QPushButton[chip="true"][notWorking="true"] {{
+        background-color: {c.notWorkingTint};
+        border-color: {c.notWorking};
+    }}
+    QPushButton[chip="true"][notWorking="true"]:checked {{
+        background-color: {c.notWorking};
     }}
     QPushButton[chip="true"][focused="true"] {{
         border: {gc.CHROME_FOCUS_WIDTH}px solid {c.text};

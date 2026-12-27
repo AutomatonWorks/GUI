@@ -17,6 +17,7 @@ CHIP_FONT_SIZE = 10
 CHIP_HEIGHT = 30
 CHIP_PAD_X = 14
 CHIP_SPACING = 6
+NOT_WORKING_FG = "#FFFFFF"
 
 
 class TypeChip(PaintsAccessKey, QPushButton):
@@ -24,12 +25,14 @@ class TypeChip(PaintsAccessKey, QPushButton):
 
     keyPicked = Signal()
 
-    def __init__(self, name: str, typeID: int, badge: str) -> None:
+    def __init__(self, name: str, typeID: int, badge: str, notWorking: bool) -> None:
         super().__init__(name)
         self.typeID = typeID
         self.badge = badge
+        self.notWorking = notWorking
         self.setCheckable(True)
         self.setProperty("chip", True)
+        self.setProperty("notWorking", notWorking)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         ApplyFont(self, CHIP_FONT_SIZE)
@@ -60,7 +63,8 @@ class TypeChip(PaintsAccessKey, QPushButton):
         option.text = ""
         painter.drawControl(QStyle.ControlElement.CE_PushButton, option)
         pal = theme.palette
-        color = QColor(HexOf(pal.primaryFg if self.isChecked() else pal.text))
+        checkedColor = NOT_WORKING_FG if self.notWorking else HexOf(pal.primaryFg)
+        color = QColor(checkedColor if self.isChecked() else HexOf(pal.text))
         metrics = QFontMetrics(self.font())
         textWidth = metrics.horizontalAdvance(self.text())
         left = (self.width() - textWidth - self._BadgeWidth()) / 2
@@ -87,8 +91,8 @@ class TypeChips(QWidget):
         self._group.idToggled.connect(self._OnToggled)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
-    def AddChip(self, name: str, typeID: int, badge: str = "") -> None:
-        chip = TypeChip(name, typeID, badge)
+    def AddChip(self, name: str, typeID: int, badge: str = "", notWorking: bool = False) -> None:
+        chip = TypeChip(name, typeID, badge, notWorking)
         self._group.addButton(chip, len(self._chips))
         self._chips.append(chip)
         chip.keyPicked.connect(self.keyPicked)

@@ -48,6 +48,8 @@ class StageType:
     # The type can be farmed without a fight: shows the Quick Farm toggle, quickFarmOn is how it starts.
     quickFarm: bool = False
     quickFarmOn: bool = False
+    # The type is not automated yet: its chip is red.
+    notWorking: bool = False
 
 
 @dataclass(frozen=True)
