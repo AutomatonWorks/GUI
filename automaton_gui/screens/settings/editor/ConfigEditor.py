@@ -265,6 +265,16 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
         if self._fit:
             self._FitToContent()
 
+    # The stored values of `names` again, in the schema's order: the launch display narrows the resolutions after it.
+    def ReloadValues(self, names: list[str]) -> None:
+        wanted = [name for name in self.settings if name in names]
+        for name in wanted:
+            s = self.settings[name]
+            section, key = name.split(".", 1)
+            self._LoadValue(name, s, self.ReadValue(section, key, s.default))
+        for name in wanted:
+            self._baseline[name] = str(self.ValueOf(name))
+
     def _FitToContent(self) -> None:
         for content in self._contents:
             content.layout().activate()

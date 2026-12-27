@@ -17,6 +17,8 @@ FHD = Display("path-fhd", "Display 2: FHD", 1920, 1080, False)
 FULL = {"running": True, "busy": False, "monitor": "PATH-UW", "resolution": "3440x1440", "borderless": True, "fillsMonitor": True}
 SMALL = {**FULL, "resolution": "1920x1080", "fillsMonitor": False}
 
+MINIMIZED = {"running": False, "busy": False, "minimized": True}
+
 
 @pytest.fixture
 def sent(monkeypatch):
@@ -115,6 +117,32 @@ def test_ATitleBarIsOfferedOnlyWhereItFits(qapp, sent):
 def test_NothingCanBePickedWithoutAFreeGame(qapp, sent, state):
     _menu, box = _Opened(sent, state)
     assert not any(field.isEnabled() for field in (box._monitor, box._resolution, box._borderless))
+
+
+def test_AMinimizedGameOpensNoBox(qapp, sent):
+    _menu, box = _Opened(sent, MINIMIZED)
+    assert box.isHidden()
+    assert (box._button.text(), box._button.isEnabled()) == ("Game minimized", False)
+    box._button.click()
+    assert sent == []
+
+
+def test_HoveringFindsARestoredGame(qapp, sent):
+    menu, box = _Opened(sent, MINIMIZED)
+    QCoreApplication.sendEvent(box._button, QEvent(QEvent.Type.Enter))
+    QTest.qWait(Module.HOVER_OPEN_MS + 100)
+    assert [message.data for message in sent] == [{}]
+    menu.ShowGameWindow(SMALL)
+    assert box.isVisible()
+    assert box._button.isEnabled()
+    assert box._button.text().startswith("Display: ")
+
+
+def test_AnOpenBoxClosesWhenTheGameIsMinimized(qapp, sent):
+    menu, box = _Opened(sent, SMALL)
+    _Pick(box._resolution, "2560x1080")
+    menu.ShowGameWindow(MINIMIZED)
+    assert box.isHidden()
 
 
 def test_AnUnsupportedSizeIsShownAsItIs(qapp, sent):

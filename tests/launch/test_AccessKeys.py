@@ -80,7 +80,7 @@ def test_EveryMacroMenuControlHasItsOwnKey(qapp, config):
 
 def test_EveryLaunchMenuControlHasItsOwnKey(qapp, config):
     window = LaunchGUI(FAKE_OPTIONS, FAKE_TEAMS, config=config)
-    rowControls = 4  # account, preset stage, skip picker, team
+    rowControls = 5  # account, preset stage, skip picker, team, display
     _AssertAllReachable(window, len(window._buttons) + rowControls)
 
 

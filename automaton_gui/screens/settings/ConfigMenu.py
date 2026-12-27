@@ -119,6 +119,13 @@ def _OpenEditor(window, kind: str, factory: Callable[[], object]) -> None:
     editor.ShowCentered()
 
 
+def ReloadOpenGeneralSettings(keys: tuple[str, ...]) -> None:
+    """Shows the saved values of `keys` in an open General settings window; its other edits stay."""
+    editor = _openEditors.get("general")
+    if (editor is not None) and shiboken6.isValid(editor) and editor.isVisible():
+        editor.ReloadValues([f"General.{key}" for key in keys])
+
+
 def OpenAccountSettings(window, data: ConfigMenuData, section: str) -> None:
     """Account settings on `section`, whichever account an open one shows."""
     existing = _openEditors.get("account")
@@ -163,6 +170,9 @@ def _GeneralSettingsSaved(window, data: ConfigMenuData) -> None:
     sync = getattr(window, "_SyncAccountCombo", None)
     if sync is not None:
         sync()
+    syncDisplay = getattr(window, "SyncLaunchDisplay", None)
+    if syncDisplay is not None:
+        syncDisplay()
     refreshHover = getattr(window, "RefreshHoverStyle", None)
     if refreshHover is not None:
         refreshHover()

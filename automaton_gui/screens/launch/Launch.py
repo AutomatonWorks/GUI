@@ -3,9 +3,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QColor, QFontMetrics, QPainter
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtCore import QEvent, QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFontMetrics, QMouseEvent, QPainter
+from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from automaton_gui.framework.layout.Window import GuiApp
 from automaton_gui.framework.NotchButton import NotchButton
@@ -16,6 +16,7 @@ from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.Game import PRESET_SKIP_KEY, PRESET_TYPE_KEY
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.About import WithVersionFooter
+from automaton_gui.screens.launch.LaunchDisplayBox import LAUNCH_DISPLAY_KEYS, LaunchDisplayBox
 from automaton_gui.screens.launch.PresetRow import PresetRowMixin
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.teams.DefaultTeamRow import DefaultTeamRowMixin, TeamComboRow
@@ -132,6 +133,7 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._confirmed = False
         self._buttons: list[NotchButton] = []
         self._teamCombo: QComboBox | None = None
+        self._displayBox: LaunchDisplayBox | None = None
         self.title = T(
             config.strings if config else None, "launch.title", f"{game_conf.APP_NAME} | Launch Options"
         )
@@ -189,7 +191,31 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
             self._buttons.append(button)
             root.addWidget(button, 1)
 
-        self.setCentralWidget(WithVersionFooter(central))
+        displayButton = QPushButton() if (self._config is not None) else None
+        self.setCentralWidget(WithVersionFooter(central, displayButton))
+        if displayButton is not None:
+            self._displayBox = LaunchDisplayBox(
+                displayButton, self.centralWidget(), self._config.confFile, self._ShowInGeneralSettings, self._strings)
+
+    def _ShowInGeneralSettings(self) -> None:
+        from automaton_gui.screens.settings.ConfigMenu import ReloadOpenGeneralSettings
+
+        ReloadOpenGeneralSettings(LAUNCH_DISPLAY_KEYS)
+
+    def SyncLaunchDisplay(self) -> None:
+        if self._displayBox is not None:
+            self._displayBox.Reload()
+
+    # General settings opened from the tray saves without telling this window
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if (event.type() == QEvent.Type.ActivationChange) and self.isActiveWindow():
+            self.SyncLaunchDisplay()
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        if self._displayBox is not None:
+            self._displayBox.hide()
+        super().mousePressEvent(event)
 
     # A preset-mode click (Do dailies and battery / Do everything) picks its
     # stage IN this still-open window before replying at all: replying is

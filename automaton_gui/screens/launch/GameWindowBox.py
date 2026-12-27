@@ -7,13 +7,13 @@ from PySide6.QtGui import QColor, QCursor, QKeyEvent, QPainter, QPaintEvent, QPe
 from PySide6.QtWidgets import QApplication, QComboBox, QGridLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 from automaton_gui.config.Displays import Display, ListDisplays
-from automaton_gui.framework.ToggleSwitch import ToggleSwitch
+from automaton_gui.framework.ToggleSwitch import DISABLED_MIX, ToggleSwitch
 from automaton_gui.framework.Widgets import ApplyFont
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.settings.GeneralTabs import ResolutionName, ResolutionsFitting
 from automaton_gui.screens.settings.schema.ChoiceGroups import FillCombo, IndexOfValue
 from automaton_gui.screens.settings.schema.SettingsSchema import ChoiceSetting
-from automaton_gui.theme.Palettes import HexOf
+from automaton_gui.theme.Palettes import HexOf, Mix
 from automaton_gui.theme.Theme import theme
 
 # ---- layout constants (edit these to restyle this box) ----
@@ -26,6 +26,9 @@ BOX_HEADING_FONT_SIZE = 13
 BOX_BUTTON_GAP = 6
 # the version footer needs the rest of the row
 BUTTON_TEXT_MAX_WIDTH = 360
+# the text as small as the version footer beside it
+BUTTON_FONT_SIZE = 10
+BUTTON_PADDING = "4px 10px"
 # a mouse only passing over the button opens nothing
 HOVER_OPEN_MS = 120
 # long enough to cross the gap between the button and the box
@@ -47,6 +50,8 @@ class GameWindowBox(QWidget):
         self._changing = False
         self._openTimer = self._Timer(HOVER_OPEN_MS, self._OpenByHover)
         self._closeTimer = self._Timer(HOVER_CLOSE_MS, self._CloseWhenLeft)
+        ApplyFont(button, BUTTON_FONT_SIZE)
+        button.setStyleSheet(f"QPushButton {{ padding: {BUTTON_PADDING}; }}")
         button.clicked.connect(self._OpenByClick)
         button.installEventFilter(self)
         self.hide()
@@ -72,6 +77,10 @@ class GameWindowBox(QWidget):
             (self._T("resolution", "Resolution"), self._resolution),
             (self._T("borderless", "Borderless"), self._borderless),
         )
+        # greyed like the switch: an empty list looks usable otherwise
+        greyed = f"QComboBox:disabled {{ background-color: {HexOf(Mix(theme.palette.surface2, theme.palette.bg, DISABLED_MIX))}; }}"
+        self._monitor.setStyleSheet(greyed)
+        self._resolution.setStyleSheet(greyed)
         for row, (text, field) in enumerate(rows):
             label = QLabel(text)
             label.setBuddy(field)
@@ -129,13 +138,21 @@ class GameWindowBox(QWidget):
         return any(widget.rect().contains(widget.mapFromGlobal(mouse)) for widget in (self, self._button))
 
     def ShowOnButton(self, state: dict) -> None:
-        """"Display: MAG 346CQ (UW-QHD)", only "Display" without a game."""
+        """"Display: MAG 346CQ (UW-QHD)", "Game minimized", or only "Display" without a game."""
         self._displays = ListDisplays()
         index = self._DisplayIndex(state.get("monitor", ""))
         text = self._T("button", "Display")
-        if index >= 0:
+        minimized = state.get("minimized", False)
+        # greyed out it still gets the hover, which asks again and finds a restored game
+        self._button.setEnabled(not minimized)
+        if minimized:
+            text = self._T("minimized", "Game minimized")
+        elif index >= 0:
             text = T(self._strings, "game_window.button_state", "Display: {monitor} ({resolution})",
                      monitor=self._displays[index].name, resolution=ResolutionName(state["resolution"]))
+        self._SetButtonText(text)
+
+    def _SetButtonText(self, text: str) -> None:
         metrics = self._button.fontMetrics()
         elided = metrics.elidedText(text, Qt.TextElideMode.ElideRight, BUTTON_TEXT_MAX_WIDTH)
         self._button.setText(elided.replace("&", "&&"))
@@ -144,6 +161,10 @@ class GameWindowBox(QWidget):
     def Answer(self, state: dict) -> None:
         self._changing = False
         self.ShowOnButton(state)
+        if state.get("minimized", False):
+            self._opening = False
+            self.hide()
+            return
         if self._opening:
             self._opening = False
             self._Open(state)
@@ -162,6 +183,9 @@ class GameWindowBox(QWidget):
 
     def _Open(self, state: dict) -> None:
         self._ShowState(state)
+        self._ShowOverButton()
+
+    def _ShowOverButton(self) -> None:
         self._MoveOverButton()
         self.show()
         self.raise_()
