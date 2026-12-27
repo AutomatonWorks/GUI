@@ -51,6 +51,24 @@ def test_TheLastUseHasATooltipStillPicksAndIsLeftOutWhileLoggedIn(qapp):
     assert reply.replies == [("account_chosen", {"slot": 4})]
 
 
+def test_ALockedAccountCannotBePickedByMouseNorKey(qapp):
+    reply = FakeReply()
+    locked = {**DATA["accounts"][0], "locked": True}
+    window = OpenAccountSelectGui(reply, {"accounts": [locked, DATA["accounts"][1]]})
+    window.activateWindow()
+    qapp.processEvents()
+    button = _Buttons(window)[0]
+    QTest.mouseClick(window.windowHandle(), Qt.MouseButton.LeftButton, pos=button.mapTo(window, button.rect().center()))
+    QTest.keyPress(window, Qt.Key.Key_Alt, Qt.KeyboardModifier.AltModifier)
+    QTest.keyPress(window, Qt.Key.Key_0, Qt.KeyboardModifier.AltModifier)
+    QTest.qWait(200)
+    assert reply.replies == []
+    QTest.keyPress(window, Qt.Key.Key_4, Qt.KeyboardModifier.AltModifier)
+    QTest.qWait(200)
+    window.close()
+    assert reply.replies == [("account_chosen", {"slot": 4})]
+
+
 def test_ClosingWithoutAPickRepliesClosed(qapp):
     reply = FakeReply()
     OpenAccountSelectGui(reply, DATA).close()

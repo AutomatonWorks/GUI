@@ -4,7 +4,17 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
-from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QFrame,
+    QGraphicsOpacityEffect,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from automaton_gui.framework.FittedLabel import FittedLabel
 from automaton_gui.framework.layout.Window import GuiApp
@@ -38,9 +48,11 @@ IMAGE_HEIGHT = 36
 STAGE_NAME_LINES = 2
 # room for one line and a stage with a two line name, so the cards of every game are the same size
 CARD_HEIGHT = 132
+LOCKED_OPACITY = 0.5
 
 # AccountSelectGUI: the accounts the game has, as notch buttons in a grid. The game sends
-# {accounts: [{slot, name, mail, server, lastUsed, lastUsedAt, current, details}], strings}; details is None or
+# {accounts: [{slot, name, mail, server, lastUsed, lastUsedAt, current, locked, details}], strings}; locked is
+# the account seen in game, which cannot be picked; details is None or
 # {lines: [[label, value]], image, caption: [line, ...]}, which each game fills in its own way.
 # A click replies `account_chosen {slot}`; closing without one replies `gui_closed {which: "accounts"}`.
 
@@ -93,6 +105,8 @@ class AccountButton(NotchButton):
         self.fixedKey = str(account["slot"])
         self.setAccessibleName(account.get("name", ""))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        if account.get("locked"):
+            self._Lock()
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(*CARD_MARGINS)
@@ -107,6 +121,13 @@ class AccountButton(NotchButton):
             if details.get("caption"):
                 layout.addLayout(self._Stage(details))
         layout.addStretch(1)
+
+    def _Lock(self) -> None:
+        self.setEnabled(False)
+        self.setCursor(Qt.CursorShape.ArrowCursor)
+        faded = QGraphicsOpacityEffect(self)
+        faded.setOpacity(LOCKED_OPACITY)
+        self.setGraphicsEffect(faded)
 
     # QPushButton sizes itself from its text, not from a child layout
     def sizeHint(self) -> QSize:
