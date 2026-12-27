@@ -168,7 +168,6 @@ def test_RunsUnitFlipsAmountLabel(qapp):
     assert window._amountTitle.text() == "Energy"
     window._SelectTypeById(next(t.id for t in FAKE_TYPES if t.unit == COUNT))
     assert window._amountTitle.text() == "Runs"
-    assert window._amount.maxLength() == 1
 
 
 @pytest.mark.parametrize("confirm", ["_Confirm", "OnEnter"])

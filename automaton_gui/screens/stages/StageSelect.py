@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QIntValidator
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -14,6 +13,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from automaton_gui.framework.input.DigitsValidator import DigitsValidator
 from automaton_gui.framework.layout.Window import EnterRouter, GuiApp
 from automaton_gui.framework.Widgets import ApplyFont
 from automaton_gui.ipc import Reply
@@ -21,7 +21,7 @@ from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.settings.editor.WrappingValue import WrappingValue
-from automaton_gui.screens.stages.StageAmountPanel import AMOUNT_MAX_LEN_ENERGY, StageAmountPanel
+from automaton_gui.screens.stages.StageAmountPanel import StageAmountPanel
 from automaton_gui.screens.stages.StageList import GroupedList
 from automaton_gui.screens.stages.StageModel import (
     AMOUNT_RANGE_ENERGY,
@@ -251,13 +251,11 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         self._PopulateStages(stageType.id)
         if stageType.unit == COUNT:
             self._amountTitle.setText(self.T("stage_select.runs", "Runs"))
-            self._amount.setMaxLength(len(str(stageType.maxAmount)))
             self._amount.setValidator(
-                QIntValidator(stageType.minAmount, stageType.maxAmount, self._amount))
+                DigitsValidator(stageType.minAmount, stageType.maxAmount, self._amount))
         else:
             self._amountTitle.setText(self.T("stage_select.energy", "Energy"))
-            self._amount.setMaxLength(AMOUNT_MAX_LEN_ENERGY)
-            self._amount.setValidator(QIntValidator(*AMOUNT_RANGE_ENERGY, self._amount))
+            self._amount.setValidator(DigitsValidator(*AMOUNT_RANGE_ENERGY, self._amount))
         self._amount.setText(self._AmountFor(stageType))
         self._amountTypeId = stageType.id
         self._stepper.setVisible(
@@ -268,8 +266,8 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         self._RefreshInputs()
         self._RefreshStart()
 
-    # Leaving a type files its amount away, so a count type (whose field is a few
-    # digits wide) cannot truncate the energy and coming back restores it.
+    # Leaving a type files its amount away, so a count type
+    # cannot overwrite the energy and coming back restores it.
     def _RememberAmount(self) -> None:
         previous = next((t for t in self._types if t.id == self._amountTypeId), None)
         if previous is None or previous.unavailable:

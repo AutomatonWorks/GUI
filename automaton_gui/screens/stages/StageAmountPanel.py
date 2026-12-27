@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QIntValidator, QPainter, QPixmap
+from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
@@ -14,6 +14,8 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.framework.artwork.SvgArt import IsSvg, ThemedSvgPixmap
+from automaton_gui.framework.input.DigitsValidator import DigitsValidator
+from automaton_gui.framework.input.LeadingZeros import DropLeadingZeros
 from automaton_gui.framework.Widgets import ApplyFont, SpritePieces, StackPieces, TrimTransparent
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime import GUIConstants as gc
@@ -54,7 +56,6 @@ TEAM_PORTRAIT_PX_PRESET = 96
 AMOUNT_FIELD_FONT_SIZE = 24
 AMOUNT_FIELD_MIN_HEIGHT = 46
 AMOUNT_FIELD_WIDTH = 200
-AMOUNT_MAX_LEN_ENERGY = 4
 STEPPER_FONT_SIZE = 18
 FACT_SPACING = 2
 FACT_NAME_GAP = 12
@@ -177,11 +178,11 @@ class StageAmountPanel:
     def _AmountField(self) -> QLineEdit:
         amount = QLineEdit()
         amount.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        amount.setMaxLength(AMOUNT_MAX_LEN_ENERGY)
-        amount.setValidator(QIntValidator(*AMOUNT_RANGE_ENERGY, amount))
+        amount.setValidator(DigitsValidator(*AMOUNT_RANGE_ENERGY, amount))
         ApplyFont(amount, AMOUNT_FIELD_FONT_SIZE)
         amount.setMinimumHeight(AMOUNT_FIELD_MIN_HEIGHT)
         amount.setFixedWidth(AMOUNT_FIELD_WIDTH)
+        DropLeadingZeros(amount)
         amount.returnPressed.connect(self.OnEnter)
         amount.textChanged.connect(lambda _t: self._RefreshInputs())
         return amount
