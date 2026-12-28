@@ -14,6 +14,8 @@ from automaton_gui.screens.stages.StageTeam import ActiveAccountSection
 TEAM_ROW_SPACING = gc.SPACING_ROW
 TEAM_LABEL_FONT_SIZE = gc.APP_FONT_POINT_SIZE
 TEAM_COMBO_FONT_SIZE = gc.APP_FONT_POINT_SIZE
+# in a game whose teams are numbers
+HIGHEST_TEAM = 12
 
 
 def TeamComboRow(labelText: str, combo: QComboBox) -> QHBoxLayout:
@@ -33,14 +35,14 @@ def TeamComboRow(labelText: str, combo: QComboBox) -> QHBoxLayout:
 
 
 class DefaultTeamRowMixin:
-    """Launch and macro row editing the active account's DefaultTeam from its enabled teams.
-    Writes Accounts.ini directly, like the preset stage button. Needs `self._config` on the host."""
+    """Launch and macro row editing the active account's DefaultTeam: one of its enabled teams, or the team's number
+    in a game that sends `team_number_key`. Writes Accounts.ini directly, like the preset stage button.
+    Needs `self._config` on the host."""
 
     _defaultTeamCombo: QComboBox | None = None
 
     def _DefaultTeamRow(self) -> QHBoxLayout | None:
-        cfg = self._config
-        if cfg is None or not cfg.accountsFile or not cfg.stageTeams or not cfg.stageTeams.defaultKey:
+        if self._DefaultTeamKey() == "":
             return None
         combo = QComboBox()
         combo.currentIndexChanged.connect(self._DefaultTeamPicked)
@@ -48,10 +50,38 @@ class DefaultTeamRowMixin:
         self._ReloadDefaultTeam()
         return TeamComboRow(self.T("default_team.label", "Default team used"), combo)
 
+    def _DefaultTeamKey(self) -> str:
+        """The account key the row edits, "" for no row."""
+        cfg = self._config
+        if (cfg is None) or (not cfg.accountsFile):
+            return ""
+        if cfg.stageTeams:
+            return cfg.stageTeams.defaultKey
+        return cfg.teamNumberKey
+
     def _ReloadDefaultTeam(self) -> None:
-        combo = self._defaultTeamCombo
-        if combo is None:
+        if self._defaultTeamCombo is None:
             return
+        if self._config.stageTeams:
+            self._ReloadEnabledTeams()
+        else:
+            self._ReloadTeamNumbers()
+
+    def _ReloadTeamNumbers(self) -> None:
+        cfg = self._config
+        combo = self._defaultTeamCombo
+        text = IniRead(cfg.accountsFile, ActiveAccountSection(cfg.confFile), cfg.teamNumberKey, "0").strip()
+        combo.blockSignals(True)
+        combo.clear()
+        combo.addItem(self.T("default_team.from_game", "Selected in the game"), 0)
+        for number in range(1, HIGHEST_TEAM + 1):
+            combo.addItem(self.T("default_team.number", "Team {number}", number=number), number)
+        # an invalid number is the game's own team
+        combo.setCurrentIndex(max(combo.findData(int(text)), 0) if text.isdecimal() else 0)
+        combo.blockSignals(False)
+
+    def _ReloadEnabledTeams(self) -> None:
+        combo = self._defaultTeamCombo
         cfg = self._config
         section = ActiveAccountSection(cfg.confFile)
         enabled = [
@@ -83,7 +113,7 @@ class DefaultTeamRowMixin:
         cfg = self._config
         section = ActiveAccountSection(cfg.confFile)
         teamID = self._defaultTeamCombo.itemData(index)
-        IniApply(cfg.accountsFile, {(section, cfg.stageTeams.defaultKey): teamID})
+        IniApply(cfg.accountsFile, {(section, self._DefaultTeamKey()): teamID})
         self._DefaultTeamChosen(teamID)
 
     def _DefaultTeamChosen(self, teamID: int) -> None:

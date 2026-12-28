@@ -78,6 +78,8 @@ class ConfigMenuData:
     # active account's state from the file every time it opens.
     locks: list = field(default_factory=list)
     locksFile: str = ""
+    # The account key of the team, for a game whose teams are numbers: the launch and macro windows' team row
+    teamNumberKey: str = ""
     strings: dict = field(default_factory=dict)
     onSettingsSaved: Callable[[], None] | None = None
     # The folder the backups go to; "" -> no Data menu.
