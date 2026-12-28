@@ -22,6 +22,7 @@ from automaton_gui.runtime.Payloads import (
 )
 
 WINDOW_TITLE = f"{game_conf.APP_NAME} (Python GUI)"
+SAVE_POLL_MS = 250
 
 Handler = Callable[[Message, Reply], None]
 
@@ -57,6 +58,7 @@ class GuiHost:
         self._notify = notify
         self._openWindows: list[QWidget] = []
         self._quitPending = False
+        self._isWaitingForSave = False
         self._trayHost = None
         self._trayActions: dict = {}
         self._retiredTrayHosts: list = []
@@ -151,8 +153,24 @@ class GuiHost:
         self._QuitIfPending()
 
     def _QuitIfPending(self) -> None:
-        if self._quitPending and not self._ReportOpen():
-            self._app.quit()
+        if (not self._quitPending) or self._isWaitingForSave or self._ReportOpen():
+            return
+        # asks about unsaved changes; a No cancels the whole quit
+        self._app.quit()
+        if self._HasUnsavedWindow():
+            self._isWaitingForSave = True
+            QTimer.singleShot(SAVE_POLL_MS, self._QuitOnceSaved)
+
+    def _QuitOnceSaved(self) -> None:
+        if self._HasUnsavedWindow():
+            QTimer.singleShot(SAVE_POLL_MS, self._QuitOnceSaved)
+            return
+        self._isWaitingForSave = False
+        self._QuitIfPending()
+
+    def _HasUnsavedWindow(self) -> bool:
+        return any(window.isVisible() and hasattr(window, "IsDirty") and window.IsDirty()
+                   for window in self._app.topLevelWidgets())
 
     def _ReportOpen(self) -> bool:
         # no import here: after a self-update the exe on disk is the new one, and a first import from it fails

@@ -127,6 +127,10 @@ class SetupWizard(GuiApp):
         self._onDone(FINISHED, {"conf": staging.conf, "accounts": staging.accounts, "backup": staging.backup})
         self.close()
 
+    # an exit waits for it like for unsaved settings
+    def IsDirty(self) -> bool:
+        return not self._done
+
     def OnClose(self) -> bool:
         if self._done:
             return False
