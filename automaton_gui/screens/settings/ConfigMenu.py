@@ -80,6 +80,8 @@ class ConfigMenuData:
     locksFile: str = ""
     # The account key of the team, for a game whose teams are numbers: the launch and macro windows' team row
     teamNumberKey: str = ""
+    # The numbers a lock's rule works with, per lock id (LockLimits)
+    lockLimits: dict = field(default_factory=dict)
     strings: dict = field(default_factory=dict)
     onSettingsSaved: Callable[[], None] | None = None
     # The folder the backups go to; "" -> no Data menu.

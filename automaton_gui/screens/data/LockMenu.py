@@ -9,6 +9,7 @@ from automaton_gui.config.Locks import LockDef, LockState, ParseDefinitions, Rea
 from automaton_gui.runtime.I18n import T
 from automaton_gui.runtime.Version import VersionedTitle
 from automaton_gui.screens.accounts.AccountsFile import ACCOUNT_PREFIX, DisplayAccountName
+from automaton_gui.screens.data.LockLimits import LockLimits
 from automaton_gui.screens.settings.schema.IniFile import IniRead
 
 DISPLAY_FORMAT = "%Y-%m-%d %H:%M"
@@ -95,7 +96,8 @@ def _SetCount(strings: dict, defn: LockDef, state: LockState, now: datetime, sen
 
 
 def _AddLockSubmenu(
-    parent: QMenu, strings: dict, defn: LockDef, state: LockState, now: datetime, send: LockSender, byParent: dict
+    parent: QMenu, strings: dict, defn: LockDef, state: LockState, now: datetime, send: LockSender, byParent: dict,
+    limits: LockLimits,
 ) -> None:
     submenu = parent.addMenu(_Label(strings, defn, state, now))
     submenu.setToolTipsVisible(True)
@@ -122,6 +124,10 @@ def _AddLockSubmenu(
         setCount = submenu.addAction(T(strings, "config_menu.lock_set_count", "Set counter..."))
         setCount.triggered.connect(lambda checked=False: _SetCount(strings, defn, state, now, send))
 
+    # a held lock was taken with the old numbers, so the next run checks again
+    limits.AddTo(submenu, strings, defn.id, _LockName(strings, defn.id),
+                 lambda: send("release", defn.id) if held else None)
+
     submenu.addSeparator()
     history = submenu.addMenu(T(strings, "config_menu.lock_history", "History"))
     if state.history:
@@ -131,7 +137,7 @@ def _AddLockSubmenu(
         history.addAction(T(strings, "config_menu.lock_history_empty", "No history")).setEnabled(False)
 
     for childDefn, childState in byParent.get(defn.id, []):
-        _AddLockSubmenu(submenu, strings, childDefn, childState, now, send, byParent)
+        _AddLockSubmenu(submenu, strings, childDefn, childState, now, send, byParent, limits)
 
     info = []
     if state.lockedAt is not None and held:
@@ -150,7 +156,7 @@ def _AddLockSubmenu(
             submenu.addAction(text).setEnabled(False)
 
 
-def _Fill(menu: QMenu, strings: dict, entries: list, now: datetime, send: LockSender) -> None:
+def _Fill(menu: QMenu, strings: dict, entries: list, now: datetime, send: LockSender, limits: LockLimits) -> None:
     """A lock submenu per public lock in declaration order, a lock with a parent inside its parent's submenu,
     then the internal ones under their own submenu."""
     menu.setToolTipsVisible(True)
@@ -165,30 +171,31 @@ def _Fill(menu: QMenu, strings: dict, entries: list, now: datetime, send: LockSe
 
     for defn, state in roots:
         if not defn.internal:
-            _AddLockSubmenu(menu, strings, defn, state, now, send, byParent)
+            _AddLockSubmenu(menu, strings, defn, state, now, send, byParent, limits)
 
     internal = [entry for entry in roots if entry[0].internal]
     if internal:
         internalMenu = menu.addMenu(T(strings, "config_menu.lock_internal", "Internal locks"))
         internalMenu.setToolTipsVisible(True)
         for defn, state in internal:
-            _AddLockSubmenu(internalMenu, strings, defn, state, now, send, byParent)
+            _AddLockSubmenu(internalMenu, strings, defn, state, now, send, byParent, limits)
 
 
 def PopulateLocksMenu(menu: QMenu, data, strings: dict, send: LockSender) -> None:
     now = datetime.now()
     account = ActiveAccount(data.confFile)
     states = ReadStates(data.locksFile, account)
+    limits = LockLimits(data.accountsFile, f"{ACCOUNT_PREFIX}{account}", data.lockLimits)
 
     entries = []
     for catalogDefn in ParseDefinitions(data.locks):
         state = states.get(catalogDefn.id, LockState())
         entries.append((state.definition or catalogDefn, state))
 
-    _Fill(menu, strings, [entry for entry in entries if not entry[0].group], now, send)
+    _Fill(menu, strings, [entry for entry in entries if not entry[0].group], now, send, limits)
     for group in dict.fromkeys(defn.group for defn, _state in entries if defn.group):
         groupMenu = menu.addMenu(T(strings, f"config_menu.lock_group.{group}", group))
-        _Fill(groupMenu, strings, [entry for entry in entries if entry[0].group == group], now, send)
+        _Fill(groupMenu, strings, [entry for entry in entries if entry[0].group == group], now, send, limits)
 
     menu.addSeparator()
     accountName = DisplayAccountName(data.accountsFile, f"{ACCOUNT_PREFIX}{account}")

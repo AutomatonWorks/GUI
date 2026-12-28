@@ -163,6 +163,7 @@ def ConfigFromPayload(data: dict, notifyAhk: Callable[[Message], None]):
         teamNumberKey=cfg.get("team_number_key", ""),
         locks=cfg.get("locks", []),
         locksFile=cfg.get("locks_file", ""),
+        lockLimits=cfg.get("lock_limits", {}),
         backupsDir=cfg.get("backups_dir", ""),
         strings=cfg.get("strings", {}),
         onSettingsSaved=OnSettingsSaved,
