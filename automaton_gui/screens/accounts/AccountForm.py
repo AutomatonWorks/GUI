@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QGridLayout, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QWidget
 
 from automaton_gui.runtime.Game import PRESET_SKIP_KEY
 from automaton_gui.screens.settings.editor.EditorFields import SectionTitle
@@ -74,7 +74,15 @@ class AccountForm:
     # Setting-driven widget, spotted by PRESET_SKIP_KEY being in the row (see
     # account_schema's docstring for why the picker replaced the old dropdown pair).
     def _AddSettingsRow(self, grid: QGridLayout, row: int, section: str, rowSettings: list[Setting]) -> None:
-        pairs = [self._AccountPair(section, shared) for shared in rowSettings]
+        pairs = []
+        for shared in rowSettings:
+            label, widget = self._AccountPair(section, shared)
+            if shared.beside:
+                keys = [s.key for s in rowSettings]
+                hostLabel, host = pairs[keys.index(shared.beside)]
+                pairs[keys.index(shared.beside)] = (hostLabel, self._SideBySide(host, widget))
+            else:
+                pairs.append((label, widget))
         if any((s.key == PRESET_SKIP_KEY) for s in rowSettings):
             stageLabel = QLabel(self.T("account_settings.preset_stage.label", "Stage"))
             stageButton = self._BuildPresetStageButton(section)
@@ -85,6 +93,16 @@ class AccountForm:
             grid.addWidget(label, row, labelColumn, LEFT_ALIGNED)
             grid.addWidget(widget, row, fieldColumn, LEFT_ALIGNED)
 
+    @staticmethod
+    def _SideBySide(*widgets: QWidget) -> QWidget:
+        container = QWidget()
+        row = QHBoxLayout(container)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(FORM_ROW_SPACING)
+        for widget in widgets:
+            row.addWidget(widget)
+        return container
+
     def _AccountPair(self, section: str, shared: Setting) -> tuple[QLabel, QWidget]:
         # a copy, so SetChoices on this account leaves the schema the next one loads alone
         s = replace(shared)
@@ -92,7 +110,8 @@ class AccountForm:
         self.settings[name] = s
         label, widget = self._LabelledField(name, s)
         widget.setFixedWidth(FieldWidth(s))
-        self._RegisterRow(name, label, widget)
+        # a label left out of the form must never be shown: without a parent it would open as a window
+        self._RegisterRow(name, label, widget, widget.setVisible if s.beside else None)
         # a row that comes and goes keeps its room, so the columns never shift
         if s.shownWhen or s.shownBy:
             for part in (label, widget):

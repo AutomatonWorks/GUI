@@ -20,6 +20,7 @@ from automaton_gui.framework.Widgets import ApplyFont, SpritePieces, StackPieces
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.screens.settings.editor.WrappingValue import WrappingValue
+from automaton_gui.screens.stages.FightOptions import FightOptionsRow
 from automaton_gui.screens.stages.StageModel import (
     AMOUNT_RANGE_ENERGY,
     BONUS_CHOOSE,
@@ -72,7 +73,7 @@ class StageAmountPanel:
     """StageSelectGUI's right column: the stage icon, the amount field with its stepper, the
     bonus toggle, the live breakdown of what the amount turns into, the team and Optimize
     runs. Needs the window's `_preset`, `_pickOnly`, `_energy`, `_bonus`, `_maxUnits`,
-    `_placeholder`, `_teamChoice`, `t`, `_CurrentType` and `_CurrentStage`."""
+    `_placeholder`, `_teamChoice`, `_fightOptions`, `t`, `_CurrentType` and `_CurrentStage`."""
 
     # Three groups spread over the column's height: amount fields with the art beside
     # them, the team, and Optimize at the bottom.
@@ -98,6 +99,8 @@ class StageAmountPanel:
         if team is not None:
             col.addWidget(team)
             col.addStretch(1)
+        if self._fightOptions is not None:
+            col.addWidget(self._FightOptionsBlock())
         # Bottom of the column, styled like Start Combat: both are actions, and
         # this one belongs with the numbers it rewrites rather than beside it.
         col.addWidget(self._OptimizeButton())
@@ -145,6 +148,11 @@ class StageAmountPanel:
             self._teamChoice.teams, self.T("stage_select.team", "Team"), portraitPx, self._teamChoice.placeholder)
         self._teamPicker.SetTeam(self._teamChoice.TeamFor(0, 0))
         return self._teamPicker
+
+    def _FightOptionsBlock(self) -> FightOptionsRow:
+        self._fightOptionsRow = FightOptionsRow(self._strings)
+        self._fightOptionsRow.changed.connect(self._RefreshStart)
+        return self._fightOptionsRow
 
     def _IconSlot(self, size: tuple[int, int], fill: bool = False) -> QLabel:
         self._icon = QLabel()

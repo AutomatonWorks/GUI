@@ -92,6 +92,9 @@ class Setting:
     shownBy: str = ""
     # (key, value) of a CHOICE setting in the same section; this row is hidden unless that one holds value
     shownWhen: tuple = ()
+    # NUMBER, account form only: key of a setting earlier in the same row; this field is drawn right after
+    # that one's, without its label
+    beside: str = ""
     # fixed field width in the account form; 0 = the form's width for the type
     width: int = 0
     # TEXT only: nothing but digits can be typed

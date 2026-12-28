@@ -21,6 +21,7 @@ from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.settings.editor.WrappingValue import WrappingValue
+from automaton_gui.screens.stages.FightOptions import FightOptions, FightOptionsFor, FightOptionsRow
 from automaton_gui.screens.stages.StageAmountPanel import StageAmountPanel
 from automaton_gui.screens.stages.StageList import GroupedList
 from automaton_gui.screens.stages.StageModel import (
@@ -101,6 +102,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         if self._preset:
             self.winHeight = WIN_HEIGHT_PRESET
         self._teamPicker: TeamPicker | None = None
+        self._fightOptionsRow: FightOptionsRow | None = None
         # A preset-mode open that is ONLY saving a stage for later (the launch
         # window's "Preset stage" button) rather than about to run it right
         # now: "Start Combat" and "Spends all available energy" are both
@@ -138,6 +140,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         if teamChoice is None:
             teamChoice = TeamChoiceFromConfig(config)
         self._teamChoice = teamChoice
+        self._fightOptions = None if self._preset else FightOptionsFromConfig(config)
         self._types = PickerTypes(types, self._preset)
         self._stages = {int(k): list(v) for k, v in stages.items()}
         self._defaults = defaults or StageDefaults()
@@ -240,6 +243,8 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         if self._defaults.amount:
             self._amount.setText(str(self._defaults.amount))
         self._quickFarm.setChecked(any(stageType.quickFarmOn for stageType in self._types))
+        if self._fightOptionsRow is not None:
+            self._fightOptionsRow.Show(*self._fightOptions.Read())
         self._UpdateIcon()
         self._ApplyAvailability()
         self._RefreshInputs()
@@ -358,7 +363,11 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         # Start only once BOTH a type and a stage are actually picked (StageID 0 =
         # nothing chosen, as in UpdateGUI's `if stageID != 0`), and the type can run.
         self._start.setEnabled(
-            bool(self._CurrentTypeId()) and bool(self._CurrentStageId()) and not self._Blocked())
+            bool(self._CurrentTypeId()) and bool(self._CurrentStageId()) and not self._Blocked()
+            and self._AreOptionsComplete())
+
+    def _AreOptionsComplete(self) -> bool:
+        return (self._fightOptionsRow is None) or self._fightOptionsRow.IsComplete()
 
     # Picking a preset stage only saves it for later, so an unavailable type
     # still blocks a run but not a pick.
@@ -382,7 +391,12 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
     def _Confirm(self) -> None:
         if not self._CurrentTypeId() or not self._CurrentStageId() or self._Blocked():
             return
+        if not self._AreOptionsComplete():
+            self._fightOptionsRow.number.setFocus()
+            return
         self._confirmed = True
+        if self._fightOptionsRow is not None:
+            self._fightOptions.Write(*self._fightOptionsRow.Values())
         if self._teamPicker is not None and self._teamChoice.onSave is not None:
             self._teamChoice.onSave(self._CurrentTypeId(), self._CurrentStageId(), self._teamPicker.TeamId())
         if self._preset:
@@ -414,6 +428,12 @@ def TeamChoiceFromConfig(config) -> TeamChoice | None:
     return TeamChoiceFor(config.stageTeams, config.accountsFile, ActiveAccountSection(config.confFile))
 
 
+def FightOptionsFromConfig(config) -> FightOptions | None:
+    if config is None:
+        return None
+    return FightOptionsFor(getattr(config, "fightOptions", None), config.accountsFile, ActiveAccountSection(config.confFile))
+
+
 def PickerTypes(types, preset: bool) -> list[StageType]:
     """The type chips the picker shows: a preset picker leaves out what the game's preset run cannot farm."""
     if not preset:
@@ -427,7 +447,9 @@ def StageLayoutKey(types, energy, preset: bool, pickOnly: bool, teamChoice, conf
     chips = tuple((stageType.id, stageType.name, stageType.badge) for stageType in PickerTypes(types, preset))
     teams = None if (teamChoice is None) else (tuple(teamChoice.teams), teamChoice.placeholder)
     strings = tuple(sorted(config.strings.items())) if (config is not None) else None
-    return (bool(preset), bool(pickOnly), chips, tuple(energy.facts), energy.stepper, energy.bonus.state, teams, strings)
+    hasFightOptions = (not preset) and (FightOptionsFromConfig(config) is not None)
+    return (bool(preset), bool(pickOnly), chips, tuple(energy.facts), energy.stepper, energy.bonus.state, teams, strings,
+            hasFightOptions)
 
 
 def _ReplyCallbacks(reply: Reply):

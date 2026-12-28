@@ -74,6 +74,8 @@ class ConfigMenuData:
     placeholder: str = ""
     # The stage picker's teams (stage_team.StageTeamsConfig); None when the game has none.
     stageTeams: object = None
+    # The account keys of the stage picker's team and support fields (FightOptions); None when the game has none.
+    fightOptions: dict | None = None
     # The lock catalog (LockCore.CatalogJson) and the Locks.json it is stored in; the menu reads the
     # active account's state from the file every time it opens.
     locks: list = field(default_factory=list)
