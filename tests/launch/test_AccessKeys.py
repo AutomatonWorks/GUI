@@ -74,7 +74,7 @@ def test_TheKeyIsMarkedInTheText(text, key, marked):
 
 def test_EveryMacroMenuControlHasItsOwnKey(qapp, config):
     window = MacroMenu(FAKE_SECTIONS, config=config, showPresetRow=True)
-    rowControls = 5  # help, account, account switcher, preset stage, skip picker
+    rowControls = 4  # account, account switcher, preset stage, skip picker
     _AssertAllReachable(window, len(window._buttons) + rowControls)
 
 

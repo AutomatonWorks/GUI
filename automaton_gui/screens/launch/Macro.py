@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QCursor, QMouseEvent
 from PySide6.QtWidgets import (
-    QDialog,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -19,14 +18,13 @@ from PySide6.QtWidgets import (
 from automaton_gui.config.SharedKeys import TEAM_HOVER_DEFAULT, TEAM_HOVER_KEY
 from automaton_gui.framework.layout.Anchor import CenterWindow
 from automaton_gui.framework.layout.TabOrder import ChainTabOrder
-from automaton_gui.framework.layout.Window import FIXED_SIZE_DIALOG_FLAGS, GuiApp
+from automaton_gui.framework.layout.Window import GuiApp
 from automaton_gui.framework.Portrait import FittingPortraitPx, Portraits
 from automaton_gui.framework.Widgets import ApplyFont, SectionDivider
 from automaton_gui.ipc import Message, Notify, Reply
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.I18n import T
-from automaton_gui.runtime.Version import VersionedTitle
 from automaton_gui.screens.About import FOOTER_CORNER_MARGINS, WithVersionFooter
 from automaton_gui.screens.accounts.AccountSelect import AccountSelectGUI
 from automaton_gui.screens.launch.GameWindowBox import GameWindowBox
@@ -45,13 +43,6 @@ MACRO_BUTTON_MIN_HEIGHT = 66
 MACRO_BUTTON_FONT_SIZE = 12
 MACRO_PORTRAIT_MAX_PX = 104
 SECTION_NOTE_FONT_SIZE = 13
-
-HELP_DIALOG_WIDTH = 500
-HELP_DIALOG_HEIGHT = 520
-HELP_ROOT_MARGINS = (20, 15, 20, 15)
-HELP_ROOT_SPACING = 12
-HELP_TITLE_FONT_SIZE = 14
-HELP_HEADER_FONT_SIZE = gc.APP_FONT_POINT_SIZE
 
 # MacroMenu ported from guis/MacroMenu.ahk2: the macro launcher. Button sections
 # built from ONE data table (Sections() in the AHK) - each section is a titled
@@ -100,7 +91,6 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         parent: QWidget | None = None,
         title: str | None = None,
         heading: str | None = None,
-        showHelp: bool = True,
         showPresetRow: bool = False,
         showAccountSwitcher: bool = True,
         onRefresh: Callable[[], None] | None = None,
@@ -127,7 +117,6 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._sectionBoxes: list[QWidget] = []
         self._notes: list[QLabel] = []
         self._heading = heading
-        self._showHelp = showHelp
         self._showPresetRow = showPresetRow
         self._showAccountSwitcher = showAccountSwitcher
         strings = config.strings if config else None
@@ -153,14 +142,6 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         root = QVBoxLayout(central)
         root.setContentsMargins(*ROOT_MARGINS)
         root.setSpacing(ROOT_SPACING)
-
-        if self._showHelp:
-            helpRow = QHBoxLayout()
-            helpRow.addStretch(1)
-            helpButton = QPushButton(self.T("macro.help_button", "HELP"))
-            helpButton.clicked.connect(self._OpenHelp)
-            helpRow.addWidget(helpButton)
-            root.addLayout(helpRow)
 
         heading = QLabel(self._heading or self.T("macro.heading", "Macro menu"))
         heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -379,78 +360,12 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._onRefresh()
         return True
 
-    def _OpenHelp(self) -> None:
-        MacroHelpDialog(self, strings=self._strings).exec()
-
     # Dismissing with no pick (Escape, X) reports a plain close. The AHK window
     # called ExitApp here; in the split architecture Python only reports it.
     def OnClose(self) -> bool:
         if not self._picked and self._onCancel is not None:
             self._onCancel()
         return False
-
-
-class MacroHelpDialog(QDialog):
-    """The HELP page ported from MacroMenu.OpenHelpPage - a static explainer of
-    the macro categories."""
-
-    def __init__(self, parent: QWidget | None = None, strings: dict | None = None) -> None:
-        super().__init__(parent)
-        self.setWindowFlags(FIXED_SIZE_DIALOG_FLAGS)
-        self.setWindowTitle(VersionedTitle(T(strings, "macro.help.window_title", "Help")))
-        self.resize(HELP_DIALOG_WIDTH, HELP_DIALOG_HEIGHT)
-
-        root = QVBoxLayout(self)
-        root.setContentsMargins(*HELP_ROOT_MARGINS)
-        root.setSpacing(HELP_ROOT_SPACING)
-
-        title = QLabel(T(strings, "macro.help.title", f"{game_conf.APP_NAME} - Macro Interface Help"))
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        ApplyFont(title, HELP_TITLE_FONT_SIZE, bold=True)
-        root.addWidget(title)
-
-        for paragraph in (
-            T(
-                strings,
-                "macro.help.intro1",
-                "The Macro Interface provides interactive button sections for "
-                "executing different macro types.",
-            ),
-            T(
-                strings,
-                "macro.help.intro2",
-                "The layout and behavior of these sections are defined in one data "
-                "table, which controls the columns, title and buttons.",
-            ),
-            T(
-                strings,
-                "macro.help.intro3",
-                "Each macro corresponds to a function in the project - either as a "
-                "single action or part of a combined sequence.",
-            ),
-        ):
-            body = QLabel(paragraph)
-            body.setWordWrap(True)
-            root.addWidget(body)
-
-        header = QLabel(T(strings, "macro.help.category_header", "Category Overview"))
-        ApplyFont(header, HELP_HEADER_FONT_SIZE, bold=True)
-        root.addWidget(header)
-
-        for line in (
-            T(strings, "macro.help.category1", "-  Unique - Standalone macros."),
-            T(strings, "macro.help.category2", "-  Combo - Predefined combinations of macros."),
-            T(strings, "macro.help.category3", "-  Combat - Used for combat automaton in-game."),
-        ):
-            root.addWidget(QLabel(line))
-
-        root.addStretch(1)
-
-        footer = QLabel(T(strings, "macro.help.footer", "Press ESC or click the X to close this window."))
-        footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        footer.setProperty("subtle", True)
-        ApplyFont(footer, italic=True)
-        root.addWidget(footer)
 
 
 def OpenMacroGui(
@@ -460,7 +375,6 @@ def OpenMacroGui(
     config=None,
     title: str | None = None,
     heading: str | None = None,
-    showHelp: bool = True,
     which: str = "macro",
     showPresetRow: bool = False,
     showAccountSwitcher: bool = True,
@@ -501,7 +415,6 @@ def OpenMacroGui(
         config=config,
         title=title,
         heading=heading,
-        showHelp=showHelp,
         showPresetRow=showPresetRow,
         showAccountSwitcher=showAccountSwitcher,
     )

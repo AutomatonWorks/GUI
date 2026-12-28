@@ -212,7 +212,6 @@ class GuiHost:
             config=self._Config(data),
             title=data.get("title"),
             heading=data.get("heading"),
-            showHelp=data.get("help", True),
             which=data.get("which", "macro"),
             showPresetRow=data.get("preset_row", False),
             showAccountSwitcher=data.get("account_switcher", True),

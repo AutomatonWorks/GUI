@@ -74,7 +74,7 @@ def test_ARebuiltMacroSectionKeepsItsPlace(qapp):
     qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     qapp.processEvents()
     texts = [stop.text() for stop in _FromTheTop(window, _Stops(window))]
-    assert texts == ["HELP", "Mail", "Pass", "Forge"]
+    assert texts == ["Mail", "Pass", "Forge"]
 
 
 def test_AltShowsKeysInAccountSettings(accountWindow):
