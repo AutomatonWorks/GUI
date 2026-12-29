@@ -17,7 +17,6 @@ GENERAL = "General"
 GAME_EXE_KEY = "game_exe"
 XXMI_EXE_KEY = "xxmi_exe"
 XXMI_ENABLED_KEY = "xxmi_enabled"
-EXE_FILTER = "Executable (*.exe)"
 ITEM_SPACING = 14
 
 
@@ -26,7 +25,7 @@ class PathField(QWidget):
     floats over the hint.
     The box shows the end of a long path: the file name is the part worth seeing."""
 
-    def __init__(self, label: str, hint: str, browseText: str, onChanged) -> None:
+    def __init__(self, label: str, hint: str, browseText: str, exeFilter: str, onChanged) -> None:
         super().__init__()
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
@@ -49,6 +48,7 @@ class PathField(QWidget):
         self.error = ErrorBubble(self.edit)
         self.edit.textChanged.connect(self.error.hide)
         self._label = label
+        self._exeFilter = exeFilter
 
     def Text(self) -> str:
         return self.edit.text().strip()
@@ -63,7 +63,7 @@ class PathField(QWidget):
     def _Browse(self) -> None:
         current = self.Text()
         start = os.path.dirname(current) if current else ""
-        picked, _ = QFileDialog.getOpenFileName(self, self._label, start, EXE_FILTER)
+        picked, _ = QFileDialog.getOpenFileName(self, self._label, start, self._exeFilter)
         if picked:
             self.SetText(os.path.normpath(picked))
 
@@ -81,8 +81,9 @@ class GameStep(WizardStep):
                                                      "launches with."))
         column.addSpacing(12)
         browse = T("common.browse", "Browse...")
+        exeFilter = T("common.exe_filter", "Executable (*.exe)")
         self._game = PathField(T("wizard.game.exe", "Game executable"),
-                               T("wizard.game.exe_hint", "Required."), browse, self.ctx.onChanged)
+                               T("wizard.game.exe_hint", "Required."), browse, exeFilter, self.ctx.onChanged)
         self._game.SetText(self._Read(GAME_EXE_KEY))
         column.addWidget(self._game)
         self._xxmi = None
@@ -90,7 +91,7 @@ class GameStep(WizardStep):
             column.addSpacing(ITEM_SPACING)
             self._xxmi = PathField(T("wizard.game.xxmi", "XXMI Launcher (optional)"),
                                    T("wizard.game.xxmi_hint", "Fill if you play with {mods} mods.",
-                                     mods=self.ctx.modsId), browse, self._SyncMods)
+                                     mods=self.ctx.modsId), browse, exeFilter, self._SyncMods)
             self._mods = QCheckBox(T("wizard.game.mods", "Launch with mods"))
             self._mods.setChecked(self._Read(XXMI_ENABLED_KEY, "1") == "1")
             self._xxmi.SetText(self._Read(XXMI_EXE_KEY))

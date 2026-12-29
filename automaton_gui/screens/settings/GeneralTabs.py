@@ -112,7 +112,7 @@ def LaunchSection(conf: IniFile, strings: dict | None, gameExeHelp: str, launchE
         FileSetting(
             "game_exe",
             Gt("game_exe.label", "Game executable"),
-            filter="Executable (*.exe)",
+            filter=T(strings, "common.exe_filter", "Executable (*.exe)"),
             help=Gt("game_exe.help", gameExeHelp),
         ),
         *launchExtras,

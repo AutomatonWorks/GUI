@@ -249,9 +249,15 @@ class SettingFields:
         row.setSpacing(INLINE_FIELD_SPACING)
         edit = QLineEdit()
         edit.setEchoMode(QLineEdit.EchoMode.Password)
-        reveal = QPushButton(self.T("common.show", "Show"))
+        reveal = QPushButton()
         reveal.setCheckable(True)
-        reveal.setFixedWidth(PASSWORD_REVEAL_WIDTH)
+        reveal.ensurePolished()
+        # as wide as the longer of its two texts, which Toggle swaps
+        width = PASSWORD_REVEAL_WIDTH
+        for text in (self.T("common.hide", "Hide"), self.T("common.show", "Show")):
+            reveal.setText(text)
+            width = max(width, reveal.sizeHint().width())
+        reveal.setFixedWidth(width)
 
         def Toggle(checked: bool) -> None:
             edit.setEchoMode(
