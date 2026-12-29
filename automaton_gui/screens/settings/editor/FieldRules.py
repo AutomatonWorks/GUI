@@ -6,7 +6,7 @@ from automaton_gui.screens.settings.schema.SettingsSchema import Setting, Settin
 
 
 class FieldRules:
-    """Applies the schema's required / disabledBy / shownBy / shownWhen / onChange flags, shared by IniEditor
+    """Applies the schema's required / disabledBy / enabledBy / shownBy / shownWhen / onChange flags, shared by IniEditor
     and AccountManagerGUI. Needs the screen's `settings`, `_controls`, `_rowWidgets`,
     `_rowVisibility`, `_saveBtn` and `_MissingRequired` (FieldValues)."""
 
@@ -17,8 +17,8 @@ class FieldRules:
                 self._WireShownBy(name, section, s)
             if s.shownWhen:
                 self._WireShownWhen(name, section, s)
-            if s.disabledBy:
-                self._WireDisabledBy(name, section, s)
+            if s.disabledBy or s.enabledBy:
+                self._WireGreying(name, section, s)
             if s.type == SettingType.CHOICE and (s.onChange is not None or s.required):
                 self._controls[name].currentIndexChanged.connect(self._ChoiceHandler(name, section, s))
             elif s.type == SettingType.BOOL and s.onChange is not None:
@@ -54,16 +54,19 @@ class FieldRules:
         source.currentIndexChanged.connect(Sync)
         Sync()
 
-    def _WireDisabledBy(self, name: str, section: str, s: Setting) -> None:
-        switch = self._controls[f"{section}.{s.disabledBy}"]
-        targets = self._rowWidgets[name]
+    def _WireGreying(self, name: str, section: str, s: Setting) -> None:
+        # each switch with the state that greys the row out
+        switches = [(self._controls[f"{section}.{key}"], greyingState)
+                    for key, greyingState in ((s.disabledBy, True), (s.enabledBy, False)) if key]
 
-        def Apply(checked: bool) -> None:
-            for target in targets:
-                target.setEnabled(not checked)
+        def Sync(*_) -> None:
+            greyed = any(switch.isChecked() == greyingState for switch, greyingState in switches)
+            for target in self._rowWidgets[name]:
+                target.setEnabled(not greyed)
 
-        switch.toggled.connect(Apply)
-        Apply(switch.isChecked())
+        for switch, _state in switches:
+            switch.toggled.connect(Sync)
+        Sync()
 
     def _ChoiceHandler(self, name: str, section: str, s: Setting) -> Callable[[int], None]:
         combo = self._controls[name]

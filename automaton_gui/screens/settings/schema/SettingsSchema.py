@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 # a ChoiceGroup among them heads the options after it. Every setting accepts help= shown as a tooltip on its
 # label. PasswordSetting renders masked with a reveal button.
 #
-# The fields, and the required / disabledBy / shownBy / onChange rules, come from one
+# The fields, and the required / disabledBy / enabledBy / shownBy / onChange rules, come from one
 # engine (editor_fields.py, field_values.py, field_rules.py) that IniEditor and
 # AccountManagerGUI share, so every flag here works on both screens.
 #
@@ -88,6 +88,8 @@ class Setting:
     transient: bool = False
     # key of a BOOL setting in the same section; while it is checked this one is greyed out
     disabledBy: str = ""
+    # the reverse: greyed out while that BOOL setting is unchecked
+    enabledBy: str = ""
     # key of a text/file setting in the same section; this row is hidden while that one is empty
     shownBy: str = ""
     # (key, value) of a CHOICE setting in the same section; this row is hidden unless that one holds value

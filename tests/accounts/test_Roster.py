@@ -6,7 +6,7 @@ from automaton_gui.config.Roster import ChangesFrom, EnabledIds
 from automaton_gui.screens.accounts.AccountManager import AccountManagerGUI
 from automaton_gui.screens.roster.RosterPicker import RosterPicker
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
-from automaton_gui.screens.settings.schema.SettingsSchema import Group, RosterItem, RosterSetting
+from automaton_gui.screens.settings.schema.SettingsSchema import BoolSetting, Group, RosterItem, RosterSetting
 
 # newest first; Cleo and Abel start enabled
 ROSTER = [
@@ -141,6 +141,21 @@ def test_ThePickedListIsWrittenByTheAccountSave(qapp, tmp_path):
     assert IniRead(editor.file, "Account0", "agents", "") == ""
     editor.Save()
     assert IniRead(editor.file, "Account0", "agents", "") == "+2,+4"
+
+
+def test_SwitchedOffNobodyIsEnabledAndSwitchedOnThePicksAreBack(qapp, tmp_path):
+    file = tmp_path / "Accounts.ini"
+    IniApply(file, {("Account0", "agents"): "+2"})
+    editor = AccountManagerGUI(file, [Group("", [BoolSetting("on", "On", default=1),
+                                                 RosterSetting("agents", "Agents", ROSTER, enabledBy="on")])])
+    field = editor._controls["Account0.agents"]
+    assert field.text() == "3 of 4 enabled"
+    editor._controls["Account0.on"].setChecked(False)
+    assert (field.text(), field.isEnabled()) == ("0 of 4 enabled", False)
+    editor.Save()
+    assert IniRead(file, "Account0", "agents", "") == "+2"
+    editor._controls["Account0.on"].setChecked(True)
+    assert (field.text(), field.isEnabled()) == ("3 of 4 enabled", True)
 
 
 def test_ASavedListLoadsAndIsNotAChange(qapp, tmp_path):

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QPushButton
 
 from automaton_gui.config.Roster import ChangesFrom, EnabledIds
@@ -30,8 +31,17 @@ class RosterField(QPushButton):
 
     def _SetEnabledIds(self, enabled: set[int]) -> None:
         self._enabled = enabled
+        self._ShowCount()
+
+    # Greyed out nobody is enabled, but the picks stay for when it is switched on again
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.Type.EnabledChange:
+            self._ShowCount()
+
+    def _ShowCount(self) -> None:
         self.setText(T(self._strings, "roster.count", "{count} of {total} enabled",
-                       count=len(enabled), total=len(self._setting.roster)))
+                       count=len(self._enabled) if self.isEnabled() else 0, total=len(self._setting.roster)))
 
     def OpenPicker(self) -> RosterPicker:
         self._picker = RosterPicker(
