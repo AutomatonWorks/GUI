@@ -2,6 +2,7 @@ import pytest
 from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QScrollArea
+from ShownWindow import Shown
 
 from automaton_gui.framework.input.HotkeyField import HotkeyEdit
 from automaton_gui.preview import Fakes
@@ -15,14 +16,7 @@ ROW_PX = 20
 
 @pytest.fixture
 def accountWindow(qapp):
-    return _Shown(qapp, Fakes.BuildAccountManagerPreview())
-
-
-def _Shown(qapp, window):
-    window.show()
-    window.activateWindow()
-    qapp.processEvents()
-    return window
+    return Shown(qapp, Fakes.BuildAccountManagerPreview())
 
 
 def _Stops(window) -> list:
@@ -57,13 +51,13 @@ def test_TheOrderSurvivesAnotherAccount(qapp, accountWindow):
 
 @pytest.mark.parametrize("build", [Fakes.BuildAccountManagerPreview, Fakes.BuildGeneralPreview])
 def test_TabNeverStopsOnTheScrollArea(qapp, build):
-    window = _Shown(qapp, build())
+    window = Shown(qapp, build())
     assert not [stop for stop in _Stops(window) if isinstance(stop, QScrollArea)]
 
 
 def test_ARebuiltMacroSectionKeepsItsPlace(qapp):
     second = MacroSection("Two", 2, [MacroItem("c", "Forge")])
-    window = _Shown(qapp, MacroMenu([MacroSection("One", 2, [MacroItem("a", "Mail")]), second]))
+    window = Shown(qapp, MacroMenu([MacroSection("One", 2, [MacroItem("a", "Mail")]), second]))
     window.SetSections([MacroSection("One", 2, [MacroItem("a", "Mail"), MacroItem("b", "Pass")]), second])
     qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     qapp.processEvents()
@@ -83,7 +77,7 @@ def test_AltShowsKeysInAccountSettings(accountWindow):
 
 
 def test_AFieldCapturingAHotkeyKeepsAltForItself(qapp):
-    window = _Shown(qapp, Fakes.BuildKeybindsPreview())
+    window = Shown(qapp, Fakes.BuildKeybindsPreview())
     save = next(button for button in window.findChildren(QPushButton) if button.text() == "Save")
     field = next(edit for edit in window.findChildren(HotkeyEdit) if edit.isVisible())
     field.setFocus(Qt.FocusReason.TabFocusReason)
@@ -103,7 +97,7 @@ def test_TheWizardStepComesBeforeItsButtons(qapp, tmp_path, monkeypatch):
     IniApply(conf, {("General", "theme"): "Win11Light"})
     IniApply(accounts, {("Account0", "mail"): "a"})
     config = Fakes.FakeConfig(confFile=str(conf), accountsFile=str(accounts))
-    window = _Shown(qapp, OpenSetupWizard(lambda *_: None, {"accounts_file": str(accounts)}, config))
+    window = Shown(qapp, OpenSetupWizard(lambda *_: None, {"accounts_file": str(accounts)}, config))
     monkeypatch.setattr(window, "_ConfirmQuit", lambda: True)
     window._Show(3)
     qapp.processEvents()

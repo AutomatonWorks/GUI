@@ -200,6 +200,27 @@ def test_ActionsAreSentWithTheActiveAccount(qapp):
         win.close()
 
 
+def test_LockHistoryShowsNewestActionFirst(qapp, tmp_path):
+    import json
+
+    from automaton_gui.preview.Fakes import WriteFakeLocks
+
+    path = tmp_path / "Locks.json"
+    WriteFakeLocks(path)
+    root = json.loads(path.read_text(encoding="utf-8"))
+    root["accounts"]["0"]["temple"]["history"] = [
+        {"at": "20261228090000", "action": "release", "by": "menu", "count": 0},
+        {"at": "20261228100000", "action": "lock", "by": "run", "count": 0},
+    ]
+    path.write_text(json.dumps(root), encoding="utf-8")
+    win = LaunchGUI(FAKE_OPTIONS, config=FakeConfig(locksFile=str(path)))
+    try:
+        history = _Submenu(_Submenu(_LockMenu(win), "temple [Locked]"), "History")
+        assert [action.text().split()[-2:] for action in history.actions()] == [["lock", "run"], ["release", "menu"]]
+    finally:
+        win.close()
+
+
 def test_IgnoredLockIsMarkedAndTogglesBack(qapp, tmp_path):
     import json
 

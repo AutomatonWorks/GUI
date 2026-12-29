@@ -18,6 +18,7 @@ from automaton_gui.screens.wizard.GameStep import GameStep
 from automaton_gui.screens.wizard.SetupWizard import CANCELLED, FINISHED, OpenSetupWizard
 from automaton_gui.screens.wizard.Staging import Staging
 from automaton_gui.screens.wizard.SummaryStep import SummaryStep
+from automaton_gui.screens.wizard.WelcomeStep import WelcomeStep
 
 TEAMS = (TeamOption(1, "Sunna team", (), "SlotA", "HaveA", "MindSunna", "Sunna"),)
 TEAM_CONFIG = StageTeamsConfig(key="StageTeams", allTeams=TEAMS, defaultKey="DefaultTeam")
@@ -123,6 +124,16 @@ def test_NextNeedsTheGamePath(wizard, tmp_path):
     wizard.Next()
     assert isinstance(_Step(wizard), KeysStep)
     assert IniRead(wizard.ctx.staging.conf, "General", "game_exe") == _GameExe(tmp_path)
+
+
+@pytest.mark.parametrize("path", ["", "C:/missing.exe"])
+def test_BackLeavesTheGameStepWithoutAValidPath(wizard, path):
+    wizard.Next()
+    _Step(wizard)._game.SetText(path)
+    wizard.Back()
+    assert isinstance(_Step(wizard), WelcomeStep)
+    wizard.Next()
+    assert _Step(wizard)._game.Text() == path
 
 
 def test_AnAccountWithoutMailOrPasswordIsSaved(wizard, tmp_path):

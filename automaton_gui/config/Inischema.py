@@ -1,7 +1,5 @@
 """Keeps a game's INI files in step with its schema, app/utils/config/IniGenerator.py.
 
-AHK runs `python -m automaton_gui.inischema --schema <IniGenerator.py> --app <name>
---file conf=<path> ...` on every start, before it reads any of those files.
 For each file:
   missing           written from the schema
   version older     a .bak is kept, the migrations run, then the file is rewritten

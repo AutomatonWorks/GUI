@@ -1,14 +1,7 @@
 import pytest
+from FakeReply import FakeReply
 
 from automaton_gui.screens.Confirm import ConfirmGUI, OpenChoiceGui, OpenConfirmGui
-
-
-class FakeReply:
-    def __init__(self):
-        self.replies = []
-
-    def __call__(self, kind, data):
-        self.replies.append((kind, data))
 
 
 def _Window(onResult=None):

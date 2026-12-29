@@ -118,15 +118,4 @@ def DevEditor(
     )
 
 
-# ---- Account game-settings schema (per-account [AccountN] fields) ------------
-#
-# Ported from _AccountGameSettings() in guis/ConfSchemas.ahk2. The per-account
-# game settings (coffee, dailies area, promoter, training target, team presets,
-# mindscapes) the runtime reads from each [AccountN] section. AccountManagerGUI
-# (S12) renders one of these forms per account inside its accordion.
-#
-# The dailies-area dropdown is AHK-derived dynamic data (DailiesArea.Choices(),
-# localized). Python stays dumb: it arrives in the show_editor payload, same as
-# the General language/launch-mode lists.
-
 ACCOUNTS_TITLE = f"{game_conf.APP_NAME} | Account settings"

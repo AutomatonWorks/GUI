@@ -1,12 +1,6 @@
+from FakeReply import FakeReply
+
 from automaton_gui.screens.battery.Refill import OpenRefillGui, RefillGUI
-
-
-class FakeReply:
-    def __init__(self):
-        self.replies = []
-
-    def __call__(self, kind, data):
-        self.replies.append((kind, data))
 
 
 def _Data(onHand=236, target=960, owned=(79, 323)):

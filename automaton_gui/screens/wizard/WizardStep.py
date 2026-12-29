@@ -46,6 +46,10 @@ class WizardStep:
     def Leave(self) -> bool:
         return True
 
+    # The same for Back, which a step still to be filled in must not hold up
+    def LeaveBack(self) -> bool:
+        return self.Leave()
+
     # Next stays disabled while a required step is not complete
     def IsComplete(self) -> bool:
         return True

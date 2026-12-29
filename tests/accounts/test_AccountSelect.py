@@ -1,3 +1,4 @@
+from FakeReply import FakeReply
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel
@@ -11,14 +12,6 @@ DATA = {"accounts": [
     {"slot": 4, "name": "Saba", "mail": "sab*@example.com", "server": "NA", "current": False,
      "lastUsed": "last used: 3d ago", "lastUsedAt": "Last used on Thursday", "details": None},
 ]}
-
-
-class FakeReply:
-    def __init__(self):
-        self.replies = []
-
-    def __call__(self, kind, data):
-        self.replies.append((kind, data))
 
 
 def _Buttons(window) -> list[AccountButton]:
@@ -72,3 +65,18 @@ def test_ClosingWithoutAPickRepliesClosed(qapp):
     reply = FakeReply()
     OpenAccountSelectGui(reply, DATA).close()
     assert reply.replies == [("gui_closed", {"which": "accounts"})]
+
+
+def test_AnAccountPastTheTenthNumberGetsAFreeKeyAndRepliesItsOwnSlot(qapp):
+    reply = FakeReply()
+    later = {**DATA["accounts"][1], "slot": 12}
+    window = OpenAccountSelectGui(reply, {"accounts": [DATA["accounts"][1], later]})
+    window.activateWindow()
+    qapp.processEvents()
+    QTest.keyPress(window, Qt.Key.Key_Alt, Qt.KeyboardModifier.AltModifier)
+    keys = [button.accessKey for button in _Buttons(window)]
+    assert keys[0] == "4"
+    assert (len(keys[1]) == 1) and (keys[1] != "4")
+    _Buttons(window)[1].click()
+    window.close()
+    assert reply.replies == [("account_chosen", {"slot": 12})]

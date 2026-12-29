@@ -109,16 +109,25 @@ def RestoreQuestion(strings: dict, path: str) -> str:
 def _BackupDetails(strings: dict, path: str) -> list[tuple[str, str]]:
     manifest = BackupArchive.Validate(path, game_conf.APP_NAME, game_conf.INI_FILES)
     contents = BackupArchive.ReadFiles(path, manifest)
-    created = datetime.datetime.fromisoformat(manifest["created"]).strftime("%Y-%m-%d %H:%M")
-    if manifest["origin"] == "auto":
-        origin = T(strings, "data.restore_type_auto", "Automatic")
-    else:
-        origin = T(strings, "data.restore_type_manual", "Manual")
-    rows = [(T(strings, "data.restore_created", "Created"), created),
-            (T(strings, "data.restore_type", "Type"), origin)]
+    origins = {"auto": T(strings, "data.restore_type_auto", "Automatic"),
+               "manual": T(strings, "data.restore_type_manual", "Manual")}
+    # older backups say neither when nor how they were made
+    created, origin = _CreatedText(manifest.get("created")), origins.get(str(manifest.get("origin")), "")
+    rows = []
+    if created:
+        rows.append((T(strings, "data.restore_created", "Created"), created))
+    if origin:
+        rows.append((T(strings, "data.restore_type", "Type"), origin))
     if "accounts" in contents:
         rows.append((T(strings, "data.restore_accounts", "Accounts"), str(CountAccounts(contents["accounts"]))))
     return rows
+
+
+def _CreatedText(created: object) -> str:
+    try:
+        return datetime.datetime.fromisoformat(str(created)).strftime("%Y-%m-%d %H:%M")
+    except ValueError:
+        return ""
 
 
 def BackupSettingsEditor(data: ConfigMenuData, parent=None) -> IniEditor:

@@ -1,4 +1,5 @@
 import pytest
+from FakeReply import FakeReply
 from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
@@ -9,14 +10,6 @@ from automaton_gui.screens.accounts.AccountSelect import AccountButton
 from automaton_gui.screens.launch.Macro import MACRO_PORTRAIT_MAX_PX, MacroItem, MacroMenu, MacroSection, OpenMacroGui
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.stages.StageTeam import StageTeamsConfig, TeamOption
-
-
-class FakeReply:
-    def __init__(self):
-        self.replies = []
-
-    def __call__(self, kind, data):
-        self.replies.append((kind, data))
 
 
 def _NoNotify(message):

@@ -33,25 +33,9 @@ FIXED_SIZE_DIALOG_FLAGS = (
     | Qt.WindowType.MSWindowsFixedSizeDialogHint
 )
 
-# Base window class ported from guis/framework/GuiApp.ahk2 (merged with the
-# project ZzzGui base: themed by default, theme menu, theme persistence hook).
-#
-# A subclass sets a few class attributes and implements build() to add its
-# central widget; the base does the rest: title/size, theme + dark title bar,
-# the menu bar, anchored centering, and Enter-as-primary-action.
-#
-#   class MyWindow(GuiApp):
-#       title = "Hello"
-#       width = 600
-#       height = 400
-#       def build(self):
-#           self.setCentralWidget(QLabel("hi"))
-#       def OnEnter(self):
-#           ...  # primary action (confirm / save)
-#
-# Qt does most of what the AHK framework hand-rolled: native QMenuBar, live QSS
-# theme swaps (no Destroy+rebuild Reopen needed), native layouts (so the AHK
-# LayoutEngine/Components tree is NOT ported - screens use Qt layouts in build()).
+# Base window class. A subclass sets title, winWidth and winHeight and implements Build() to add its central
+# widget, and OnEnter() for its primary action (confirm / save); the base does the title bar, theme, menu bar and
+# centering.
 
 
 class GuiApp(QMainWindow):

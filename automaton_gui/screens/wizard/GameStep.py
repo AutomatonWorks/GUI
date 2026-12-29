@@ -119,6 +119,12 @@ class GameStep(WizardStep):
             self._xxmi.ShowError(xxmiProblem)
         if problem or xxmiProblem:
             return False
+        return self._Save()
+
+    def LeaveBack(self) -> bool:
+        return self._Save()
+
+    def _Save(self) -> bool:
         if not self._launch.Commit():
             return False
         updates = {(GENERAL, GAME_EXE_KEY): self._game.Text()}

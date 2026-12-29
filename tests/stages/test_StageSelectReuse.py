@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from PySide6.QtWidgets import QApplication
 
 from automaton_gui.App import GuiHost
@@ -55,6 +57,8 @@ def test_TheLayoutKeyIgnoresDefaultsButNotTheWidgetsBuilt():
     key = StageLayoutKey(TYPES, ENERGY, False, False, None, None)
     assert key == StageLayoutKey(list(TYPES), ENERGY, False, False, None, None)
     assert key != StageLayoutKey(TYPES, ENERGY, True, False, None, None)
+    for changed in ({"unavailable": "Weekly limit reached"}, {"notWorking": True}):
+        assert key != StageLayoutKey([replace(TYPES[0], **changed), TYPES[1]], ENERGY, False, False, None, None)
     noBonus = EnergyConfig(maxUnits=5, unitsCap=5, bonus=BonusConfig(state=BONUS_NONE))
     assert key != StageLayoutKey(TYPES, noBonus, False, False, None, None)
 

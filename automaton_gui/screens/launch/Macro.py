@@ -27,6 +27,7 @@ from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.About import FOOTER_CORNER_MARGINS, WithVersionFooter
 from automaton_gui.screens.accounts.AccountSelect import AccountSelectGUI
+from automaton_gui.screens.launch.DailiesPartsRow import DailiesPartsRowMixin
 from automaton_gui.screens.launch.GameWindowBox import GameWindowBox
 from automaton_gui.screens.launch.MacroButton import MacroButton, TeamButton
 from automaton_gui.screens.launch.PresetRow import PresetRowMixin
@@ -77,7 +78,7 @@ class MacroSection:
     note: str = ""
 
 
-class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
+class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, DailiesPartsRowMixin, GuiApp):
     accessKeys = True
     winWidth = 900
     winHeight = 760
@@ -150,14 +151,14 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
 
         presetRow = self._PresetRow() if self._showPresetRow else None
         teamRow = self._DefaultTeamRow()
-        if presetRow is not None or teamRow is not None:
-            for row in (presetRow, teamRow):
-                if row is not None:
-                    centered = QHBoxLayout()
-                    centered.addStretch(1)
-                    centered.addLayout(row)
-                    centered.addStretch(1)
-                    root.addLayout(centered)
+        partsRow = self._DailiesPartsRow() if self._showPresetRow else None
+        for row in (presetRow, teamRow, partsRow):
+            if row is not None:
+                centered = QHBoxLayout()
+                centered.addStretch(1)
+                centered.addLayout(row)
+                centered.addStretch(1)
+                root.addLayout(centered)
 
         for section in self._sections:
             root.addWidget(self._SectionBox(section))
@@ -353,6 +354,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
     def _RefreshPresetRow(self) -> None:
         super()._RefreshPresetRow()
         self._ReloadDefaultTeam()
+        self._ReloadDailiesParts()
 
     def RequestRefresh(self) -> bool:
         if self._onRefresh is None:

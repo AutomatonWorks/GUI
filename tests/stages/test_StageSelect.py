@@ -1,6 +1,7 @@
 from dataclasses import replace
 
 import pytest
+from FakeReply import FakeReply
 from PySide6.QtWidgets import QPushButton
 
 from automaton_gui.preview.Fakes import FAKE_DEFAULTS, FAKE_STAGES, FAKE_TYPES
@@ -83,14 +84,6 @@ def _CoffeeWindow(bonus, defaultType=1, amount=None, **kwargs):
     if amount is not None:
         window._amount.setText(str(amount))
     return window
-
-
-class FakeReply:
-    def __init__(self):
-        self.replies = []
-
-    def __call__(self, kind, data):
-        self.replies.append((kind, data))
 
 
 def _Window(**kwargs):
@@ -183,11 +176,13 @@ def test_ConfirmThenCloseDoesNotDoubleReport(qapp):
         reply, types=FAKE_TYPES, stages=FAKE_STAGES, defaults=FAKE_DEFAULTS
     )
     window._Confirm()
-    window.close()
-    assert reply.replies == [
+    confirmed = [
         ("stage_confirmed", {"typeId": 1, "stageId": 1, "amount": FAKE_DEFAULTS.amount, "bonus": 0,
           "maxUnits": 1, "quickFarm": 0})
     ]
+    assert reply.replies == confirmed
+    window.close()
+    assert reply.replies == confirmed
 
 
 def test_EnterFocusesMissingSelection(qapp):

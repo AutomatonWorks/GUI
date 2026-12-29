@@ -92,7 +92,7 @@ class SetupWizard(GuiApp):
         self._Show(self._current + 1)
 
     def Back(self) -> None:
-        if (self._current > 0) and self._steps[self._current].Leave():
+        if (self._current > 0) and self._steps[self._current].LeaveBack():
             self._Show(self._current - 1)
 
     def GoTo(self, stepClass: type) -> None:
