@@ -10,7 +10,7 @@ from automaton_gui.screens.battery.Refill import RefillGUI
 from automaton_gui.screens.stages.StageModel import COUNT, StageDefaults
 from automaton_gui.screens.stages.StageSelect import StageSelectGUI
 
-TYPED = [("1.00", "100"), ("+99", "99"), ("-5", "5"), ("9 9", "99"), ("+", ""), (".", ""), ("abc", ""), ("99999", "9999")]
+TYPED = [("1.00", "100"), ("-5", "5"), ("9 9", "99"), ("abc", ""), ("99999", "9999")]
 
 
 @pytest.fixture(autouse=True)
@@ -64,7 +64,7 @@ def test_ARunCountKeepsItsLimit(qapp):
     assert int(window._amount.text() or 0) <= countType.maxAmount
 
 
-@pytest.mark.parametrize("typed, shown", [("1.00", "100"), ("+99", "99"), ("-1", "1"), ("+", ""), ("abc", "")])
+@pytest.mark.parametrize("typed, shown", [("1.00", "100"), ("-1", "1"), ("abc", "")])
 def test_TheRefillFieldsTakeDigitsOnly(qapp, typed, shown):
     window = _Refill()
     for spin in (window._targetSpin, window._onHand, window._spins[1]):

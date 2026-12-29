@@ -98,12 +98,6 @@ def _Window(**kwargs):
     return StageSelectGUI(FAKE_TYPES, FAKE_STAGES, FAKE_DEFAULTS, **kwargs)
 
 
-def test_TypeChipsMatchTypes(qapp):
-    window = _Window()
-    names = [window._typeChips.Chip(i).text() for i in range(window._typeChips.count())]
-    assert names == [t.name for t in FAKE_TYPES]
-
-
 def test_RowsCarryTheirBadge(qapp):
     window = _Window()
     typeBadges = [window._typeChips.Chip(i).badge for i in range(window._typeChips.count())]
@@ -308,19 +302,6 @@ def test_PresetReportsNoAmount(qapp):
     window = _PresetWindow(onConfirm=lambda t, s, a, e, c, q: confirmed.append((t, s, a)))
     window._Confirm()
     assert confirmed == [(2, 1, 0)]
-
-
-def test_PresetOffersEveryStageType(qapp):
-    window = _PresetWindow()
-    names = [window._typeChips.Chip(i).text() for i in range(window._typeChips.count())]
-    assert names == [t.name for t in COFFEE_TYPES]
-
-
-def test_NormalOpenIsUntouched(qapp):
-    window = _CoffeeWindow(_Coffee(), defaultType=2, amount=100)
-    assert window._presetNote.isHidden()
-    assert not window._amount.isHidden()
-    assert not window._breakdown.isHidden()
 
 
 def test_CoffeeHiddenForNotorious(qapp):

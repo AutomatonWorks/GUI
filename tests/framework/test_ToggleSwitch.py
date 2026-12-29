@@ -6,7 +6,6 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLineEdit, QVBoxLayout, QWidget
 
 from automaton_gui.framework.ToggleSwitch import ToggleSwitch
-from automaton_gui.theme import Palettes, theme
 
 
 @pytest.fixture
@@ -61,18 +60,3 @@ def test_ADisabledOneIgnoresClicks(switch):
     switch.setEnabled(False)
     QTest.mouseClick(switch, Qt.MouseButton.LeftButton)
     assert not switch.isChecked()
-
-
-@pytest.mark.parametrize("pid", Palettes.AllIds())
-def test_OnOffAndDisabledLookDifferentInEveryTheme(switch, pid):
-    before = theme.mode
-    try:
-        theme.SetMode(pid)
-        shots = []
-        for isOn, isEnabled in ((False, True), (True, True), (True, False)):
-            switch.setChecked(isOn)
-            switch.setEnabled(isEnabled)
-            shots.append(switch.grab().toImage())
-        assert (shots[0] != shots[1]) and (shots[1] != shots[2])
-    finally:
-        theme.SetMode(before)

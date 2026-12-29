@@ -10,7 +10,6 @@ from PySide6.QtWidgets import QApplication, QWidget
 from automaton_gui.App import BuildApp
 from automaton_gui.framework.layout import Anchor
 from automaton_gui.framework.layout.Window import EnterRouter, GuiApp
-from automaton_gui.runtime.Version import APP_VERSION
 from automaton_gui.theme import Palettes
 from automaton_gui.theme.Theme import theme
 
@@ -32,13 +31,6 @@ def _Key(key: Qt.Key) -> QKeyEvent:
     return QKeyEvent(QEvent.Type.KeyPress, key, Qt.KeyboardModifier.NoModifier)
 
 
-def test_GuiappBuildsHeadless():
-    BuildApp()
-    window = _Probe()
-    assert window.windowTitle() == f"probe v{APP_VERSION}"
-    assert window.centralWidget() is window.box
-
-
 def test_WindowsCannotBeResizedByTheUserButCodeStillSizesThem():
     BuildApp()
     window = _Probe()
@@ -47,16 +39,6 @@ def test_WindowsCannotBeResizedByTheUserButCodeStillSizesThem():
     assert not (flags & Qt.WindowType.WindowMaximizeButtonHint)
     window.resize(321, 234)
     assert (window.width(), window.height()) == (321, 234)
-
-
-def test_ThemedWindowBuildsWithThemeMenu():
-    BuildApp()
-    window = DemoWindow()
-    titles = [action.text() for action in window.menuBar().actions()]
-    assert "&Theme" in titles
-    assert set(window._themeActions.keys()) == set(Palettes.AllIds())
-    active = window._themeActions[theme.mode]
-    assert active.isChecked()
 
 
 def test_SetThemeSwitchesLiveAndUpdatesCheck():

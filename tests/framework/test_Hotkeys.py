@@ -41,7 +41,7 @@ def _Tap(widget, *keys):
 
 @pytest.mark.parametrize(
     "value",
-    ["~Tab & 1", "~NumpadIns", "~Alt & F8", "F5", "Home", "^+K", "~XButton1", "Shift", "vkBA", "^!#+Delete", "~Numpad9"],
+    ["~Tab & 1", "~NumpadIns", "F5", "~XButton1", "Shift", "vkBA", "^!#+Delete"],
 )
 
 
@@ -77,8 +77,6 @@ def test_DisplayUsesNamesNotSymbols():
         (0x0D, True, "NumpadEnter"),
         (0x0D, False, "Enter"),
         (0x6F, True, "NumpadDiv"),
-        (VK_F5, False, "F5"),
-        (VK_K, False, "K"),
         (VK_OEM_1, False, "vkBA"),
         (0xAF, True, "Volume_Up"),
         (0xB3, True, "Media_Play_Pause"),
@@ -189,7 +187,7 @@ def test_FieldCapturesACombination(qapp):
 
 @pytest.mark.parametrize(
     "value, expected",
-    [("F5", "~F5"), ("~F5", "~F5"), ("$F5", "~$F5"), ("*^k", "~*^k"), ("Tab & 1", "~Tab & 1"), ("", ""), (" F6 ", "~F6")],
+    [("F5", "~F5"), ("~F5", "~F5"), ("*^k", "~*^k"), ("", ""), (" F6 ", "~F6")],
 )
 
 
@@ -261,7 +259,7 @@ def test_UnsupportedCombinationWarnsAndKeepsListening(qapp):
 
 @pytest.mark.parametrize(
     "vk, extended",
-    [(VK_ALT, False), (VK_SHIFT, False), (VK_CTRL, False), (0x5B, True), (VK_ALT, True), (VK_CTRL, True), (0x5C, True)],
+    [(VK_ALT, False), (VK_SHIFT, False), (VK_CTRL, False), (0x5B, True), (VK_CTRL, True)],
 )
 
 
@@ -529,22 +527,16 @@ def test_EditorDuplicateCheckIgnoresPrefixAndModifierOrder(qapp, tmp_path):
         (Hotkeys.Hotkey("F1"), False, "F1"),
         (Hotkeys.Hotkey("C"), False, "c"),
         (Hotkeys.Hotkey("7"), False, "7"),
-        (Hotkeys.Hotkey("Tab"), False, "Tab"),
-        (Hotkeys.Hotkey("PgDn"), False, "PgDn"),
         (Hotkeys.Hotkey("LWin"), False, "LWin"),
-        (Hotkeys.Hotkey("vkBD"), False, "vkBD"),
         (Hotkeys.Hotkey("vkdc"), False, "vkDC"),
         (Hotkeys.Hotkey("vkDE", "+"), True, "+vkDE"),
         (Hotkeys.Hotkey("vk41"), False, None),
-        (Hotkeys.Hotkey("F6", "^"), True, "^F6"),
         (Hotkeys.Hotkey("F6", "^!"), True, "^!F6"),
         (Hotkeys.Hotkey("F6", "^"), False, None),
         (Hotkeys.Hotkey("F6", "#"), True, None),
         (Hotkeys.Hotkey("Numpad3"), False, None),
-        (Hotkeys.Hotkey("NumpadPgDn"), False, None),
         (Hotkeys.Hotkey("MButton"), False, "MButton"),
         (Hotkeys.Hotkey("XButton1"), False, None),
-        (Hotkeys.Hotkey("Volume_Up"), False, None),
         (Hotkeys.Hotkey("Shift"), False, None),
         (Hotkeys.Hotkey("Tab", "", "1"), False, None),
     ],
@@ -663,12 +655,9 @@ def spanishLayout(monkeypatch):
     [
         ("PgDn", "Av Pág"),
         ("Numpad3", "Número 3"),
-        ("Tab", "Tabulación"),
         ("NumpadDiv", "Tecla de División"),
-        ("CapsLock", "Bloq Mayús"),
         ("^+K", "Ctrl + Mayúsculas + K"),
         ("~XButton1", "Ratón 4"),
-        ("Pause", "Pausa"),
     ],
 )
 

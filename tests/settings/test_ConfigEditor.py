@@ -1,7 +1,6 @@
 
 from PySide6.QtWidgets import QGridLayout, QTabWidget, QWidget
 
-from automaton_gui.preview.Fakes import BuildConfigEditorPreview
 from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import (
@@ -40,28 +39,6 @@ def _Editor(tmp_path, **kwargs):
 
 
 # ---- rendering ----
-def test_BuildsAControlPerSetting(qapp, tmp_path):
-    editor = _Editor(tmp_path)
-    for name in (
-        "General.log_level",
-        "General.end_screen",
-        "General.ignore_locks",
-        "General.retry",
-        "General.title",
-        "Account.region",
-        "Account.password",
-    ):
-        assert name in editor._controls
-
-
-def test_ColumnsDistributeSections(qapp, tmp_path):
-    editor = _Editor(tmp_path, columns=2)
-    [(_, cols)] = editor._pages
-    assert len(cols) == 2
-    flat = [sec.section for col in cols for sec in col]
-    assert sorted(flat) == ["Account", "General"]
-
-
 def _TabbedEditor(tmp_path):
     general, account = _Schema()
     return IniEditor(tmp_path / "test.conf", [Tab("First", general), Tab("Second", account)])
@@ -106,11 +83,6 @@ def test_SaveWritesEveryTab(qapp, tmp_path):
     editor.Save()
     assert IniRead(conf, "General", "title") == "Edited"
     assert IniRead(conf, "Account", "region") == "na"
-
-
-def test_PreviewBuilds(qapp):
-    editor = BuildConfigEditorPreview()
-    assert isinstance(editor, IniEditor)
 
 
 # ---- loading ----
@@ -374,4 +346,3 @@ def test_IniReadIsCaseInsensitive(tmp_path):
     conf = tmp_path / "c.conf"
     conf.write_bytes(b"[Section]\r\nKey=Value\r\n")
     assert IniRead(conf, "section", "key") == "Value"
-

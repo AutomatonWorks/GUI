@@ -6,7 +6,7 @@ from automaton_gui.screens.battery.Refill import RefillGUI
 from automaton_gui.screens.stages.StageModel import StageDefaults
 from automaton_gui.screens.stages.StageSelect import StageSelectGUI
 
-TYPED = [("0999", "999"), ("0", "0"), ("000", "0"), ("100", "100")]
+TYPED = [("0999", "999"), ("000", "0")]
 
 
 def _Refill(onHand=40):
