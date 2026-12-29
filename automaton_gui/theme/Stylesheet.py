@@ -233,6 +233,10 @@ def _ButtonRules(c: ChromeColors) -> str:
     QPushButton[chip="true"][done="true"]:checked {{
         background-color: {c.done};
     }}
+    QPushButton[chip="true"]:disabled {{
+        background-color: {c.surface2};
+        border-color: {c.border};
+    }}
     QPushButton[chip="true"][focused="true"] {{
         border: {gc.CHROME_FOCUS_WIDTH}px solid {c.text};
     }}

@@ -7,8 +7,15 @@ from PySide6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QPushButton, QWi
 
 from automaton_gui.runtime.Game import PRESET_SKIP_KEY
 from automaton_gui.screens.settings.editor.EditorFields import SectionTitle
+from automaton_gui.screens.settings.schema.IniFile import IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import Setting, SettingType
-from automaton_gui.screens.stages.PresetStage import PresetStagePicker, ReadPresetStage, ShowStageOnButton, StageName
+from automaton_gui.screens.stages.PresetStage import (
+    PresetStagePicker,
+    ReadPresetStage,
+    ShowStageOnButton,
+    SingleTypeStagePicker,
+    StageName,
+)
 
 # ---- layout constants (edit these to restyle the account form) ----
 FORM_MARGINS = (20, 16, 20, 16)
@@ -88,6 +95,9 @@ class AccountForm:
             stageButton = self._BuildPresetStageButton(section)
             stageLabel.setBuddy(stageButton)
             pairs.insert(0, (stageLabel, stageButton))
+        for shared in rowSettings:
+            if shared.stageKey:
+                pairs.append(self._SwitchedStagePair(section, shared))
         columns = [(FIRST_LABEL_COLUMN, FIRST_FIELD_COLUMN), (SECOND_LABEL_COLUMN, SECOND_FIELD_COLUMN)]
         for (label, widget), (labelColumn, fieldColumn) in zip(pairs, columns):
             grid.addWidget(label, row, labelColumn, LEFT_ALIGNED)
@@ -119,6 +129,31 @@ class AccountForm:
                 policy.setRetainSizeWhenHidden(True)
                 part.setSizePolicy(policy)
         return label, widget
+
+    # ---- the stage of a switch with a stageKey -----------------------------
+    def _SwitchedStagePair(self, section: str, s: Setting) -> tuple[QLabel, QPushButton]:
+        button = QPushButton()
+        button.setFixedWidth(TEXT_FIELD_WIDTH)
+        button.clicked.connect(lambda: self._OpenSwitchedStagePicker(section, s, button))
+        switch = self._controls[f"{section}.{s.key}"]
+        switch.toggled.connect(button.setEnabled)
+        button.setEnabled(switch.isChecked())
+        self._ShowSwitchedStage(section, s, button)
+        label = QLabel(self.T("account_settings.preset_stage.label", "Stage"))
+        label.setBuddy(button)
+        return label, button
+
+    def _ShowSwitchedStage(self, section: str, s: Setting, button: QPushButton) -> None:
+        stageID = int(IniRead(self.file, section, s.stageKey, "0") or 0)
+        notSet = self.T("account_settings.preset_stage_not_set", "not set")
+        ShowStageOnButton(button, StageName(self._stageStages, s.stageType, stageID, notSet), TEXT_FIELD_WIDTH)
+
+    def _OpenSwitchedStagePicker(self, section: str, s: Setting, button: QPushButton) -> None:
+        picker = SingleTypeStagePicker(
+            self.file, section, s.stageKey, s.stageType, self._stageTypes, self._stageStages, self._placeholder,
+            onPicked=lambda: self._ShowSwitchedStage(section, s, button), parent=self)
+        self._childEditors.append(picker)
+        picker.ShowCentered()
 
     # ---- preset-stage picker button (reuses StageSelectGUI outright) -------
     def _BuildPresetStageButton(self, section: str) -> QPushButton:

@@ -82,8 +82,11 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         pickOnly: bool = False,
         teamChoice: TeamChoice | None = None,
         parent: QWidget | None = None,
+        onlyType: int = 0,
     ) -> None:
         self._preset = bool(preset)
+        # the one type that can be picked, the others are greyed out; 0 for all
+        self._onlyType = onlyType
         if self._preset:
             self.winHeight = WIN_HEIGHT_PRESET
         self._teamPicker: TeamPicker | None = None
@@ -126,7 +129,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
             teamChoice = TeamChoiceFromConfig(config)
         self._teamChoice = teamChoice
         self._fightOptions = None if self._preset else FightOptionsFromConfig(config)
-        self._types = PickerTypes(types, self._preset)
+        self._types = PickerTypes(types, self._preset and (not self._onlyType))
         self._stages = {int(k): list(v) for k, v in stages.items()}
         self._defaults = defaults or StageDefaults()
         self._onConfirm = onConfirm
@@ -176,7 +179,8 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         self._typeChips = TypeChips()
         for stageType in self._types:
             self._typeChips.AddChip(stageType.name, stageType.id, stageType.badge, stageType.notWorking,
-                                    bool(stageType.unavailable))
+                                    bool(stageType.unavailable),
+                                    (not self._onlyType) or (stageType.id == self._onlyType))
         root.addWidget(self._typeChips)
 
         columns = QHBoxLayout()

@@ -116,6 +116,10 @@ class Setting:
     toggle: str = ""
     # BOOL only: drawn by the HOTKEY row that names it in `toggle`, so it gets no row of its own
     inline: bool = False
+    # BOOL, account form only: a stage button follows, usable while the switch is on. Its pick, always of the type
+    # `stageType`, is saved under `stageKey` at once
+    stageKey: str = ""
+    stageType: int = 0
     onChange: OnChange | None = None
     # ROSTER only: the characters, newest first
     roster: list[RosterItem] = field(default_factory=list)
