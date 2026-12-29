@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import zipfile
+import zlib
 
 from automaton_gui.config import Inischema
 
@@ -35,7 +36,7 @@ def Validate(path: str, app: str, iniFiles: dict) -> dict:
             manifest = _Manifest(archive, app)
             for kind, name in manifest["files"].items():
                 if kind in INI_KINDS:
-                    _CheckIniVersion(archive.read(name), iniFiles[kind])
+                    _CheckIniVersion(_Read(archive, name), iniFiles[kind])
     except zipfile.BadZipFile:
         raise BackupError("data.restore.not_a_backup") from None
     return manifest
@@ -44,23 +45,35 @@ def Validate(path: str, app: str, iniFiles: dict) -> dict:
 def ReadFiles(path: str, manifest: dict) -> dict[str, bytes]:
     """kind -> content of every file the zip holds."""
     with zipfile.ZipFile(path) as archive:
-        return {kind: archive.read(name) for kind, name in manifest["files"].items()}
+        return {kind: _Read(archive, name) for kind, name in manifest["files"].items()}
+
+
+# RuntimeError: an encrypted file or a compression Python does not have
+def _Read(archive: zipfile.ZipFile, name: str) -> bytes:
+    try:
+        return archive.read(name)
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError):
+        raise BackupError("data.restore.not_a_backup") from None
 
 
 def _Manifest(archive: zipfile.ZipFile, app: str) -> dict:
     try:
-        manifest = json.loads(archive.read(MANIFEST).decode("utf-8"))
+        manifest = json.loads(_Read(archive, MANIFEST).decode("utf-8"))
     except (KeyError, ValueError):
         raise BackupError("data.restore.not_a_backup") from None
     if (not isinstance(manifest, dict)) or (manifest.get("schema") != MANIFEST_SCHEMA):
         raise BackupError("data.restore.not_a_backup")
-    if manifest.get("version", 0) > MANIFEST_VERSION:
+    version = manifest.get("version", 0)
+    if not isinstance(version, int):
+        raise BackupError("data.restore.not_a_backup")
+    if version > MANIFEST_VERSION:
         raise BackupError("data.restore.newer_app")
     if manifest.get("app") != app:
         raise BackupError("data.restore.other_app", str(manifest.get("app", "")))
     files = manifest.get("files")
     names = set(archive.namelist())
-    if (not isinstance(files, dict)) or any((kind not in DATA_KINDS) or (name not in names) for kind, name in files.items()):
+    if (not isinstance(files, dict)) or any((kind not in DATA_KINDS) or (not isinstance(name, str)) or (name not in names)
+                                            for kind, name in files.items()):
         raise BackupError("data.restore.not_a_backup")
     return manifest
 

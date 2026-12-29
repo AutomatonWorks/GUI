@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from FakeReply import FakeReply
 from PySide6.QtCore import QEventLoop, Qt, QTimer
 from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtTest import QTest
@@ -17,14 +18,6 @@ CHARACTERS = Path(GameConf.__file__).parent / ".img" / "characters"
 REJECTED = str(CHARACTERS / "One.png")
 SUGGESTIONS = [{"name": name, "image": str(CHARACTERS / f"{name}.png")} for name in ("Two", "Three")]
 ACKNOWLEDGED = [("agent_notice_result", {"timed_out": 0})]
-
-
-class FakeReply:
-    def __init__(self):
-        self.replies = []
-
-    def __call__(self, kind, data):
-        self.replies.append((kind, data))
 
 
 def _Open(reply, **changes):

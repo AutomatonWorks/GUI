@@ -97,12 +97,14 @@ def _StageImage(path: str) -> QLabel | None:
 
 class AccountButton(NotchButton):
     """One account: name, server and masked mail, then whatever details the game sent. The slot number sits
-    in the corner and is its Alt key. The logged in account keeps the accent edge."""
+    in the corner and is its Alt key, up to 9. The logged in account keeps the accent edge."""
 
     def __init__(self, account: dict, loggedInText: str) -> None:
         super().__init__()
         self._current = bool(account.get("current"))
-        self.fixedKey = str(account["slot"])
+        self.slot = int(account["slot"])
+        # Alt takes one digit: a higher slot gets whatever key is free
+        self.fixedKey = str(self.slot) if (self.slot <= 9) else ""
         self.setAccessibleName(account.get("name", ""))
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         if account.get("locked"):
@@ -253,7 +255,7 @@ class AccountSelectGUI(GuiApp):
     def _ShowCardMenu(self, button: AccountButton, position: QPoint) -> None:
         menu = QMenu(self)
         menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
-        section = f"{ACCOUNT_PREFIX}{button.fixedKey}"
+        section = f"{ACCOUNT_PREFIX}{button.slot}"
         menu.addAction(self._SettingsLabel()).triggered.connect(lambda checked=False: self._OpenSettings(section))
         menu.popup(button.mapToGlobal(position))
 
@@ -278,9 +280,9 @@ class AccountSelectGUI(GuiApp):
         loggedIn = self._labels.get("logged_in", "Logged in")
         buttons = [AccountButton(account, loggedIn) for account in self._accounts]
         cardHeight = max([CARD_HEIGHT, *(button.sizeHint().height() for button in buttons)])
-        for index, (account, button) in enumerate(zip(self._accounts, buttons, strict=True)):
+        for index, button in enumerate(buttons):
             button.setFixedHeight(cardHeight)
-            button.clicked.connect(lambda _=False, slot=int(account["slot"]): self._Pick(slot))
+            button.clicked.connect(lambda _=False, slot=button.slot: self._Pick(slot))
             if self._config is not None:
                 button.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
                 button.customContextMenuRequested.connect(

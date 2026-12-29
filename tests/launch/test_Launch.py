@@ -1,4 +1,5 @@
 import pytest
+from FakeReply import FakeReply
 from PySide6.QtCore import QEvent
 
 from automaton_gui.preview.Fakes import FAKE_OPTIONS, FAKE_STAGES, FAKE_TEAMS, FAKE_TYPES, FakeConfig
@@ -8,14 +9,6 @@ from automaton_gui.screens.launch import PresetRow
 from automaton_gui.screens.launch.Launch import LaunchGUI, LaunchItem, OpenLaunchGui
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.theme.Stylesheet import NOT_WORKING_RED
-
-
-class FakeReply:
-    def __init__(self):
-        self.replies = []
-
-    def __call__(self, kind, data):
-        self.replies.append((kind, data))
 
 
 def test_ButtonGridMatchesOptions(qapp):

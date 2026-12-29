@@ -143,3 +143,26 @@ def test_AutomaticBackupSettingsSaveToTheConf(qapp, config):
     editor.Save()
     assert IniRead(config.confFile, "Backups", "backup_interval_hours") == "12"
     assert config.saved == [1]
+
+
+def _ZipOf(path, **changes):
+    manifest = {"version": BackupArchive.MANIFEST_VERSION, "schema": BackupArchive.MANIFEST_SCHEMA,
+                "app": Game.APP_NAME, "files": {}, **changes}
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(BackupArchive.MANIFEST, json.dumps(manifest))
+    return str(path)
+
+
+@pytest.mark.parametrize("details", [{}, {"created": 5, "origin": ["auto"]}, {"created": "yesterday", "origin": None}])
+def test_ABackupThatDoesNotSayWhenItWasMadeCanStillBeRestored(tmp_path, details):
+    path = _ZipOf(tmp_path / "old.zip", **details)
+    BackupArchive.Validate(path, Game.APP_NAME, Game.INI_FILES)
+    assert "Back up the current settings first?" in DataMenu.RestoreQuestion({}, path)
+
+
+@pytest.mark.parametrize("broken", [{"version": "1"}, {"version": None}, {"files": []}, {"files": {"conf": ["x"]}},
+                                    {"files": {"conf": 3}}])
+def test_AManifestWithTheWrongTypesIsNotABackup(tmp_path, broken):
+    with pytest.raises(BackupArchive.BackupError) as problem:
+        BackupArchive.Validate(_ZipOf(tmp_path / "bad.zip", **broken), Game.APP_NAME, Game.INI_FILES)
+    assert problem.value.textId == "data.restore.not_a_backup"

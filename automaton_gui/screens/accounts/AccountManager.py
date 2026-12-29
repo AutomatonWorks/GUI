@@ -52,7 +52,7 @@ from automaton_gui.screens.settings.schema.SettingsSchema import Setting, Settin
 # on_save()/on_cancel callbacks. Add account / Remove are handled wholly
 # Python-side (they mutate the accounts file then rebuild), so they need no IPC.
 
-MAX_ACCOUNTS = 10  # AccountSettings.MAX_COUNT
+MAX_ACCOUNTS = 10
 COUNTER_SECTION = "Accounts"
 COUNTER_KEY = "nextId"
 ACCOUNT0 = f"{ACCOUNT_PREFIX}0"
@@ -299,6 +299,7 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
         else:
             self._RetireId(int(section[len(ACCOUNT_PREFIX):]))
             DeleteSection(self.file, section)
+            self._wroteChanges = True
         self._ReloadAccounts(ACCOUNT0)
 
     # The shown account's edits are settled first; the new one is written by its first Save.

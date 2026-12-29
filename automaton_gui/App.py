@@ -133,11 +133,8 @@ class GuiHost:
                 return int(window.effectiveWinId())
         return 0
 
-    def _NotifyAhk(self, message: Message) -> None:
-        self._notify(message)
-
     def _Config(self, data: dict):
-        return ConfigFromPayload(data, self._NotifyAhk)
+        return ConfigFromPayload(data, self._notify)
 
     @staticmethod
     def _PerfTimer(label: str, data: dict) -> PerfTimer:
@@ -145,7 +142,7 @@ class GuiHost:
 
     def _ReportPerf(self, perf: PerfTimer) -> None:
         if perf.enabled:
-            self._NotifyAhk(Message(type="perf", data=perf.data()))
+            self._notify(Message(type="perf", data=perf.data()))
 
     def _OnQuit(self, message: Message, reply: Reply) -> None:
         # AHK does not wait on the report and may exit right after it, so an open report keeps the host alive until dismissed
@@ -360,7 +357,7 @@ class GuiHost:
     def _OpenAccounts(self, message: Message, reply: Reply) -> QWidget:
         from automaton_gui.screens.accounts.AccountSelect import OpenAccountSelectGui
 
-        return OpenAccountSelectGui(reply, message.data, self._NotifyAhk, self._Config(message.data))
+        return OpenAccountSelectGui(reply, message.data, self._notify, self._Config(message.data))
 
     def _OpenAllAccounts(self, message: Message, reply: Reply) -> QWidget:
         from automaton_gui.screens.accounts.AllAccounts import OpenAllAccountsGui

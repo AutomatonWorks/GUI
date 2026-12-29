@@ -167,6 +167,21 @@ def test_RemovedAccountIdIsNeverReused(qapp, tmp_path):
     assert editor._NextAccountId() == 3
 
 
+@pytest.mark.parametrize(("section", "expected"), [("Account1", ["save"]), ("new", ["cancel"])])
+def test_ClosingAfterARemovalTellsWhetherTheFileChanged(qapp, tmp_path, section, expected):
+    told = []
+    f = _AccountsFile(tmp_path, {"Account0": {"mail": "a"}, "Account1": {"mail": "b"}})
+    editor = AccountManagerEditor(f, onSave=lambda: told.append("save"), onCancel=lambda: told.append("cancel"))
+    editor._ConfirmRemove = lambda section: True
+    if section == "new":
+        editor._AddAccount()
+    else:
+        _Pick(editor, section)
+    editor._Remove()
+    editor.close()
+    assert told == expected
+
+
 def test_AddButtonFollowsTheFreeSlots(qapp, tmp_path):
     editor = AccountManagerEditor(tmp_path / "Accounts.ini")
     assert editor._addBtn.isEnabled()

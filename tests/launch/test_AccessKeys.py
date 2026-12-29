@@ -3,6 +3,7 @@ from PySide6.QtCore import QCoreApplication, QEvent, Qt
 from PySide6.QtGui import QImage, QKeySequence
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QCheckBox, QLabel, QPushButton
+from ShownWindow import Shown
 
 from automaton_gui.framework.input.AccessKeys import AssignKeys, MarkKey
 from automaton_gui.preview.Fakes import FAKE_OPTIONS, FAKE_SECTIONS, FAKE_TEAMS, FakeConfig
@@ -14,13 +15,6 @@ from automaton_gui.screens.launch.Macro import MacroItem, MacroMenu, MacroSectio
 @pytest.fixture
 def config(tmp_path):
     return FakeConfig(confFile=str(tmp_path / "z.conf"), accountsFile=str(tmp_path / "accounts.ini"))
-
-
-def _Shown(qapp, window):
-    window.show()
-    window.activateWindow()
-    qapp.processEvents()
-    return window
 
 
 def _Keys(window) -> list[str]:
@@ -86,7 +80,7 @@ def test_EveryLaunchMenuControlHasItsOwnKey(qapp, config):
 
 def test_AltAndKeyPicksALaunchMode(qapp):
     picked = []
-    window = _Shown(qapp, LaunchGUI(FAKE_OPTIONS, onSelect=picked.append))
+    window = Shown(qapp, LaunchGUI(FAKE_OPTIONS, onSelect=picked.append))
     _Press(window, window._buttons[0])
     QTest.qWait(200)
     assert picked == [FAKE_OPTIONS[0].id]
@@ -94,7 +88,7 @@ def test_AltAndKeyPicksALaunchMode(qapp):
 
 def test_AltAndKeyPicksARefreshedMacro(qapp):
     chosen = []
-    window = _Shown(qapp, MacroMenu([MacroSection("One", 2, [MacroItem("a", "Mail")])],
+    window = Shown(qapp, MacroMenu([MacroSection("One", 2, [MacroItem("a", "Mail")])],
                                     onChoose=lambda macroId, _run: chosen.append(macroId)))
     window.SetSections([MacroSection("One", 2, [MacroItem("b", "Mail"), MacroItem("c", "Forge")])])
     qapp.processEvents()
@@ -105,7 +99,7 @@ def test_AltAndKeyPicksARefreshedMacro(qapp):
 
 def test_EnterPicksTheFocusedLaunchMode(qapp):
     picked = []
-    window = _Shown(qapp, LaunchGUI(FAKE_OPTIONS, onSelect=picked.append))
+    window = Shown(qapp, LaunchGUI(FAKE_OPTIONS, onSelect=picked.append))
     window._buttons[1].setFocus(Qt.FocusReason.TabFocusReason)
     QTest.keyClick(window._buttons[1], Qt.Key.Key_Return)
     assert picked == [FAKE_OPTIONS[1].id]

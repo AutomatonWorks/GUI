@@ -131,6 +131,16 @@ def test_NextNeedsTheGamePath(wizard, tmp_path):
     assert IniRead(wizard.ctx.staging.conf, "General", "game_exe") == _GameExe(tmp_path)
 
 
+@pytest.mark.parametrize("path", ["", "C:/missing.exe"])
+def test_BackLeavesTheGameStepWithoutAValidPath(wizard, path):
+    wizard.Next()
+    _Step(wizard)._game.SetText(path)
+    wizard.Back()
+    assert isinstance(_Step(wizard), WelcomeStep)
+    wizard.Next()
+    assert _Step(wizard)._game.Text() == path
+
+
 def test_AnAccountWithoutMailOrPasswordIsSaved(wizard, tmp_path):
     _ToAccounts(wizard, tmp_path)
     wizard.Next()

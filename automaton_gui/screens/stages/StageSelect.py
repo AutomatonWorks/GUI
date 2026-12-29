@@ -384,17 +384,14 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
             self._fightOptions.Write(*self._fightOptionsRow.Values())
         if self._teamPicker is not None and self._teamChoice.onSave is not None:
             self._teamChoice.onSave(self._CurrentTypeId(), self._CurrentStageId(), self._teamPicker.TeamId())
-        if self._preset:
-            amount = 0
-        else:
-            amount = int(self._amount.text()) if self._amount.text() else 0
+        amount = 0 if self._preset else self._AmountValue()
         if self._onConfirm is not None:
             self._onConfirm(
                 self._CurrentTypeId(),
                 self._CurrentStageId(),
                 amount,
                 self._BonusChoice(),
-                self._UnitsChoice(),
+                self._maxUnits,  # only Optimize sets it; stored as the setting the run reads
                 self._QuickFarmChoice(),
             )
         self.close()
@@ -429,7 +426,8 @@ def PickerTypes(types, preset: bool) -> list[StageType]:
 def StageLayoutKey(types, energy, preset: bool, pickOnly: bool, teamChoice, config) -> tuple:
     """What the window's widgets are built from; two payloads with the same key build the same window."""
     energy = energy or EnergyConfig()
-    chips = tuple((stageType.id, stageType.name, stageType.badge) for stageType in PickerTypes(types, preset))
+    chips = tuple((stageType.id, stageType.name, stageType.badge, stageType.notWorking, bool(stageType.unavailable))
+                  for stageType in PickerTypes(types, preset))
     teams = None if (teamChoice is None) else (tuple(teamChoice.teams), teamChoice.placeholder)
     strings = tuple(sorted(config.strings.items())) if (config is not None) else None
     hasFightOptions = (not preset) and (FightOptionsFromConfig(config) is not None)

@@ -347,11 +347,6 @@ class StageAmountPanel:
         parent.addLayout(row)
         return value
 
-    def _UnitsChoice(self) -> int:
-        """Not user-editable: Optimize sets it, and it rides back on confirm so
-        AHK stores it as the account setting it reads at dispatch."""
-        return self._maxUnits
-
     def _MaxUnitsFor(self, stageType: StageType) -> int:
         if stageType.unitsAdjustable:
             return self._maxUnits

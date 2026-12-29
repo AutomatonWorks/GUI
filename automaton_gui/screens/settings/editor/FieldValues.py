@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QDate, QDateTime
-from PySide6.QtWidgets import QComboBox
 
 from automaton_gui.config import Secrets
 from automaton_gui.screens.settings.schema.ChoiceGroups import FillCombo, IndexOfValue
@@ -22,7 +21,9 @@ class FieldValues:
                 ctl.setValue(int(val) if str(val).strip().lstrip("-").isdigit() else 0)
             case SettingType.CHOICE:
                 self._raw[name] = val
-                self._ChooseValue(ctl, s, val)
+                # a value matching no option leaves the select empty (placeholder shown)
+                # rather than misrepresenting it as the first option
+                ctl.setCurrentIndex(IndexOfValue(ctl, val))
             case SettingType.INFO:
                 ctl.setText(str(val))
                 if str(val):
@@ -41,11 +42,6 @@ class FieldValues:
                 ctl.setText(Secrets.Reveal(str(val)))
             case _:
                 ctl.setText(str(val))
-
-    def _ChooseValue(self, combo: QComboBox, s: Setting, val: object) -> None:
-        # a value matching no option leaves the select empty (placeholder shown)
-        # rather than misrepresenting it as the first option
-        combo.setCurrentIndex(IndexOfValue(combo, val))
 
     @staticmethod
     def _ParseDate(val: object) -> QDate:
@@ -88,7 +84,7 @@ class FieldValues:
         combo.blockSignals(True)
         combo.clear()
         FillCombo(combo, self.settings[name])
-        self._ChooseValue(combo, self.settings[name], value)
+        combo.setCurrentIndex(IndexOfValue(combo, value))
         combo.blockSignals(False)
 
     # ---- values: resolve / dirty ----
