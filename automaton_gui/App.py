@@ -77,6 +77,7 @@ class GuiHost:
             "show_confirm": self._OpenConfirm,
             "show_refill": self._OpenRefill,
             "show_accounts": self._OpenAccounts,
+            "show_all_accounts": self._OpenAllAccounts,
             "show_alert": self._OpenAlert,
             "show_agent_notice": self._OpenAgentNotice,
             "show_choice": self._OpenChoice,
@@ -360,6 +361,11 @@ class GuiHost:
         from automaton_gui.screens.accounts.AccountSelect import OpenAccountSelectGui
 
         return OpenAccountSelectGui(reply, message.data, self._NotifyAhk, self._Config(message.data))
+
+    def _OpenAllAccounts(self, message: Message, reply: Reply) -> QWidget:
+        from automaton_gui.screens.accounts.AllAccounts import OpenAllAccountsGui
+
+        return OpenAllAccountsGui(reply, message.data)
 
     def _OpenAlert(self, message: Message, reply: Reply) -> QWidget:
         # A single-OK notice (the AHK one-button MsgBox). Drawn on the game's

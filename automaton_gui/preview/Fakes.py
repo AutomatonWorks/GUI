@@ -61,6 +61,8 @@ FAKE_OPTIONS = [
         "Currently configured auto-farm stage: Lumina Square",
         preset=True, badge="x2",
     ),
+    LaunchItem("everything_all", "Do everything for all",
+               "Asks which accounts to play, then does everything on each one with its own settings."),
 ]
 
 # Placeholder team labels (the real ones are built from each preset's charOrder

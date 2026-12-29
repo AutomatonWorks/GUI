@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPlainTextEdit,
+    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
@@ -42,6 +43,10 @@ ITEM_SPACING = 3
 ITEM_BADGE_SPACING = 6
 SECTION_TITLE_FONT_SIZE = 10
 ACCOUNT_FONT_SIZE = 12
+ACCOUNT_SECTION_FONT_SIZE = 11
+ACCOUNT_SECTION_GAP = 10
+# the items of a run over many accounts scroll past this height
+ITEMS_MAX_HEIGHT = 560
 BADGE_FAMILIES = ["Segoe UI Symbol", "DejaVu Sans", "Arial Unicode MS"]
 COLOR_DONE = HexOf(DONE_GREEN)
 COLOR_FAILED = "#D9534F"
@@ -82,7 +87,7 @@ QPlainTextEdit#reportConsole QScrollBar::add-page, QPlainTextEdit#reportConsole 
 
 # ReportGUI: the end-of-macro report. AHK sends FIELDS (never pre-formatted text):
 #   title, account (its name, may be missing), header {image, heading, subheading, rows[{label,value}]} | null,
-#   items[{status, name, detail}], error {summary, text} | null, logFile, strings, on_top, keeps_app_open.
+#   items[{status, name, detail}] (status "account" heads one account's items), error {summary, text} | null, logFile, strings, on_top, keeps_app_open.
 # AHK does not wait for it, so nothing is sent back; on_result only tells the host it was dismissed.
 
 
@@ -130,7 +135,7 @@ class ReportGUI(ResultDialog):
         if self._header is not None:
             body.addWidget(DetailHeader(self._header, HEADER_LAYOUT))
         if self._items:
-            body.addLayout(self._ItemsBlock())
+            body.addWidget(self._ItemsBlock())
         if self._error is not None:
             body.addLayout(self._ErrorBlock())
         root.addLayout(body)
@@ -146,12 +151,34 @@ class ReportGUI(ResultDialog):
         ApplyFont(account, ACCOUNT_FONT_SIZE, bold=True)
         return account
 
-    def _ItemsBlock(self) -> QVBoxLayout:
-        block = QVBoxLayout()
+    def _ItemsBlock(self) -> QWidget:
+        items = QWidget()
+        block = QVBoxLayout(items)
+        block.setContentsMargins(0, 0, 0, 0)
         block.setSpacing(ITEM_SPACING)
-        for item in self._items:
-            block.addLayout(self._ItemLine(item))
-        return block
+        for index, item in enumerate(self._items):
+            if item.get("status") == "account":
+                if index > 0:
+                    block.addSpacing(ACCOUNT_SECTION_GAP)
+                block.addWidget(self._AccountHeading(item))
+            else:
+                block.addLayout(self._ItemLine(item))
+        if items.sizeHint().height() <= ITEMS_MAX_HEIGHT:
+            return items
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(items)
+        scroll.setFixedHeight(ITEMS_MAX_HEIGHT)
+        return scroll
+
+    @staticmethod
+    def _AccountHeading(item: dict) -> QLabel:
+        heading = QLabel(str(item.get("name", "")))
+        heading.setTextFormat(Qt.TextFormat.PlainText)
+        heading.setWordWrap(True)
+        ApplyFont(heading, ACCOUNT_SECTION_FONT_SIZE, bold=True)
+        return heading
 
     def _ItemLine(self, item: dict) -> QHBoxLayout:
         status = item.get("status", "info")
