@@ -452,7 +452,7 @@ def test_CaptureRunsDownAColumnBeforeTheNext(qapp):
         [GameKeySetting("b", "B", default="b"), GameKeySetting("d", "D", default="d")],
         [GameKeySetting("e", "E", default="e")],
     )
-    editor = IniEditor(":memory:", [section])
+    editor = IniEditor("", [section])
     editor.show()
     editor.activateWindow()
     QTest.qWaitForWindowActive(editor)

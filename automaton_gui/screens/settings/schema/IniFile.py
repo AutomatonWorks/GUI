@@ -6,22 +6,49 @@ Sections and keys are looked up ignoring case, like the Windows INI API, and kee
 from __future__ import annotations
 
 import configparser
+import os
+import time
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
+
+# the commons' writer has its own suffix: both can write one file from two threads
+TEMPORARY = ".gui.tmp"
+BUSY_TRIES = 100
+BUSY_PAUSE_S = 0.01
+
+
+# Windows refuses to swap a file someone is reading, and to open one being swapped. Both last an instant.
+def _WhenFree[T](action: Callable[[], T]) -> T:
+    for _ in range(BUSY_TRIES):
+        try:
+            return action()
+        except PermissionError:
+            time.sleep(BUSY_PAUSE_S)
+    return action()
 
 
 def _Load(path: str | Path) -> configparser.ConfigParser:
     # Values may hold a literal %, and key case is kept as written.
     parser = configparser.ConfigParser(interpolation=None, strict=False)
     parser.optionxform = str
-    if Path(path).is_file():
-        parser.read(path, encoding="utf-8-sig")
+    # "" stands for no file, and Path("") is the current folder
+    if Path(path).is_dir():
+        return parser
+    # not parser.read: it takes a busy file for an empty one, and the next write would save it so
+    try:
+        parser.read_string(_WhenFree(lambda: Path(path).read_text(encoding="utf-8-sig")), str(path))
+    except FileNotFoundError:
+        pass
     return parser
 
 
+# Written beside the file and swapped in: the app can be killed at any point of a write.
 def _Save(parser: configparser.ConfigParser, path: str | Path) -> None:
-    with open(path, "w", encoding="utf-8") as handle:
+    temporary = f"{path}{TEMPORARY}"
+    with open(temporary, "w", encoding="utf-8") as handle:
         parser.write(handle, space_around_delimiters=False)
+    _WhenFree(partial(os.replace, temporary, path))
     for fn in _afterWrite:
         fn()
 
