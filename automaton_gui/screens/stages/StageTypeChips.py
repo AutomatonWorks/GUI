@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QButtonGroup, QPushButton, QStyle, QStyleOptionBut
 from automaton_gui.framework.input.AccessKeys import PaintsAccessKey
 from automaton_gui.framework.layout.FlowLayout import FlowLayout
 from automaton_gui.framework.Widgets import BADGE_GAP, BADGE_PAD_X, ApplyFont, PaintBadge
-from automaton_gui.theme.Palettes import HexOf
+from automaton_gui.theme.Palettes import HexOf, Mix
 from automaton_gui.theme.Theme import theme
 
 # The stage picker's stage types as a row of chips that wraps when it runs out of width.
@@ -18,6 +18,7 @@ CHIP_HEIGHT = 30
 CHIP_PAD_X = 14
 CHIP_SPACING = 6
 COLORED_FG = "#FFFFFF"
+DISABLED_FADE = 0.55
 
 
 class TypeChip(PaintsAccessKey, QPushButton):
@@ -66,6 +67,8 @@ class TypeChip(PaintsAccessKey, QPushButton):
         pal = theme.palette
         checkedColor = COLORED_FG if self.isColored else HexOf(pal.primaryFg)
         color = QColor(checkedColor if self.isChecked() else HexOf(pal.text))
+        if not self.isEnabled():
+            color = QColor(HexOf(Mix(pal.text, pal.bg, DISABLED_FADE)))
         metrics = QFontMetrics(self.font())
         textWidth = metrics.horizontalAdvance(self.text())
         left = (self.width() - textWidth - self._BadgeWidth()) / 2
@@ -93,8 +96,9 @@ class TypeChips(QWidget):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
     def AddChip(self, name: str, typeID: int, badge: str = "", notWorking: bool = False,
-                isDone: bool = False) -> None:
+                isDone: bool = False, isEnabled: bool = True) -> None:
         chip = TypeChip(name, typeID, badge, notWorking, isDone)
+        chip.setEnabled(isEnabled)
         self._group.addButton(chip, len(self._chips))
         self._chips.append(chip)
         chip.keyPicked.connect(self.keyPicked)
@@ -140,7 +144,10 @@ class TypeChips(QWidget):
         if step is None or not self._chips:
             super().keyPressEvent(event)
             return
-        self.SelectIndex((self.CurrentIndex() + step) % len(self._chips))
+        index = (self.CurrentIndex() + step) % len(self._chips)
+        while (not self._chips[index].isEnabled()) and (index != self.CurrentIndex()):
+            index = (index + step) % len(self._chips)
+        self.SelectIndex(index)
 
     def focusInEvent(self, event) -> None:
         super().focusInEvent(event)

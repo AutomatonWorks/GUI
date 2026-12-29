@@ -40,6 +40,35 @@ def ShowStageOnButton(button: QPushButton, name: str, maxWidth: int) -> None:
     button.setToolTip(name)
 
 
+def SingleTypeStagePicker(
+    accountsFile: str | Path,
+    section: str,
+    stageKey: str,
+    typeID: int,
+    stageTypes: list,
+    stageStages: dict,
+    placeholder: str,
+    onPicked: Callable[[], None],
+    parent: QWidget | None,
+) -> StageSelectGUI:
+    """The picker with every type but one greyed out; a confirm writes the stage to `stageKey` of the account."""
+    def OnConfirm(_typeID: int, stageID: int, *_rest) -> None:
+        IniApply(accountsFile, {(section, stageKey): stageID})
+        onPicked()
+
+    return StageSelectGUI(
+        stageTypes,
+        stageStages,
+        StageDefaults(typeID, int(IniRead(accountsFile, section, stageKey, "0") or 0), 0),
+        onConfirm=OnConfirm,
+        placeholder=placeholder,
+        preset=True,
+        pickOnly=True,
+        onlyType=typeID,
+        parent=parent,
+    )
+
+
 def PresetStagePicker(
     accountsFile: str | Path,
     section: str,
