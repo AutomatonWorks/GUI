@@ -50,10 +50,7 @@ def test_ShowsTheNoticeWithItsSuggestions(qapp):
     window = _Open(FakeReply())
     assert {"Heading", "Message", "Try these", "Two", "Three"} <= set(_Texts(window))
     assert _Pictures(window) == 3
-
-
-def test_ItHasNoMenus(qapp):
-    assert _Open(FakeReply()).menuBar().actions() == []
+    assert window.menuBar().actions() == []
 
 
 @pytest.mark.parametrize("ratio", [1.0, 1.5, 2.0])

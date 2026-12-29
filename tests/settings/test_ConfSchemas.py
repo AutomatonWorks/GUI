@@ -6,7 +6,6 @@ from automaton_gui.preview.Fakes import (
     BuildGeneralPreview,
     BuildKeybindsPreview,
 )
-from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
 from automaton_gui.screens.settings.schema.ConfCommon import (
     GENERAL_TITLE,
     KEYBINDS_TITLE,
@@ -66,19 +65,25 @@ def test_GeneralRoundTripsToConf(qapp, tmp_path):
     assert IniRead(conf, "General", "launchMode") == "open_game"
 
 
-def test_AutomatonHasTheDropdownsOnTheLeftAndTheSwitchesOnTheRight(qapp, tmp_path):
-    label, columns = _General(tmp_path / "g.conf")._pages[1]
+def test_GeneralPreviewLayoutAndLogLevels(qapp):
+    editor = BuildGeneralPreview()
+    assert editor._columns == 1
+    assert editor._contents[0].layout().count() == 1
+    assert editor.title == GENERAL_TITLE
+
+    label, columns = editor._pages[1]
     assert label == "Automaton"
     keys = [[s.key for sec in column for s in sec.settings] for column in columns]
     assert keys[0] == ["language", "launchMode", "activeAccount"]
     assert keys[1][:2] == ["show_report", "overlay_enabled"]
-
-
-def test_AdvancedHasTheLogAndDevModeOnTheLeftAndTheCaptureOverlayOnTheRight(qapp, tmp_path):
-    label, columns = _General(tmp_path / "g.conf")._pages[-1]
+    label, columns = editor._pages[-1]
     assert label == "Advanced"
     assert [[s.key for sec in column for s in sec.settings] for column in columns] == [
         ["log_level", "Dev"], ["CaptureOverlayHK", "capture_overlay"]]
+
+    combo = editor._controls["General.log_level"]
+    levels = [combo.itemText(i) for i in range(combo.count())]
+    assert levels == ["VERBOSE", "DEBUG", "INFO", "WARNING", "ERROR", "FATAL"]
 
 
 def test_CaptureOverlayIsInGeneralAndNotInDev(qapp, tmp_path):
@@ -93,11 +98,6 @@ def test_CaptureOverlayIsInGeneralAndNotInDev(qapp, tmp_path):
 
 
 # ---- keybinds schema structure ----
-def test_MuteHotkeyDefaultsToAltM(qapp, tmp_path):
-    editor = KeybindsEditor(tmp_path / "k.conf")
-    assert editor._controls["HotkeySettings.MuteGameHK"].value() == "~!m"
-
-
 def test_KeybindsRoundTripsToConf(qapp, tmp_path):
     conf = tmp_path / "app.conf"
     editor = KeybindsEditor(conf)
@@ -127,27 +127,10 @@ def test_GeneralAndKeybindsWriteSameFile(qapp, tmp_path):
 
 
 # ---- preview hooks ----
-def test_PreviewsBuild(qapp):
-    assert isinstance(BuildGeneralPreview(), IniEditor)
-    assert isinstance(BuildKeybindsPreview(), IniEditor)
-
-
-def test_GeneralIsSingleColumn(qapp, tmp_path):
-    editor = _General(tmp_path / "g.conf")
-    assert editor._columns == 1
-    assert editor._contents[0].layout().count() == 1
-    assert editor.title == GENERAL_TITLE
-
-
-def test_LogLevelsMatchAhk(qapp, tmp_path):
-    editor = _General(tmp_path / "g.conf")
-    combo = editor._controls["General.log_level"]
-    levels = [combo.itemText(i) for i in range(combo.count())]
-    assert levels == ["VERBOSE", "DEBUG", "INFO", "WARNING", "ERROR", "FATAL"]
-
-
-def test_KeybindsAreTwoColumns(qapp, tmp_path):
-    editor = KeybindsEditor(tmp_path / "k.conf")
+def test_KeybindsAreTwoColumns(qapp):
+    editor = BuildKeybindsPreview()
+    assert editor._controls["HotkeySettings.MuteGameHK"].value() == "~!m"
+    assert editor._contents
     assert editor._columns == 2
     assert [content.layout().count() for content in editor._contents] == [2] * len(editor._contents)
     assert editor.title == KEYBINDS_TITLE
