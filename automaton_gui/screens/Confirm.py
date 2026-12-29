@@ -40,22 +40,11 @@ DETAILS_LAYOUT = HeaderLayout(
     boldValues=False,
 )
 
-# ConfirmGUI: the OK/Cancel confirmation the AHK side used to pop with a native
-# MsgBox. AHK still builds the summary text (battery math, run breakdown, coffee,
-# etc.); this only draws it, so it lands on the game's monitor and foreground like
-# the rest of the GUI instead of a stray dialog on whatever monitor was active.
-#
-# Python stays dumb: title + message arrive in the show_confirm payload; the
-# yes/no answer reports out through a callback that OpenConfirmGui maps to the
-# `confirm_result {ok}` reply.
-#
-# Two ways to say the same thing:
+# The OK/Cancel confirmation. The answer reports out through a callback that OpenConfirmGui maps to the
+# `confirm_result {ok}` reply. Two ways to say the same thing:
 #   message  - plain prose (most alerts). Rendered as a wrapped paragraph.
-#   details  - {image, heading, subheading, rows[{label,value}], note}. AHK used
-#              to pre-format this kind of summary into one blob padded with tabs,
-#              which only lined up under a monospace font and still drifted. Now
-#              it sends the FIELDS and this lays them out, so the columns are a
-#              real layout and the stage's own artwork can sit beside them.
+#   details  - {image, heading, subheading, rows[{label,value}], note}. Laid out in real columns, with the
+#              stage's own artwork beside them.
 
 
 class ConfirmGUI(ResultDialog):

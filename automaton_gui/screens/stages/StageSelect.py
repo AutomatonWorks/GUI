@@ -51,31 +51,16 @@ STAGE_ROWS_PRESET = 12
 START_BUTTON_MIN_HEIGHT = 70
 START_BUTTON_FONT_SIZE = 20
 
-# StageSelectGUI ported from guis/StageSelectGUI.ahk2 + guis/StageSelectLogic.ahk2:
-# the DB-driven stage-type / stage / amount picker the suites pop mid-run. The stage
+# The stage-type / stage / amount picker the suites pop mid-run. The stage
 # types are a row of chips on top; under it the stages of the picked type, and a right
 # panel with the stage icon, the amount field whose label flips between the game's
 # energy and "Runs", and the team (when the game sends teams) - over a primary Start
 # button.
 #
-# Python stays dumb: the type/stage tables and the saved defaults arrive IN the
-# show_stage_select payload (Python NEVER reads the AHK stage DB). The picked
-# {typeId, stageId, amount} reports out through a callback so the IPC glue
-# (OpenStageSelectGui) maps it onto the BLOCKING `stage_confirmed` /
-# `stage_cancelled` catalog without the window knowing the channel exists. On the
-# AHK side `show_stage_select` blocks (WaitForConfirm); here it is just a reply.
-#
-# The catalog response carries {typeId, stageId, amount, bonus, maxUnits, quickFarm}. AHK still
-# owns the AUTHORITATIVE post-reply work: the rounding and the run breakdown
-# (StageDatabaseCore RoundEnergy / SplitEnergy) and the OK/Cancel confirm MsgBox
-# (same split as MacroMenu's confirm dialog staying AHK-side). The live preview runs
-# the same rules from energy.py on the per-type numbers in the payload; the bonus
-# toggle rides back so AHK applies the right one.
-#
-# The data classes are in stage_model.py, the type chips in stage_type_chips.py, the
-# stage list in stageList.py, the amount column in stage_amount_panel.py, the team
-# block in team_picker.py (its data in stage_team.py) and the preview math in
-# stage_preview.py.
+# The stage tables and the saved defaults arrive in the show_stage_select payload. OpenStageSelectGui maps the
+# pick onto the `stage_confirmed` / `stage_cancelled` reply, which carries {typeId, stageId, amount, bonus,
+# maxUnits, quickFarm}. commons has the last word on the rounding and the run breakdown (StageDatabaseCore
+# RoundEnergy / SplitEnergy); the live preview runs the same rules on the numbers in the payload.
 
 
 class StageSelectGUI(StageAmountPanel, GuiApp):

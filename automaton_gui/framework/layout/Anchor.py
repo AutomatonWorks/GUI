@@ -8,14 +8,9 @@ from ctypes import wintypes
 from PySide6.QtGui import QScreen
 from PySide6.QtWidgets import QApplication, QWidget
 
-# Window anchoring ported from guis/framework/Window.ahk2 (the GuiWindow.Anchor
-# provider) + LibScreen.GameClientAnchor. AHK kept a static `GuiWindow.Anchor`
-# func returning {x, y, w, h}; the host set it once to center every window over
-# the running game client, else over the primary monitor work area. Same idea
-# here: a module-level settable provider returning an (x, y, w, h) rect, used to
-# center windows. The host wires in a game-window finder; the default is the
-# primary screen work area (so a window opened before the game exists still lands
-# on screen instead of a 0,0 box).
+# Windows are centered over an (x, y, w, h) rect from a provider the host sets: the running game's client area.
+# Without one it is the primary screen's work area, so a window opened before the game exists still lands on
+# screen.
 
 Rect = tuple[int, int, int, int]
 Provider = Callable[[], Rect]
