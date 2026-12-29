@@ -82,6 +82,8 @@ class ConfigMenuData:
     locksFile: str = ""
     # The account key of the team, for a game whose teams are numbers: the launch and macro windows' team row
     teamNumberKey: str = ""
+    # The parts an account can leave out of its dailies ({key, label, default}): the macro menu's checkboxes
+    dailiesParts: list = field(default_factory=list)
     # The numbers a lock's rule works with, per lock id (LockLimits)
     lockLimits: dict = field(default_factory=dict)
     strings: dict = field(default_factory=dict)

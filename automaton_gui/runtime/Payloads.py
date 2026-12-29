@@ -162,6 +162,7 @@ def ConfigFromPayload(data: dict, notifyAhk: Callable[[Message], None]):
         stageTeams=ParseStageTeams(cfg["stage_teams"], cfg.get("conf_file", "")) if cfg.get("stage_teams") else None,
         fightOptions=cfg.get("fight_options"),
         teamNumberKey=cfg.get("team_number_key", ""),
+        dailiesParts=cfg.get("dailies_parts", []),
         locks=cfg.get("locks", []),
         locksFile=cfg.get("locks_file", ""),
         lockLimits=cfg.get("lock_limits", {}),
