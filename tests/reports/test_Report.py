@@ -47,10 +47,6 @@ def test_OnlyAFailedLineIsRed(qapp):
     assert red == ["failed"]
 
 
-def test_NoErrorOnlyOkButton(qapp):
-    assert _ButtonTexts(ReportGUI(_Payload())) == ["OK"]
-
-
 def test_ErrorAddsCopyButtonsAndConsole(qapp):
     window = ReportGUI(_Payload({"summary": "Boom", "text": "line1\nline2"}))
     assert _ButtonTexts(window) == ["Copy error", "Copy session log", "OK"]

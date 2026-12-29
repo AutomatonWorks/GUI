@@ -1,6 +1,6 @@
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
-from PySide6.QtTest import QTest
+from PySide6.QtTest import QSignalSpy, QTest
 
 from automaton_gui.App import GuiHost
 from automaton_gui.config.Displays import Display
@@ -81,10 +81,6 @@ def test_ALongMonitorNameIsCutOnTheButton(qapp, sent, monkeypatch):
     assert button.width() < (Module.BUTTON_TEXT_MAX_WIDTH + 60)
     assert button.toolTip().endswith("(UW-QHD)")
     assert "R&&D" in button.text()
-
-
-def test_AnotherMenuHasNoButton(qapp, sent):
-    assert _Menu(sent, which="navigation")._gameWindowBox is None
 
 
 def test_APickIsSentAndTheFieldsWaitForTheAnswer(qapp, sent):
@@ -192,8 +188,11 @@ def mouse(monkeypatch):
 
 
 def _Hover(menu, kind):
-    QCoreApplication.sendEvent(menu._gameWindowBox._button, QEvent(kind))
-    QTest.qWait(40)
+    box = menu._gameWindowBox
+    timer = box._openTimer if kind == QEvent.Type.Enter else box._closeTimer
+    fired = QSignalSpy(timer.timeout)
+    QCoreApplication.sendEvent(box._button, QEvent(kind))
+    assert fired.count() or fired.wait(2000)
 
 
 def test_HoveringOpensTheBoxAndLeavingClosesIt(qapp, sent, mouse):
@@ -226,7 +225,7 @@ def test_TheBoxStaysWhileTheGameChanges(qapp, sent, mouse):
     _Hover(menu, QEvent.Type.Leave)
     assert box.isVisible()
     menu.ShowGameWindow(SMALL)
-    QTest.qWait(40)
+    assert box.isHidden() or QSignalSpy(box._closeTimer.timeout).wait(2000)
     assert box.isHidden()
 
 

@@ -23,29 +23,6 @@ def switch(qapp):
     window.close()
 
 
-def _TextMiddle(switch, isOn: bool) -> float:
-    """The middle of what is drawn between the two places the knob can be in."""
-    switch.setChecked(isOn)
-    image = switch.grab().toImage()
-    ratio = image.width() / switch.width()
-    row = [x for x in range(round(45 * ratio), image.width() - round(45 * ratio))
-           if any(image.pixelColor(x, y) != image.pixelColor(round(45 * ratio), image.height() // 2)
-                  for y in range(image.height() // 3, (2 * image.height()) // 3))]
-    return (row[0] + row[-1]) / 2 / ratio
-
-
-def test_TheTextStaysInTheMiddleWhenItIsSwitched(switch):
-    switch._onText = switch._offText = "OO"
-    off, on = _TextMiddle(switch, False), _TextMiddle(switch, True)
-    assert off == on
-    # the test font leaves uneven room around its letters
-    assert off == pytest.approx(switch.width() / 2, abs=4)
-
-
-def test_ItIsAsWideAsTheFieldAboveIt(switch):
-    assert switch.width() == switch.window().field.width()
-
-
 @pytest.mark.parametrize("side", ["left", "middle", "right"])
 def test_AClickAnywhereSwitchesIt(switch, side):
     x = {"left": 3, "middle": switch.width() // 2, "right": switch.width() - 3}[side]

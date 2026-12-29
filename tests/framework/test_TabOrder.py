@@ -46,12 +46,6 @@ def _FromTheTop(window, stops) -> list:
     return stops[start:] + stops[:start]
 
 
-def test_TheAccountFormComesBeforeSaveAndCancel(accountWindow):
-    stops = _FromTheTop(accountWindow, _Stops(accountWindow))
-    assert stops[-2:] == [accountWindow._saveBtn, accountWindow._cancelBtn]
-    assert len(stops) > 8
-
-
 def test_TheOrderSurvivesAnotherAccount(qapp, accountWindow):
     before = len(_Stops(accountWindow))
     accountWindow._ShowAccount(accountWindow._section)

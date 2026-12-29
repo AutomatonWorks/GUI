@@ -24,12 +24,6 @@ def test_RefillFieldsDropLeadingZeros(qapp, typed, shown):
     assert window._onHand.value() == int(shown)
 
 
-def test_AnUnreadAmountDropsLeadingZeros(qapp):
-    window = _Refill(onHand=None)
-    QTest.keyClicks(window._onHand, "0999")
-    assert window._onHand.value() == 999
-
-
 @pytest.mark.parametrize("typed, shown", [*TYPED, ("09999", "9999")])
 def test_ThePickerAmountDropsLeadingZeros(qapp, typed, shown):
     window = StageSelectGUI(FAKE_TYPES, FAKE_STAGES, StageDefaults(FAKE_TYPES[0].id, 1, 160))

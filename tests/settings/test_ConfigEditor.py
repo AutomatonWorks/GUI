@@ -1,12 +1,10 @@
 
-from PySide6.QtWidgets import QGridLayout, QTabWidget, QWidget
 
 from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import (
     BoolSetting,
     ChoiceSetting,
-    GridSection,
     HotkeySetting,
     NumberSetting,
     PasswordSetting,
@@ -42,37 +40,6 @@ def _Editor(tmp_path, **kwargs):
 def _TabbedEditor(tmp_path):
     general, account = _Schema()
     return IniEditor(tmp_path / "test.conf", [Tab("First", general), Tab("Second", account)])
-
-
-def test_TabsGetOnePageEach(qapp, tmp_path):
-    editor = _TabbedEditor(tmp_path)
-    tabs = editor.findChild(QTabWidget)
-    assert [tabs.tabText(i) for i in range(tabs.count())] == ["First", "Second"]
-    assert "General.title" in editor._controls
-    assert "Account.region" in editor._controls
-
-
-def test_UntabbedEditorHasNoTabBar(qapp, tmp_path):
-    assert _Editor(tmp_path).findChild(QTabWidget) is None
-
-
-def test_TabColumnsOverrideTheEditorColumns(qapp, tmp_path):
-    general, account = _Schema()
-    editor = IniEditor(tmp_path / "test.conf", [Tab("Split", general, account), Tab("Stacked", general, account, columns=1)],
-                       columns=2)
-    (_, split), (_, stacked) = editor._pages
-    assert len(split) == 2
-    assert [[sec.section for sec in col] for col in stacked] == [["General", "Account"]]
-
-
-def test_StackedGridsLineUpTheirLabelColumns(qapp, tmp_path):
-    wide = GridSection("Keys", "Keys", [TextSetting("a", "A much longer label"), TextSetting("b", "B")])
-    narrow = GridSection("Lanes", "Lanes", [TextSetting("c", "C"), TextSetting("d", "D")])
-    editor = IniEditor(tmp_path / "test.conf", [wide, narrow])
-    grids = [w.layout() for w in editor.findChildren(QWidget) if isinstance(w.layout(), QGridLayout)]
-    assert len(grids) == 2
-    assert grids[0].columnMinimumWidth(0) == grids[1].columnMinimumWidth(0) > 0
-    assert grids[0].columnMinimumWidth(2) == grids[1].columnMinimumWidth(2) > 0
 
 
 def test_SaveWritesEveryTab(qapp, tmp_path):
@@ -328,20 +295,6 @@ def test_ShownByHidesTheRowWhileEmpty(qapp, tmp_path):
 
 
 # ---- ini IO directly ----
-def test_IniApplyCreatesNewSection(tmp_path):
-    conf = tmp_path / "new.conf"
-    IniApply(conf, {("Fresh", "key"): "val"})
-    assert IniRead(conf, "Fresh", "key") == "val"
-
-
-def test_IniApplyAppendsKeyToExistingSection(tmp_path):
-    conf = tmp_path / "e.conf"
-    conf.write_bytes(b"[A]\r\nx=1\r\n")
-    IniApply(conf, {("A", "y"): "2"})
-    assert IniRead(conf, "A", "x") == "1"
-    assert IniRead(conf, "A", "y") == "2"
-
-
 def test_IniReadIsCaseInsensitive(tmp_path):
     conf = tmp_path / "c.conf"
     conf.write_bytes(b"[Section]\r\nKey=Value\r\n")

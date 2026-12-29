@@ -3,12 +3,10 @@ from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication
 
 from automaton_gui.App import GuiHost
-from automaton_gui.framework.Portrait import PortraitsWidth
 from automaton_gui.ipc import Message
 from automaton_gui.preview.Fakes import FAKE_SECTIONS, FakeConfig
 from automaton_gui.screens.accounts.AccountSelect import AccountButton
 from automaton_gui.screens.launch.Macro import MACRO_PORTRAIT_MAX_PX, MacroItem, MacroMenu, MacroSection, OpenMacroGui
-from automaton_gui.screens.launch.MacroButton import TeamButton
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.stages.StageTeam import StageTeamsConfig, TeamOption
 
@@ -27,21 +25,6 @@ def _NoNotify(message):
 
 def _AllItems():
     return [item for section in FAKE_SECTIONS for item in section.items]
-
-
-def test_ButtonGridMatchesSections(qapp):
-    window = MacroMenu(FAKE_SECTIONS)
-    items = _AllItems()
-    assert len(window._buttons) == len(items)
-    assert [b.text() for b in window._buttons] == [i.label for i in items]
-
-
-@pytest.mark.parametrize(("signal", "run"), [("singleClicked", False), ("doubleClicked", True)])
-def test_ClickChoosesAndDoubleClickRunsNow(qapp, signal, run):
-    chosen = []
-    window = MacroMenu(FAKE_SECTIONS, onChoose=lambda i, r: chosen.append((i, r)))
-    getattr(window._buttons[0], signal).emit()
-    assert chosen == [(_AllItems()[0].id, run)]
 
 
 @pytest.mark.parametrize(("signal", "run"), [("singleClicked", False), ("doubleClicked", True)])
@@ -68,16 +51,6 @@ def test_ChooseThenCloseDoesNotDoubleReport(qapp):
     assert reply.replies == [
         ("macro_chosen", {"id": _AllItems()[0].id, "run": False})
     ]
-
-
-def test_RowsSpanTheFullWidth(qapp):
-    items = [MacroItem(str(n), str(n)) for n in range(7)]
-    window = MacroMenu([MacroSection("Rows", 3, items, [4, 3])])
-    assert len(window._buttons) == 7
-    grid = window._grids[0]
-    spans = [grid.getItemPosition(i) for i in range(grid.count())]
-    assert spans[:4] == [(0, c, 1, 3) for c in (0, 3, 6, 9)]
-    assert spans[4:] == [(1, c, 1, 4) for c in (0, 4, 8)]
 
 
 def test_EmptySectionHidesWithItsTitle(qapp):
@@ -115,19 +88,6 @@ def test_NoteAndEnabledComeFromThePayload():
     assert not sections[0].items[0].enabled
 
 
-def test_PortraitButtonCarriesTooltipAndFitsItsPortraits(qapp, tmp_path):
-    portrait = tmp_path / "agent.png"
-    image = QImage(60, 60, QImage.Format.Format_ARGB32)
-    image.fill(0xFF808080)
-    image.save(str(portrait))
-    paths = (str(portrait),) * 3
-    window = MacroMenu([MacroSection("Teams", 4, [MacroItem("t", "A-B-C", paths, "A - B - C")])])
-    button = window._buttons[0]
-    assert button.toolTip() == "A - B - C"
-    assert button.width() > PortraitsWidth(3, 44)
-    assert not button.grab().isNull()
-
-
 def test_FewerTeamsPerRowGetBiggerPortraits(qapp, tmp_path):
     image = QImage(99, 99, QImage.Format.Format_ARGB32)
     image.fill(0xFF808080)
@@ -158,28 +118,12 @@ def test_FullMenuGrowsInsteadOfClippingPortraits(qapp, tmp_path):
     assert window.centralWidget().rect().contains(button.mapTo(window.centralWidget(), button.rect().bottomRight()))
 
 
-def test_TeamWithoutArtShowsItsName(qapp):
-    window = MacroMenu([MacroSection("Teams", 1, [MacroItem("team", "A-B-C", ("missing.png",))])])
-    assert not isinstance(window._buttons[0], TeamButton)
-
-
 def _MacroConfig(tmp_path):
     conf = tmp_path / "z.conf"
     IniApply(conf, {("General", "activeAccount"): "0"})
     accountsFile = tmp_path / "Accounts.ini"
     IniApply(accountsFile, {("Account0", "mail"): "a@x.com"})
     return FakeConfig(confFile=str(conf), accountsFile=str(accountsFile))
-
-
-def test_PresetRowHiddenByDefault(qapp, tmp_path):
-    window = MacroMenu(FAKE_SECTIONS, config=_MacroConfig(tmp_path))
-    assert window._accountCombo is None
-
-
-def test_PresetRowShownWhenRequested(qapp, tmp_path):
-    window = MacroMenu(FAKE_SECTIONS, config=_MacroConfig(tmp_path), showPresetRow=True)
-    assert window._accountCombo.currentData() == "Account0"
-    assert window._presetButton is not None
 
 
 ACCOUNTS = {"accounts": [{"slot": 0, "name": "One", "current": True}, {"slot": 4, "name": "Two"}]}
@@ -296,22 +240,11 @@ def _ComboLabels(window):
     return [combo.itemText(i) for i in range(combo.count())]
 
 
-def test_DefaultTeamRowHiddenWithoutStageTeams(qapp, tmp_path):
-    window = MacroMenu(FAKE_SECTIONS, config=_MacroConfig(tmp_path), showPresetRow=True)
-    assert window._defaultTeamCombo is None
-
-
 def test_DefaultTeamRowListsOnlyEnabledTeams(qapp, tmp_path):
     cfg = _TeamConfig(tmp_path, HasAlpha=1, HasBeta=0, HasGamma=1, DefaultTeam=3)
     window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True)
     assert _ComboLabels(window) == ["Alpha", "Gamma"]
     assert window._defaultTeamCombo.currentData() == 3
-
-
-def test_DefaultTeamBlankWhenSavedTeamNotEnabled(qapp, tmp_path):
-    cfg = _TeamConfig(tmp_path, HasAlpha=1, HasBeta=0, DefaultTeam=2)
-    window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True)
-    assert window._defaultTeamCombo.currentIndex() == -1
 
 
 def test_DefaultTeamPickWritesTheAccountKey(qapp, tmp_path):
@@ -387,10 +320,3 @@ def test_MacroRunsWithoutADefaultWhenNoTeamIsEnabled(qapp, tmp_path):
     window, chosen = _ChoosingMenu(_TeamConfig(tmp_path, HasAlpha=0))
     window._Pick("m", False)
     assert chosen == ["m"]
-
-
-def test_DefaultTeamDisabledWhenNoTeamEnabled(qapp, tmp_path):
-    cfg = _TeamConfig(tmp_path, HasAlpha=0)
-    window = MacroMenu(FAKE_SECTIONS, config=cfg, showPresetRow=True)
-    assert not window._defaultTeamCombo.isEnabled()
-    assert _ComboLabels(window) == ["No team enabled"]

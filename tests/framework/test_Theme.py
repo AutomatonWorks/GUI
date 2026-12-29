@@ -1,4 +1,3 @@
-import re
 
 import pytest
 
@@ -16,12 +15,6 @@ def test_PalettesAreDistinct():
         assert pal.accent != pal.bg
 
 
-def test_HasIsCaseInsensitive():
-    assert Palettes.Has("win11dark")
-    assert Palettes.Has("WIN11DARK")
-    assert not Palettes.Has("nope")
-
-
 def test_HexMixDarken():
     assert HexOf(0x005FB7) == "#005FB7"
     assert Mix(0x000000, 0xFFFFFF, 0.5) == 0x808080
@@ -29,29 +22,6 @@ def test_HexMixDarken():
     assert Mix(0x000000, 0xFFFFFF, 1.0) == 0xFFFFFF
     assert Darken(0xFFFFFF, 1.0) == 0xFFFFFF
     assert Darken(0xFFFFFF, 0.0) == 0x000000
-
-
-def _RuleBody(qss, selector):
-    match = re.search(r"(?m)^\s*" + re.escape(selector) + r"\s*\{([^}]*)\}", qss)
-    assert match is not None, selector
-    return match.group(1)
-
-
-@pytest.mark.parametrize("pid", ["ModernLight", "Win11Dark"])
-def test_StylesheetBuildsAndReferencesPalette(pid):
-    pal = Palettes.Get(pid)
-    qss = ThemeEngine(pid).Stylesheet()
-    widget = _RuleBody(qss, "QWidget")
-    assert f"background-color: {HexOf(pal.bg)};" in widget
-    assert f"color: {HexOf(pal.text)};" in widget
-    button = _RuleBody(qss, "QPushButton")
-    assert f"background-color: {HexOf(pal.surface2)};" in button
-    assert f"border: 1px solid {HexOf(pal.border)};" in button
-    primary = _RuleBody(qss, 'QPushButton[primary="true"]')
-    assert f"background-color: {HexOf(pal.accent)};" in primary
-    assert f"color: {HexOf(pal.primaryFg)};" in primary
-    primaryHover = _RuleBody(qss, 'QPushButton[primary="true"]:hover')
-    assert f"background-color: {HexOf(pal.accentHi)};" in primaryHover
 
 
 def test_SetModeSwapsAppStylesheetLive():

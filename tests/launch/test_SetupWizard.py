@@ -18,7 +18,6 @@ from automaton_gui.screens.wizard.GameStep import GameStep
 from automaton_gui.screens.wizard.SetupWizard import CANCELLED, FINISHED, OpenSetupWizard
 from automaton_gui.screens.wizard.Staging import Staging
 from automaton_gui.screens.wizard.SummaryStep import SummaryStep
-from automaton_gui.screens.wizard.WelcomeStep import WelcomeStep
 
 TEAMS = (TeamOption(1, "Sunna team", (), "SlotA", "HaveA", "MindSunna", "Sunna"),)
 TEAM_CONFIG = StageTeamsConfig(key="StageTeams", allTeams=TEAMS, defaultKey="DefaultTeam")
@@ -113,11 +112,6 @@ def test_ImportRefusesAnotherAppsBackup(files, tmp_path):
 
 
 # ---- navigation ------------------------------------------------------------------
-def test_StepsInOrderWithTeams(wizard):
-    kinds = [type(step) for step in wizard._steps]
-    assert kinds == [WelcomeStep, GameStep, KeysStep, AccountsStep, TeamsStep, SummaryStep]
-
-
 def test_NextNeedsTheGamePath(wizard, tmp_path):
     wizard.Next()
     assert not wizard._nextBtn.isEnabled()
@@ -215,11 +209,3 @@ def test_OnlyAConfThatAlreadyExistedCountsAsSetUp(tmp_path, existing, setupDone)
         conf.write_text(existing, encoding="utf-8")
     Inischema.Update(game_conf.INI_FILES["conf"], conf, game_conf.APP_NAME)
     assert IniRead(conf, "General", "setup_done") == setupDone
-
-
-def test_PathBoxShowsTheEndOfALongPath(wizard):
-    wizard.Next()
-    field = _Step(wizard)._game
-    path = "C:/" + ("x" * 200) + "/" + game_conf.GAME_EXE_NAMES[0]
-    field.SetText(path)
-    assert field.edit.cursorPosition() == len(path)

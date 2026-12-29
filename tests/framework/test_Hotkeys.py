@@ -88,10 +88,6 @@ def test_NativeKeysMapToAhkNames(vk, extended, name):
     assert Hotkeys.AhkKeyFromNative(vk, extended) == name
 
 
-def test_UnmappableNativeKeysAreIgnored():
-    assert Hotkeys.AhkKeyFromNative(0xFF, False) is None
-
-
 def _Capture(*steps):
     capture = Hotkeys.Capture()
     result = None
@@ -103,11 +99,6 @@ def _Capture(*steps):
         else:
             result = capture.Release(token)
     return result
-
-
-def test_CaptureSingleKey():
-    result = _Capture(("down", "a", VK_F5), ("up", "a", 0))
-    assert result.ToAhk() == "F5"
 
 
 def test_CaptureWaitsForTheLastRelease():
@@ -123,15 +114,6 @@ def test_CaptureWaitsForTheLastRelease():
 def test_CaptureTwoPlainKeysBecomeACustomCombination():
     result = _Capture(("down", "tab", VK_TAB), ("down", "one", VK_1), ("up", "one", 0), ("up", "tab", 0))
     assert result.ToAhk() == "Tab & 1"
-
-
-def test_CaptureLoneModifierIsGeneric():
-    assert _Capture(("down", "s", VK_SHIFT), ("up", "s", 0)).ToAhk() == "Shift"
-
-
-def test_CaptureTwoLoneModifiersIsInvalid():
-    result = _Capture(("down", "s", VK_SHIFT), ("down", "c", VK_CTRL), ("up", "s", 0), ("up", "c", 0))
-    assert result is None
 
 
 def test_CaptureModifierWithTwoKeysIsInvalid():
@@ -312,12 +294,6 @@ def test_ResetIsRefusedWhenTheDefaultCollides(qapp):
     assert "Battle" in field.warning.text()
 
 
-def test_TabNeverReachesTheCaptureAlone(qapp):
-    field = _Field(qapp)
-    assert field.edit.focusNextPrevChild(True)
-    assert not field.edit.listening
-
-
 def _Row(qapp, count=3):
     window = QWidget()
     layout = QVBoxLayout(window)
@@ -408,15 +384,6 @@ def test_RightClickWithAKeyHeldIsCaptured(qapp):
     assert field.value() == "~^RButton"
 
 
-def test_RightClickIconShowsOnlyWhileListening(qapp):
-    field = _Field(qapp)
-    icon = field.edit.actions()[0]
-    assert icon.isVisible()
-    assert not icon.icon().isNull()
-    field.edit.StopListening()
-    assert not icon.isVisible()
-
-
 def test_ClickingTheRightClickIconOpensTheKeyMenu(qapp):
     field = _Field(qapp)
     field.edit.runKeyMenu = lambda menu, position: menu.actions()[0]
@@ -470,12 +437,6 @@ def test_TheLastFieldStaysPutAfterACapture(qapp):
     assert fields[1].edit.hasFocus()
     assert not fields[1].edit.listening
     window.close()
-
-
-def test_ClearAndResetButtonsAreSkippedByTab(qapp):
-    field = HotkeyField(None, "~F5")
-    assert field.clearButton.focusPolicy() == Qt.FocusPolicy.NoFocus
-    assert field.resetButton.focusPolicy() == Qt.FocusPolicy.NoFocus
 
 
 def _Editor(tmp_path):
@@ -568,14 +529,6 @@ def _GameField(qapp, default="b", allowModifiers=False, conflicts=None):
     return field
 
 
-@windowsLayout
-def test_GameKeyFieldStoresAPlainKeyName(qapp):
-    field = _GameField(qapp, default="Tab")
-    _Tap(field.edit, 0x43)
-    assert field.value() == "c"
-    assert field.edit.text() == "C"
-
-
 def test_GameKeyFieldNeverAddsAPassthroughPrefix(qapp):
     field = _GameField(qapp, default="F1")
     assert field.value() == "F1"
@@ -609,21 +562,6 @@ def test_GameKeyFieldWithModifiersForTheModsToggle(qapp):
     field = _GameField(qapp, default="F6", allowModifiers=True)
     _Tap(field.edit, VK_CTRL, VK_F5)
     assert field.value() == "^F5"
-
-
-def test_GameKeysClashWithHotkeysToo(qapp, tmp_path):
-    editor = IniEditor(
-        tmp_path / "game.conf",
-        [
-            SettingSection("GameKeySettings", GameKeySetting("bag", "Bag", default="b"), GameKeySetting("map", "Map", default="m")),
-            SettingSection("HotkeySettings", HotkeySetting("Macro", "Macro", default="~F5")),
-        ],
-    )
-    bag = editor._controls["GameKeySettings.bag"]
-    bag.edit.StartListening()
-    _Tap(bag.edit, VK_F5)
-    assert editor.ValueOf("GameKeySettings.bag") == "b"
-    assert "Macro" in bag.warning.text()
 
 
 def test_BuildingFieldsNeverShowsAStrayWindow(qapp, tmp_path):

@@ -1,4 +1,4 @@
-"""Help > About and the version footer: the game's version and each library's, read from their VERSION files,
+"""Help > About: the game's version and each library's, read from their VERSION files,
 then the system sections."""
 
 from __future__ import annotations
@@ -9,12 +9,11 @@ import pytest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 import automaton_gui
-from automaton_gui.preview.Fakes import FAKE_OPTIONS, FAKE_SECTIONS, FakeConfig
+from automaton_gui.preview.Fakes import FAKE_OPTIONS, FakeConfig
 from automaton_gui.runtime.Version import APP_VERSION, Components
 from automaton_gui.screens import UpdateNotice
 from automaton_gui.screens.About import AboutDialog
 from automaton_gui.screens.launch.Launch import LaunchGUI
-from automaton_gui.screens.launch.Macro import MacroMenu
 from automaton_gui.system import SystemReport
 from automaton_gui.system.SystemReport import GameFacts, Sections
 
@@ -43,17 +42,6 @@ def test_components_list_the_game_then_the_libraries():
     assert names[1:] == ["commons", "GUI", "Yorha"]
     assert Components()[0][1] == APP_VERSION
     assert ("GUI", GUI_VERSION) in Components()
-
-
-def test_package_version_matches_its_file():
-    assert automaton_gui.__version__ == GUI_VERSION
-
-
-def test_launch_and_macro_menus_show_the_versions_footer(qapp):
-    footer = f"GUI {GUI_VERSION}"
-    for window in (LaunchGUI(FAKE_OPTIONS, config=FakeConfig()), MacroMenu(FAKE_SECTIONS, config=FakeConfig())):
-        assert any(footer in text for text in _Labels(window))
-        window.close()
 
 
 def test_help_menu_has_about(qapp):

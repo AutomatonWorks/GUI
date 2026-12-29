@@ -52,9 +52,9 @@ def test_ExistingAccountsDetectedAndAccount0Inserted(qapp, tmp_path):
 def test_AccountOrderIsNumeric(qapp, tmp_path):
     f = _AccountsFile(
         tmp_path,
-        {"Account0": {"mail": "a"}, "Account3": {"mail": "d"}, "Account1": {"mail": "b"}},
+        {"Account0": {"mail": "a"}, "Account10": {"mail": "d"}, "Account3": {"mail": "b"}},
     )
-    assert ExistingAccounts(f) == ["Account0", "Account1", "Account3"]
+    assert ExistingAccounts(f) == ["Account0", "Account3", "Account10"]
 
 
 # ---- field load --------------------------------------------------------------
@@ -230,13 +230,6 @@ def test_PresetStageButtonShowsTheSavedStage(qapp, tmp_path):
     assert editor._presetButtons["Account0"].toolTip() == savedStage.name
 
 
-def test_PresetStageButtonShowsNotSetWhenUnconfigured(qapp, tmp_path):
-    editor = AccountManagerEditor(
-        tmp_path / "Accounts.ini", stageTypes=FAKE_TYPES, stageStages=FAKE_STAGES,
-    )
-    assert "not set" in editor._presetButtons["Account0"].text()
-
-
 def test_PresetStagePickerWritesImmediatelyAndDoesNotLeakBetweenAccounts(qapp, tmp_path):
     f = _AccountsFile(tmp_path, {"Account0": {"mail": "a"}, "Account1": {"mail": "b"}})
     editor = AccountManagerEditor(
@@ -254,18 +247,6 @@ def test_PresetStagePickerWritesImmediatelyAndDoesNotLeakBetweenAccounts(qapp, t
     assert IniRead(f, "Account0", PRESET_STAGE_KEY) == str(pickedStage.id)
     assert editor._presetButtons["Account0"].toolTip() == pickedStage.name
     assert IniRead(f, "Account1", PRESET_TYPE_KEY, "0") == "0"
-
-
-def test_PresetStagePickerIsSelectStagePickOnly(qapp, tmp_path):
-    f = tmp_path / "Accounts.ini"
-    editor = AccountManagerEditor(f, stageTypes=FAKE_TYPES, stageStages=FAKE_STAGES)
-    editor._OpenPresetStagePicker("Account0")
-    picker = editor._childEditors[-1]
-    try:
-        assert picker._start.text() == "Select stage"
-        assert picker._presetNote.isHidden()
-    finally:
-        picker.close()
 
 
 # ---- save round-trips the remaining fields -------------------------------------

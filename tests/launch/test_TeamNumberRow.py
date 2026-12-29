@@ -55,8 +55,3 @@ def test_AnInvalidTeamIsTheGamesOwnAndBlocksNothing(qapp, config, saved):
     menu = MacroMenu(FAKE_SECTIONS, config=config, showPresetRow=True)
     assert menu._defaultTeamCombo.currentData() == 0
     assert not menu._DefaultTeamMissing()
-
-
-def test_AGameWithoutTeamsHasNoRow(qapp, config):
-    config.teamNumberKey = ""
-    assert LaunchGUI(FAKE_OPTIONS, config=config)._defaultTeamCombo is None

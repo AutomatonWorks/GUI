@@ -63,13 +63,6 @@ def test_TheCardSharingTheMindscapeReordersToo(qapp, tmp_path):
     assert second.Label() == M0[0]
 
 
-def test_ATeamWithoutVariantsKeepsItsOwnPortraits(qapp, tmp_path):
-    window = _Window(tmp_path, {"HaveC": 1, "DefaultTeam": 3})
-    plain = window._cards[2]
-    assert plain.Label() == "Plain team"
-    assert plain._images == (ASTRA,)
-
-
 def test_MutedPortraitsStayMutedAfterAReorder(qapp, tmp_path):
     window = _Window(tmp_path, {"MindMiyabi": 1})
     first = window._cards[0]

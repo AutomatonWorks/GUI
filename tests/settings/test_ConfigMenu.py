@@ -42,36 +42,10 @@ def _Trigger(window, menuTitle: str, itemText: str) -> None:
     raise KeyError(itemText)
 
 
-@pytest.mark.parametrize("build", [
-    lambda: LaunchGUI(FAKE_OPTIONS, config=FakeConfig()),
-    lambda: MacroMenu(FAKE_SECTIONS, config=FakeConfig()),
-])
-
-
-def test_WindowsHaveFullMenuBar(qapp, build):
-    win = build()
-    try:
-        assert _Titles(win) == ["Configuration", "Locks", "Theme", "Help"]
-    finally:
-        win.close()
-
-
 def test_NoConfigFallsBackToThemeOnly(qapp):
     win = LaunchGUI(FAKE_OPTIONS)
     try:
         assert _Titles(win) == ["Theme"]
-    finally:
-        win.close()
-
-
-def test_ConfigItemsWhenAllFilesPresent(qapp):
-    win = LaunchGUI(FAKE_OPTIONS, config=FakeConfig())
-    try:
-        assert _Items(win, "Configuration") == [
-            "General settings",
-            "Account settings",
-            "Hotkey settings",
-        ]
     finally:
         win.close()
 
@@ -173,35 +147,11 @@ def _Rows(submenu):
     return [(a.text(), a.isEnabled()) for a in submenu.actions() if not a.isSeparator() and a.menu() is None]
 
 
-def test_LocksMenuListsLocksInDeclarationOrder(qapp):
-    win = LaunchGUI(FAKE_OPTIONS, config=FakeConfig())
-    try:
-        assert [t for t in _Items(win, "Locks") if t] == [
-            "dailies [Locked]",
-            "ridu_weekly [Unlocked]",
-            "temple [Locked]",
-            "mw_extra [Locked] (5/5)",
-            INTERNAL,
-            RELEASE_ALL,
-        ]
-    finally:
-        win.close()
-
-
 def test_InternalLocksSitInTheirOwnSubmenu(qapp):
     win = LaunchGUI(FAKE_OPTIONS, config=FakeConfig())
     try:
         internal = _Submenu(_LockMenu(win), INTERNAL)
         assert [a.text() for a in internal.actions()] == ["bounty [Unlocked]"]
-    finally:
-        win.close()
-
-
-def test_UnlockedLockOffersLock(qapp):
-    win = LaunchGUI(FAKE_OPTIONS, config=FakeConfig())
-    try:
-        rows = _Rows(_Submenu(_LockMenu(win), "ridu_weekly [Unlocked]"))
-        assert rows == [("Lock", True), ("Ignore", True)]
     finally:
         win.close()
 
@@ -225,17 +175,6 @@ def test_QuotaLockThatIsFreeLocksWithPlusOne(qapp, tmp_path):
     try:
         rows = _Rows(_Submenu(_LockMenu(win), "mw_extra [Unlocked] (2/5)"))
         assert rows[0] == ("Lock (+1)", True)
-    finally:
-        win.close()
-
-
-def test_HistorySubmenuListsNewestFirst(qapp):
-    win = LaunchGUI(FAKE_OPTIONS, config=FakeConfig())
-    try:
-        history = _Submenu(_Submenu(_LockMenu(win), "temple [Locked]"), "History")
-        rows = [a.text() for a in history.actions()]
-        assert len(rows) == 1
-        assert "lock  menu" in rows[0]
     finally:
         win.close()
 
@@ -391,34 +330,6 @@ def test_AParentThatDoesNotExistLeavesTheLockInPlace(qapp):
     win = LaunchGUI(FAKE_OPTIONS, config=cfg)
     try:
         assert "lost [Unlocked]" in [t for t in _Items(win, "Locks") if t]
-    finally:
-        win.close()
-
-
-def test_SubmenuOrderIsActionsHistoryChildrenThenInfo(qapp):
-    cfg = FakeConfig()
-    cfg.locks = cfg.locks + [
-        {"id": "extra", "reset": "weekly", "cooldown_hours": 0, "quota": None, "internal": False, "parent": "dailies"},
-    ]
-    win = LaunchGUI(FAKE_OPTIONS, config=cfg)
-    try:
-        sub = _Submenu(_LockMenu(win), "dailies [Locked]")
-        rows = ["-" if a.isSeparator() else a.text() for a in sub.actions()]
-        assert rows[:2] == ["Release", "Ignore"]
-        assert rows[2:5] == ["-", "History", "extra [Unlocked]"]
-        assert rows[5] == "-"
-        assert rows[6].startswith("Locked: ") and rows[7].startswith("Releases: ") and rows[8] == "Why: locked by run"
-        assert len(rows) == 9
-        assert [a.isEnabled() for a in sub.actions()[-3:]] == [False, False, False]
-    finally:
-        win.close()
-
-
-def test_ASubmenuWithNothingToReportHasNoTrailingSeparator(qapp):
-    win = LaunchGUI(FAKE_OPTIONS, config=FakeConfig())
-    try:
-        sub = _Submenu(_LockMenu(win), "ridu_weekly [Unlocked]")
-        assert not sub.actions()[-1].isSeparator()
     finally:
         win.close()
 

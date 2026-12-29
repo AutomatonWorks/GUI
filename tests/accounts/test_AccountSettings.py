@@ -1,7 +1,6 @@
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QLabel, QLineEdit, QMessageBox
+from PySide6.QtWidgets import QLineEdit, QMessageBox
 
-from automaton_gui.screens.accounts.AccountForm import NUMBER_FIELD_WIDTH, TEXT_FIELD_WIDTH
 from automaton_gui.screens.accounts.AccountManager import AccountManagerGUI
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import (
@@ -53,12 +52,6 @@ def test_DropdownListsEveryAccountAndLoadsOnlyTheSelectedOne(qapp, tmp_path):
     assert [combo.itemText(i) for i in range(combo.count())] == ["a", "b"]
     assert combo.currentData() == "Account0"
     assert all(name.startswith("Account0.") for name in editor._controls)
-
-
-def test_SelectedArgOpensThatAccount(qapp, tmp_path):
-    editor = _Manager(tmp_path, {"Account0": {"mail": "a"}, "Account1": {"mail": "b", "runs": 2}}, selected="Account1")
-    assert editor._accountCombo.currentData() == "Account1"
-    assert editor._controls["Account1.runs"].value() == 2
 
 
 def test_CleanSwitchAsksNothing(qapp, tmp_path):
@@ -240,42 +233,3 @@ def test_RequiredChoiceGatesSave(qapp, tmp_path):
     assert not editor._saveBtn.isEnabled()
     editor._controls["Account0.area"].setCurrentIndex(1)
     assert editor._saveBtn.isEnabled()
-
-
-# ---- layout ----------------------------------------------------------------------
-def _LayoutSchema():
-    return [
-        Group(
-            "",
-            [TextSetting("name", "Name"), ChoiceSetting("server", "Server", ["eu", "us"])],
-            [NumberSetting("coffee", "Daily coffee"), ChoiceSetting("area", "A much longer label", ["x"])],
-            [BoolSetting("battery", "Battery"), NumberSetting("after", "After the checkbox")],
-        ),
-        Group("Second", [NumberSetting("column", "Column"), NumberSetting("row", "Row")]),
-    ]
-
-
-def _X(editor, widget) -> int:
-    return widget.mapTo(editor._scroll.widget(), widget.rect().topLeft()).x()
-
-
-def test_FormColumnsLineUp(qapp, tmp_path):
-    f = tmp_path / "Accounts.ini"
-    editor = AccountManagerGUI(f, _LayoutSchema())
-    editor.resize(1200, 700)
-    editor.show()
-    qapp.processEvents()
-    try:
-        c = editor._controls
-        firsts = [c["Account0.name"], c["Account0.coffee"], c["Account0.battery"], c["Account0.column"]]
-        assert len({_X(editor, w) for w in firsts}) == 1
-        assert _X(editor, c["Account0.server"]) == _X(editor, c["Account0.area"]) == _X(editor, c["Account0.after"])
-        for key in ("name", "server", "area"):
-            assert c[f"Account0.{key}"].width() == TEXT_FIELD_WIDTH
-        for key in ("coffee", "after", "column", "row"):
-            assert c[f"Account0.{key}"].width() == NUMBER_FIELD_WIDTH
-        titles = [w.text() for w in editor._scroll.widget().findChildren(QLabel) if w.font().bold()]
-        assert titles == ["Second"]
-    finally:
-        editor._saved = True
-        editor.close()

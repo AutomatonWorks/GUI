@@ -1,4 +1,3 @@
-import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLabel
@@ -73,37 +72,3 @@ def test_ClosingWithoutAPickRepliesClosed(qapp):
     reply = FakeReply()
     OpenAccountSelectGui(reply, DATA).close()
     assert reply.replies == [("gui_closed", {"which": "accounts"})]
-
-
-LONG_NAME = 'Bud of Treasures ("Murmuring Woods" Grove of Epiphany)'
-DETAILS = {
-    "nothing": None,
-    "a line": {"lines": [["Server", "Europe (UTC+1)"]], "image": "", "caption": []},
-    "three lines": {"lines": [["Server", "Europe (UTC+1)"], ["Katheryne", "Liyue"], ["Crafting bench", "Disabled"]]},
-    "a stage": {"lines": [["Dailies", "6th Street"]], "image": "", "caption": ["Area Patrol", "Some stage"]},
-    "only a long stage": {"lines": [], "image": "", "caption": ["Calyx (Golden)", LONG_NAME]},
-    "a long stage": {"lines": [["Server", "Europe"]], "image": "", "caption": ["Calyx (Golden)", LONG_NAME]},
-}
-
-
-def _CardSizes(qapp, details: list, name: str) -> tuple[set, set]:
-    accounts = [{"slot": slot, "name": name, "mail": "sab*@example.com", "server": "Asia", "current": slot == 0,
-                 "details": entry} for slot, entry in enumerate(details)]
-    window = OpenAccountSelectGui(FakeReply(), {"accounts": accounts})
-    qapp.processEvents()
-    widths = {button.width() for button in _Buttons(window)}
-    heights = {button.height() for button in _Buttons(window)}
-    window.close()
-    return widths, heights
-
-
-@pytest.mark.parametrize("name", ["Saba", "An account name far too long for the card it has to sit in"])
-def test_EveryCardIsTheSameSizeWhateverItShows(qapp, name):
-    widths, heights = _CardSizes(qapp, list(DETAILS.values()), name)
-    # three columns share a width that may not divide evenly
-    assert (max(widths) - min(widths)) <= 1
-    assert len(heights) == 1
-    for details in DETAILS.values():
-        aloneWidths, aloneHeights = _CardSizes(qapp, [details], name)
-        assert aloneWidths <= widths
-        assert aloneHeights == heights

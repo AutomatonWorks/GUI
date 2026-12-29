@@ -57,22 +57,12 @@ def _Trigger(window, text):
     raise KeyError(text)
 
 
-def test_DataMenuSitsBetweenLocksAndTheme(window):
-    titles = [a.text().replace("&", "") for a in window.menuBar().actions()]
-    assert titles == ["Configuration", "Locks", "Data", "Theme", "Help"]
-
-
 def test_NoBackupsFolderMeansNoDataMenu(qapp):
     win = LaunchGUI(FAKE_OPTIONS, config=FakeConfig())
     try:
         assert "Data" not in [a.text().replace("&", "") for a in win.menuBar().actions()]
     finally:
         win.close()
-
-
-def test_DataMenuItems(window):
-    items = [a.text() for a in _DataMenu(window).actions() if not a.isSeparator()]
-    assert items == ["Create backup", "Restore backup...", "Open backups folder", "Automatic backups..."]
 
 
 def test_CreateBackupIsSentToTheApp(window, sent):

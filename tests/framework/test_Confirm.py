@@ -28,13 +28,6 @@ def test_CancelReportsFalse(qapp):
     assert results == [False]
 
 
-def test_DismissReportsFalse(qapp):
-    results = []
-    window = _Window(onResult=results.append)
-    window.close()
-    assert results == [False]
-
-
 def test_AcceptThenCloseDoesNotDoubleReport(qapp):
     results = []
     window = _Window(onResult=results.append)

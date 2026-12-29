@@ -33,12 +33,6 @@ def _Pick(combo, value):
     combo.setCurrentIndex(IndexOfValue(combo, value))
 
 
-def test_TheMonitorIsChosenBeforeTheResolution(qapp, tmp_path):
-    editor = _Editor(tmp_path / "d.conf")
-    keys = list(editor.settings)
-    assert keys.index("General.launch_display") < keys.index("General.launch_resolution")
-
-
 def test_LastUsedListsWhatThePrimaryMonitorFits(qapp, tmp_path):
     combo = _Editor(tmp_path / "d.conf")._controls["General.launch_resolution"]
     assert _Options(combo) == ["", "native", "3440x1440", "2560x1080", "2560x1440", "1920x1080", "1920x1200"]

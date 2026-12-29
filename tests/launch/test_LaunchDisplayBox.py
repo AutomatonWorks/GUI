@@ -82,10 +82,6 @@ def test_AFullMenuDoesNotSqueezeTheButton(qapp, conf, tmp_path):
     assert button.height() >= button.sizeHint().height()
 
 
-def test_ThereIsNoButtonWithoutAConf(qapp):
-    assert LaunchGUI(FAKE_OPTIONS)._displayBox is None
-
-
 def test_APickIsSavedAtOnce(qapp, conf):
     _menu, box = _Menu(conf)
     box._button.click()

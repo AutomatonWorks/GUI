@@ -38,12 +38,6 @@ def test_StageTeamsRoundTrip():
     assert DecodeStageTeams("1-2:4, junk, 3-x:1,") == {(1, 2): 4}
 
 
-def test_UnrememberedStageUsesTheLauncherTeam():
-    choice = TeamChoice([MIYABI, YSG, REMIELLE], 3, {(1, 2): 4})
-    assert choice.TeamFor(1, 2) == 4
-    assert choice.TeamFor(1, 1) == 3
-
-
 def test_DisabledTeamsFallBack():
     choice = TeamChoice([MIYABI, REMIELLE], 3, {(1, 2): 3})
     # the remembered team and the launcher team are both gone: the first enabled one

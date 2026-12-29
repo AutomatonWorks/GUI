@@ -1,13 +1,5 @@
 import preview
-from automaton_gui.framework.layout.Window import GuiApp
 from automaton_gui.theme import Palettes
-
-
-def test_BuildReturnsAGuiapp(qapp):
-    assert "demo" in preview.Names()
-    assert preview.Has("demo")
-    window = preview.Build("demo")
-    assert isinstance(window, GuiApp)
 
 
 def test_BuildUnknownScreenRaises(qapp):

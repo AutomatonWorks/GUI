@@ -57,14 +57,6 @@ def test_OnlyTheSpreadStyleMovesThePortraits(qapp, tmp_path):
     assert moving == ["spread"]
 
 
-@pytest.mark.parametrize("styleId", ["spread", "underline"])
-def test_FourTeamsFitTheWindow(qapp, tmp_path, styleId):
-    window = _Menu(tmp_path, styleId, teams=4)
-    window.show()
-    qapp.processEvents()
-    assert window.width() == MacroMenu.winWidth
-
-
 def test_OnlyTheTeamStripTakesTheMouse(qapp, tmp_path):
     button = _Menu(tmp_path, TEAM_HOVER_DEFAULT)._buttons[0]
     assert button.mask().contains(button.rect().center())

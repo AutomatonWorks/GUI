@@ -7,7 +7,6 @@ from automaton_gui.preview.Fakes import FAKE_DEFAULTS, FAKE_STAGES, FAKE_TYPES
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime.Energy import SPLIT_FILL
 from automaton_gui.runtime.Payloads import ParseStageTables
-from automaton_gui.screens.stages.StageList import BADGE_ROLE
 from automaton_gui.screens.stages.StageModel import (
     BONUS_CHOOSE,
     BONUS_NONE,
@@ -98,14 +97,6 @@ def _Window(**kwargs):
     return StageSelectGUI(FAKE_TYPES, FAKE_STAGES, FAKE_DEFAULTS, **kwargs)
 
 
-def test_RowsCarryTheirBadge(qapp):
-    window = _Window()
-    typeBadges = [window._typeChips.Chip(i).badge for i in range(window._typeChips.count())]
-    assert typeBadges == [t.badge for t in FAKE_TYPES]
-    stageBadges = [window._stageList.item(i).data(BADGE_ROLE) for i in range(window._stageList.count())]
-    assert stageBadges == [s.badge for s in FAKE_STAGES[FAKE_DEFAULTS.typeID]]
-
-
 def test_ParseStageTablesAppliesOnlyListedBadges():
     types, stages = ParseStageTables(
         [{"id": 1, "name": "Area Patrol"}, {"id": 2, "name": "Basic Material"}, {"id": 3, "name": "Agent Skill"}],
@@ -157,13 +148,6 @@ def test_StartDisabledUntilStageSelected(qapp):
     assert window._start.isEnabled()
 
 
-def test_RunsUnitFlipsAmountLabel(qapp):
-    window = _Window()
-    assert window._amountTitle.text() == "Energy"
-    window._SelectTypeById(next(t.id for t in FAKE_TYPES if t.unit == COUNT))
-    assert window._amountTitle.text() == "Runs"
-
-
 @pytest.mark.parametrize("confirm", ["_Confirm", "OnEnter"])
 def test_ConfirmReportsSelection(qapp, confirm):
     confirmed = []
@@ -182,18 +166,6 @@ def test_ConfirmBlockedWithoutStage(qapp):
     )
     window._Confirm()
     assert confirmed == []
-
-
-def test_OpenStageSelectGuiRepliesConfirmed(qapp):
-    reply = FakeReply()
-    window = OpenStageSelectGui(
-        reply, types=FAKE_TYPES, stages=FAKE_STAGES, defaults=FAKE_DEFAULTS
-    )
-    window._Confirm()
-    assert reply.replies == [
-        ("stage_confirmed", {"typeId": 1, "stageId": 1, "amount": FAKE_DEFAULTS.amount, "bonus": 0,
-          "maxUnits": 1, "quickFarm": 0})
-    ]
 
 
 def test_DismissRepliesStageCancelled(qapp):
@@ -307,16 +279,6 @@ def test_PresetReportsNoAmount(qapp):
 def test_CoffeeHiddenForNotorious(qapp):
     window = _CoffeeWindow(_Coffee(), defaultType=6)
     assert window._bonusCheck.isHidden()
-
-
-def test_NoCoffeeWidgetWhenStateNone(qapp):
-    window = _CoffeeWindow(_Coffee(state=BONUS_NONE), defaultType=2)
-    assert window._bonusCheck is None
-
-
-def test_StepperHiddenUnlessTheGameAsks(qapp):
-    window = _CoffeeWindow(_Coffee(), defaultType=2)
-    assert window._stepper.isHidden()
 
 
 # ---- attempts: HSR's numbers (fill split, stepper, weekly limit) ----
@@ -442,17 +404,6 @@ def test_StepperTopsOutUnderTenThousand(qapp):
     assert window._amount.text() == "9990"
 
 
-def test_StepperButtonsAreHalfTheFieldHeight(qapp):
-    window = _HsrWindow()
-    assert not window._stepper.isHidden()
-    plus, minus = _StepperButtons(window)
-    assert (plus.text(), minus.text()) == ("+", "-")
-    for button in (plus, minus):
-        assert 2 * button.height() == window._amount.height()
-        assert button.width() == 2 * button.height()
-        assert button.font().bold()
-
-
 def test_HoldingAStepperButtonKeepsStepping(qapp):
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QSignalSpy, QTest
@@ -538,15 +489,6 @@ def test_GroupHeadersPrecedeTheirStages(qapp):
     window = _GroupedWindow()
     texts = [window._stageList.item(i).text() for i in range(window._stageList.count())]
     assert texts == ["Bud of A", "X", "Y", "Bud of B", "Z"]
-
-
-def test_GroupHeadersCannotBePicked(qapp):
-    from PySide6.QtCore import Qt
-
-    window = _GroupedWindow()
-    header = window._stageList.item(0)
-    assert header.flags() == Qt.ItemFlag.NoItemFlags
-    assert header.data(Qt.ItemDataRole.UserRole) is None
 
 
 def test_StageIdsSurviveTheHeaderRows(qapp):

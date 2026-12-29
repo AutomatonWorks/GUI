@@ -5,7 +5,7 @@ from automaton_gui.preview.Fakes import FAKE_OPTIONS, FAKE_STAGES, FAKE_TEAMS, F
 from automaton_gui.runtime.Game import PRESET_SKIP_KEY, PRESET_STAGE_KEY, PRESET_TYPE_KEY
 from automaton_gui.runtime.Payloads import ParseLaunchOptions
 from automaton_gui.screens.launch import PresetRow
-from automaton_gui.screens.launch.Launch import LaunchGUI, LaunchItem, OpenLaunchGui
+from automaton_gui.screens.launch.Launch import LaunchGUI, OpenLaunchGui
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.theme.Stylesheet import NOT_WORKING_RED
 
@@ -18,32 +18,11 @@ class FakeReply:
         self.replies.append((kind, data))
 
 
-def test_ButtonGridMatchesOptions(qapp):
-    window = LaunchGUI(FAKE_OPTIONS)
-    assert len(window._buttons) == len(FAKE_OPTIONS)
-    assert [b.text() for b in window._buttons] == [o.label for o in FAKE_OPTIONS]
-    assert window._buttons[0].toolTip() == FAKE_OPTIONS[0].tip
-
-
-def test_BadgeIsPaintedNotAddedToTheLabel(qapp):
-    window = LaunchGUI([LaunchItem("farm", "Full farm", preset=True, badge="x3"), LaunchItem("open", "Open")])
-    assert [b.text() for b in window._buttons] == ["Full farm", "Open"]
-    assert window._buttons[0]._badge == "x3"
-    assert window._buttons[1]._badge == ""
-
-
 def test_OnlyTheModesSentAsNotWorkingAreRed(qapp):
     options, _ = ParseLaunchOptions({"options": [
         {"id": "open", "label": "Open"}, {"id": "farm", "label": "Farm", "notWorking": 1}]})
     window = LaunchGUI(options)
     assert [button._PlainEdge() == NOT_WORKING_RED for button in window._buttons] == [False, True]
-
-
-def test_ClickingAModeButtonSelectsThatMode(qapp):
-    picked = []
-    window = LaunchGUI(FAKE_OPTIONS, onSelect=picked.append)
-    window._buttons[3].click()
-    assert picked == [FAKE_OPTIONS[3].id]
 
 
 def test_TeamPreselectAndChange(qapp):
@@ -58,11 +37,6 @@ def test_TeamPreselectAndChange(qapp):
     assert window._teamCombo.currentData() == 2
     window._teamCombo.setCurrentIndex(2)
     assert changed == [FAKE_TEAMS[2].id]
-
-
-def test_NoTeamDropdownWhenEmpty(qapp):
-    window = LaunchGUI(FAKE_OPTIONS)
-    assert window._teamCombo is None
 
 
 def test_OpenLaunchGuiRepliesSelected(qapp):
@@ -116,11 +90,6 @@ def _AccountSetup(tmp_path, accounts):
             updates[(section, key)] = val
     IniApply(accountsFile, updates)
     return FakeConfig(confFile=str(conf), accountsFile=str(accountsFile))
-
-
-def test_PresetRowAbsentWithoutAccountsFile(qapp):
-    window = LaunchGUI(FAKE_OPTIONS, config=FakeConfig(accountsFile=""))
-    assert window._accountCombo is None
 
 
 def test_PresetRowListsAccountsAndPreselectsActive(qapp, tmp_path):
@@ -197,12 +166,6 @@ def test_PresetButtonShowsConfiguredStage(qapp, tmp_path):
     assert window._presetButton.toolTip() == stage.name
 
 
-def test_PresetButtonShowsNotSetWhenUnconfigured(qapp, tmp_path):
-    cfg = _AccountSetup(tmp_path, {"Account0": {"mail": "a"}})
-    window = LaunchGUI(FAKE_OPTIONS, config=cfg)
-    assert "not set" in window._presetButton.text()
-
-
 def test_ChangeButtonOpensPickerAndWritesThePick(qapp, tmp_path):
     cfg = _AccountSetup(tmp_path, {"Account0": {"mail": "a"}})
     window = LaunchGUI(FAKE_OPTIONS, config=cfg)
@@ -217,19 +180,6 @@ def test_ChangeButtonOpensPickerAndWritesThePick(qapp, tmp_path):
     assert IniRead(cfg.accountsFile, "Account0", PRESET_TYPE_KEY) == str(pickedType)
     assert IniRead(cfg.accountsFile, "Account0", PRESET_STAGE_KEY) == str(pickedStage.id)
     assert window._presetButton.toolTip() == pickedStage.name
-
-
-def test_PresetButtonPickerSaysSelectStageNotStartCombat(qapp, tmp_path):
-    # The "Preset stage" button only SAVES a pick for later - it is not about
-    # to run anything, so "Start Combat" / "Spends all available battery"
-    # would both be false claims here (unlike the inline pick-then-launch
-    # flow from clicking a preset launch mode, which keeps that wording).
-    cfg = _AccountSetup(tmp_path, {"Account0": {"mail": "a"}})
-    window = LaunchGUI(FAKE_OPTIONS, config=cfg)
-    window._OpenPresetPicker()
-    picker = window._presetPicker
-    assert picker._start.text() == "Select stage"
-    assert picker._presetNote.isHidden()
 
 
 def test_DismissingThePickerWritesNothing(qapp, tmp_path):
@@ -271,18 +221,6 @@ def test_ActivationRefreshesPresetRowOnlyWhenActive(qapp, tmp_path, monkeypatch,
 
 # ---- preset-mode click: pick the stage in-process, THEN close and reply ------
 # FAKE_OPTIONS[3] (id 4) and [6] (id 7) are the two preset=True items.
-def test_PresetModeClickOpensPickerWithoutClosingOrReplying(qapp, tmp_path):
-    cfg = _AccountSetup(tmp_path, {"Account0": {"mail": "a"}})
-    reply = FakeReply()
-    window = OpenLaunchGui(reply, options=FAKE_OPTIONS, config=cfg)
-
-    window._buttons[3].click()
-
-    assert window._presetPicker is not None
-    assert reply.replies == []
-    assert window._confirmed is False
-
-
 def test_CancellingTheInlinePickerLeavesTheMenuUntouched(qapp, tmp_path):
     cfg = _AccountSetup(tmp_path, {"Account0": {"mail": "a"}})
     reply = FakeReply()

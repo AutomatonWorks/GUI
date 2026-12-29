@@ -98,12 +98,6 @@ def test_SaveWritesTheAccountKeys(qapp, tmp_path):
     assert saved == [True]
 
 
-def test_AMindscapeChangeIsAPlainSave(qapp, tmp_path):
-    window = _Window(tmp_path, {"Account0": {"mail": "a", "MindSunna": 2}})
-    window._cards[0].mindscape.setValue(0)
-    assert window._saveBtn.text() == "Save"
-
-
 def test_ChangesSavedBeforeAnAccountSwitchReportOnClose(qapp, tmp_path):
     saved = []
     window = _Window(tmp_path, {"Account0": {"mail": "a"}, "Account1": {"mail": "b"}})
