@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from html import escape
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from automaton_gui.framework.InlineIcon import InlineIconTag, InlineIconUri
 from automaton_gui.runtime import GUIConstants as gc
 
 BADGE_FONT_SIZE = 9
@@ -243,7 +245,8 @@ class HeaderLayout:
 
 
 def DetailHeader(details: dict, layout: HeaderLayout) -> QWidget:
-    """The art beside {heading, subheading, rows[{label, value}], note} that AHK sends as fields."""
+    """The art beside {heading, subheading, rows[{label, value}], note} that AHK sends as fields.
+    A row with an `icon` can send `iconValue` too: the value with {icon} where the picture stands."""
     wrap = QWidget()
     row = QHBoxLayout(wrap)
     row.setContentsMargins(0, 0, 0, 0)
@@ -306,6 +309,14 @@ def _AddHeaderTitles(col: QVBoxLayout, details: dict) -> bool:
     return bool(details.get("heading") or details.get("subheading"))
 
 
+def _RowValue(entry: dict, label: QLabel) -> str:
+    heightPx = QFontMetrics(label.font()).ascent()
+    uri = InlineIconUri(entry["icon"], heightPx, label.devicePixelRatioF()) if entry.get("icon") else ""
+    if not uri:
+        return str(entry.get("value", ""))
+    return escape(entry["iconValue"]).replace("{icon}", InlineIconTag(uri, heightPx))
+
+
 def _HeaderRows(rows: list, layout: HeaderLayout) -> QGridLayout:
     grid = QGridLayout()
     grid.setHorizontalSpacing(HEADER_COLUMN_SPACING)
@@ -316,9 +327,10 @@ def _HeaderRows(rows: list, layout: HeaderLayout) -> QGridLayout:
         name = QLabel(str(entry.get("label", "")))
         name.setProperty("subtle", True)
         ApplyFont(name, gc.APP_FONT_POINT_SIZE)
-        value = QLabel(str(entry.get("value", "")))
+        value = QLabel()
         value.setWordWrap(True)
         ApplyFont(value, gc.APP_FONT_POINT_SIZE, bold=layout.boldValues)
+        value.setText(_RowValue(entry, value))
         grid.addWidget(name, index, 0, Qt.AlignmentFlag.AlignTop)
         grid.addWidget(value, index, 1, Qt.AlignmentFlag.AlignTop)
     return grid

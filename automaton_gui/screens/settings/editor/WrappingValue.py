@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFrame, QLabel, QScrollArea, QSizePolicy
 
@@ -25,7 +27,10 @@ class WrappingValue(QScrollArea):
         self.label.setText(text)
         # wrapping only breaks at plain spaces, so the longest word is as narrow as the text gets
         metrics = self.label.fontMetrics()
-        self.label.setMinimumWidth(max((metrics.horizontalAdvance(word) for word in text.split(" ")), default=0))
+        # an icon in rich text is as wide as the text is tall
+        words = re.sub(r"<img[^>]*>", "\ufffc", text).split(" ")
+        self.label.setMinimumWidth(max((metrics.horizontalAdvance(word.replace("\ufffc", ""))
+                                        + (word.count("\ufffc") * metrics.height()) for word in words), default=0))
         self._FitHeight()
 
     def Text(self) -> str:

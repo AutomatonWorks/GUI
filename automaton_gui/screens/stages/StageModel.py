@@ -25,6 +25,14 @@ AMOUNT_RANGE_ENERGY = (0, 9999)
 
 
 @dataclass(frozen=True)
+class UnitItem:
+    # An item the game spends before any energy, each for one whole unit (an HSR Immersifier).
+    label: str
+    count: int
+    icon: str = ""
+
+
+@dataclass(frozen=True)
 class StageType:
     id: int
     name: str
@@ -44,6 +52,8 @@ class StageType:
     unavailable: str = ""
     # Shown under the amount while the type can run.
     note: str = ""
+    # Shown above the units and in the runs it pays for; None when the type has none.
+    unitItem: UnitItem | None = None
     badge: str = ""  # drop-bonus pill ("x2"/"x3"), empty for none
     # False for the types the game's preset run cannot farm; the preset pickers leave them out.
     presetAllowed: bool = True

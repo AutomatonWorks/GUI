@@ -2,6 +2,7 @@ from dataclasses import replace
 
 import pytest
 from FakeReply import FakeReply
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QPushButton
 
 from automaton_gui.preview.Fakes import FAKE_DEFAULTS, FAKE_STAGES, FAKE_TYPES
@@ -21,7 +22,9 @@ from automaton_gui.screens.stages.StageModel import (
     Stage,
     StageDefaults,
     StageType,
+    UnitItem,
 )
+from automaton_gui.screens.stages.StagePreview import ItemRunsSummary
 from automaton_gui.screens.stages.StageSelect import OpenStageSelectGui, StageSelectGUI
 
 # What ZZZ's StageDatabase energy hooks send for these three types.
@@ -59,6 +62,51 @@ def test_BreakdownFollowsTheStageUnits(qapp):
     assert window._factValues["runs"].Text() == "4 (4\u00a0x\u00a040)"
     window._SelectStageById(2)
     assert window._factValues["runs"].Text() == "2 (2\u00a0x\u00a080)"
+
+
+I = "Immersifiers"
+X = "\u00a0x\u00a0"
+
+
+@pytest.mark.parametrize(("runs", "count", "shown"), [
+    ([160], 3, f"1 (3{X}{I} + 1{X}40)"), ([80], 3, f"1 (2{X}{I})"), ([160], 0, f"1 (1{X}160)"), ([], 3, "0"),
+    # the run after them is shown as always, also when they reach into it
+    ([240, 240, 240], 3, f"3 (3{X}{I} + 3{X}40, 2{X}240)"), ([240, 240], 8, f"2 (6{X}{I}, 2{X}{I} + 4{X}40)"),
+])
+def test_TheItemPaysForTheFirstRuns(runs, count, shown):
+    assert ItemRunsSummary(runs, 40, UnitItem(I, count), 20) == shown
+
+
+def test_TheItemRowComesAndGoesWithItsType(qapp):
+    types = ParseStageTables(
+        [{"id": 1, "name": "Ornament", "step": 40, "maxUnits": 6, "unitItem": {"label": I, "count": 3, "icon": ""}},
+         {"id": 2, "name": "Cavern", "step": 40, "maxUnits": 6}], {}, {})[0]
+    window = StageSelectGUI(types, {1: [Stage(1, "a")], 2: [Stage(1, "b")]}, StageDefaults(1, 1, 160),
+                            energy=EnergyConfig(stepper=True))
+    window.show()
+    qapp.processEvents()
+    assert window._itemRow.isVisible()
+    assert (window._itemName.text(), window._itemCount.Text()) == (I, "3")
+    wide = window._breakdown.width()
+    window._SelectTypeById(2)
+    window._amount.setText("160")
+    assert not window._itemRow.isVisible()
+    assert window._breakdown.width() < wide
+    assert window._factValues["runs"].Text() == f"1 (1{X}160)"
+
+
+def test_TheIconDoesNotWidenTheLine(qapp, tmp_path):
+    path = tmp_path / "item.png"
+    icon = QPixmap(128, 128)
+    icon.fill("red")
+    icon.save(str(path))
+    types = [StageType(1, "Ornament", step=40, maxUnits=6, minAmount=40, unitItem=UnitItem(I, 3, str(path)))]
+    window = StageSelectGUI(types, {1: [Stage(1, "a")]}, StageDefaults(1, 1, 160), energy=EnergyConfig(stepper=True))
+    window.show()
+    qapp.processEvents()
+    runs = window._factValues["runs"]
+    assert "<img" in runs.Text()
+    assert runs.label.minimumWidth() < runs.viewport().width()
 
 
 def test_AHugeAmountDoesNotSqueezeTheStageList(qapp):

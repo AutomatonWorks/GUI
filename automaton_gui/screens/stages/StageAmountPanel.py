@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import (
@@ -14,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from automaton_gui.framework.artwork.SvgArt import IsSvg, ThemedSvgPixmap
+from automaton_gui.framework.InlineIcon import InlineIconUri
 from automaton_gui.framework.input.DigitsValidator import DigitsValidator
 from automaton_gui.framework.input.LeadingZeros import DropLeadingZeros
 from automaton_gui.framework.Widgets import ApplyFont, SpritePieces, StackPieces, TrimTransparent
@@ -32,8 +35,9 @@ from automaton_gui.screens.stages.StageModel import (
     FACT_SPENT,
     FACT_UNITS,
     StageType,
+    UnitItem,
 )
-from automaton_gui.screens.stages.StagePreview import OptimalRuns, RunsSummary, SpentAndRuns
+from automaton_gui.screens.stages.StagePreview import ItemRunsSummary, OptimalRuns, RunsSummary, SpentAndRuns
 from automaton_gui.screens.teams.TeamPicker import CaptionLabel, TeamPicker
 
 # ---- layout constants (edit these to restyle the amount column) ----
@@ -211,8 +215,13 @@ class StageAmountPanel:
             FACT_UNITS: self.T("stage_select.units", "Units"),
             FACT_RUNS: self.T("stage_select.runs", "Runs"),
         }
+        self._itemRow = QWidget()
+        itemFacts = QVBoxLayout(self._itemRow)
+        itemFacts.setContentsMargins(0, 0, 0, 0)
+        self._itemName, self._itemCount = self._FactLine(itemFacts, "")
+        facts.addWidget(self._itemRow)
         for fact in self._energy.facts:
-            self._factValues[fact] = self._FactRow(facts, factNames[fact])
+            self._factValues[fact] = self._FactLine(facts, factNames[fact])[1]
         return self._breakdown
 
     def _OptimizeButton(self) -> QPushButton:
@@ -330,8 +339,8 @@ class StageAmountPanel:
         if self._bonusCheck is not None and self._bonusCheck.isEnabled():
             self._bonusCheck.toggle()
 
-    def _FactRow(self, parent: QVBoxLayout, name: str) -> WrappingValue:
-        """One "name ....... value" line; returns the value to fill in. A long value wraps
+    def _FactLine(self, parent: QVBoxLayout, name: str) -> tuple[QLabel, WrappingValue]:
+        """One "name ....... value" line; returns both, the value to fill in. A long value wraps
         under itself rather than pushing the stage list aside."""
         row = QHBoxLayout()
         row.setContentsMargins(0, 0, 0, 0)
@@ -345,7 +354,7 @@ class StageAmountPanel:
         row.addWidget(label, 0, Qt.AlignmentFlag.AlignTop)
         row.addWidget(value, 1)
         parent.addLayout(row)
-        return value
+        return label, value
 
     def _MaxUnitsFor(self, stageType: StageType) -> int:
         if stageType.unitsAdjustable:
@@ -382,13 +391,27 @@ class StageAmountPanel:
             return
         spent, runs = SpentAndRuns(
             self._AmountValue(), stageType, self._energy, self._BonusChoice(), self._MaxUnitsFor(stageType))
+        item = stageType.unitItem
+        self._itemRow.setVisible(item is not None)
+        # what the item pays for makes the runs longer: they get the room under the - and + too
+        steps = 0 if (item is None) else (AMOUNT_COLUMN_SPACING + self._stepper.sizeHint().width())
+        self._breakdown.setFixedWidth(AMOUNT_FIELD_WIDTH + steps)
+        if item is not None:
+            self._itemName.setText(item.label)
+            self._itemCount.setText(str(item.count))
         values = {
             FACT_SPENT: str(spent),
             FACT_UNITS: str(sum(runs) // stageType.step),
-            FACT_RUNS: RunsSummary(runs),
+            FACT_RUNS: RunsSummary(runs) if (item is None) else ItemRunsSummary(
+                runs, stageType.step, *self._InlineItem(item)),
         }
         for fact, label in self._factValues.items():
             label.setText(values[fact])
+
+    # The item with an icon as tall as its text, and that height.
+    def _InlineItem(self, item: UnitItem) -> tuple[UnitItem, int]:
+        heightPx = self._itemCount.label.fontMetrics().ascent()
+        return replace(item, icon=InlineIconUri(item.icon, heightPx, self.devicePixelRatioF())), heightPx
 
     def _OptimizeRuns(self) -> None:
         """Fill in the bonus and units per run needing the fewest runs; it does not confirm."""

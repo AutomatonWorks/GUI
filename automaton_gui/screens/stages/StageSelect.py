@@ -113,6 +113,9 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         self._bonusLabel: QLabel | None = None
         self._quickFarm = None
         self._breakdown: QWidget | None = None
+        self._itemRow: QWidget | None = None
+        self._itemName: QLabel | None = None
+        self._itemCount: WrappingValue | None = None
         self._factValues: dict[str, WrappingValue] = {}
         self._unavailableNote: QLabel | None = None
         self._optimize: QPushButton | None = None
@@ -234,6 +237,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         self._quickFarm.setChecked(any(stageType.quickFarmOn for stageType in self._types))
         if self._fightOptionsRow is not None:
             self._fightOptionsRow.Show(*self._fightOptions.Read())
+            self._fightOptionsRow.typeTeam.setText(str(self._fightOptions.ReadTypeTeam()))
         self._UpdateIcon()
         self._ApplyAvailability()
         self._RefreshInputs()
@@ -256,6 +260,8 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         self._stepper.setVisible(
             self._energy.stepper and not self._preset and stageType.unit == ENERGY and stageType.step > 0)
         self._ApplyAvailability()
+        if self._fightOptionsRow is not None:
+            self._fightOptionsRow.ShowTypeTeam(typeID == self._fightOptions.teamType)
         self._ResetIcon()
         self._ShowStageTeam()
         self._RefreshInputs()
@@ -386,6 +392,8 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         self._confirmed = True
         if self._fightOptionsRow is not None:
             self._fightOptions.Write(*self._fightOptionsRow.Values())
+            if self._fightOptions.typeTeamKey:
+                self._fightOptions.WriteTypeTeam(self._fightOptionsRow.TypeTeam())
         if self._teamPicker is not None and self._teamChoice.onSave is not None:
             self._teamChoice.onSave(self._CurrentTypeId(), self._CurrentStageId(), self._teamPicker.TeamId())
         amount = 0 if self._preset else self._AmountValue()

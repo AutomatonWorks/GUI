@@ -1,7 +1,17 @@
 from __future__ import annotations
 
+from html import escape
+
+from automaton_gui.framework.InlineIcon import InlineIconTag
 from automaton_gui.runtime.Energy import RoundEnergy, SplitEnergy
-from automaton_gui.screens.stages.StageModel import BONUS_CHOOSE, BONUS_HIDDEN, BONUS_OFF, EnergyConfig, StageType
+from automaton_gui.screens.stages.StageModel import (
+    BONUS_CHOOSE,
+    BONUS_HIDDEN,
+    BONUS_OFF,
+    EnergyConfig,
+    StageType,
+    UnitItem,
+)
 
 # The stage picker's live preview, without widgets: what an amount, bonus and units per run
 # turn into (the energy spent and the runs), and the Optimize pick. Same rules as AHK's
@@ -35,16 +45,42 @@ def SpentAndRuns(
 def RunsSummary(runs: list[int]) -> str:
     """The run count, then each stretch of equal runs as "count x energy": 19 (18 x 100, 1 x 60).
     The spaces inside a stretch do not break, so a wrapped line never splits one."""
-    if not runs:
-        return "0"
+    return f"{len(runs)} ({_Stretches(runs)})" if runs else "0"
+
+
+def ItemRunsSummary(runs: list[int], step: int, item: UnitItem, iconPx: int) -> str:
+    """RunsSummary as rich text, where the first runs show what pays for them: 2 (3 x icon + 3 x 40, 1 x 240)."""
+    if (not runs) or (item.count <= 0):
+        return RunsSummary(runs)
+    icon = escape(item.label)
+    if item.icon:
+        icon = InlineIconTag(escape(item.icon), iconPx)
+    left = item.count
+    parts = []
+    for index, run in enumerate(runs):
+        if left == 0:
+            parts.append(_Stretches(runs[index:]))
+            break
+        units = run // step
+        paid = min(left, units)
+        left -= paid
+        costs = [_Times(paid, icon)] + ([_Times(units - paid, step)] if (units > paid) else [])
+        parts.append(" + ".join(costs))
+    return f"{len(runs)} ({", ".join(parts)})"
+
+
+def _Times(count: int, what) -> str:
+    return f"{count}{NO_BREAK_SPACE}x{NO_BREAK_SPACE}{what}"
+
+
+def _Stretches(runs: list[int]) -> str:
     groups: list[list[int]] = []
     for run in runs:
         if groups and (groups[-1][1] == run):
             groups[-1][0] += 1
         else:
             groups.append([1, run])
-    stretches = ", ".join(f"{count}{NO_BREAK_SPACE}x{NO_BREAK_SPACE}{energy}" for count, energy in groups)
-    return f"{len(runs)} ({stretches})"
+    return ", ".join(_Times(count, energy) for count, energy in groups)
 
 
 def OptimalRuns(amount: int, stageType: StageType, energy: EnergyConfig, fixedUnits: int) -> tuple[bool, int]:

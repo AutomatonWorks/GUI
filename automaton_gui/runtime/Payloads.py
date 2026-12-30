@@ -13,7 +13,14 @@ def ParseStageTables(rawTypes: list, rawStages: dict, rawBadges: dict):
     """StageType/Stage dataclasses from the stage-DB JSON nested in `config`: the
     stage picker, the account editor's two dropdowns and the launch window's
     "Change..." picker all read them from there."""
-    from automaton_gui.screens.stages.StageModel import AMOUNT_RANGE_ENERGY, BONUS_HIDDEN, ENERGY, Stage, StageType
+    from automaton_gui.screens.stages.StageModel import (
+        AMOUNT_RANGE_ENERGY,
+        BONUS_HIDDEN,
+        ENERGY,
+        Stage,
+        StageType,
+        UnitItem,
+    )
 
     typeBadges = rawBadges.get("types", {})
     stageBadges = rawBadges.get("stages", {})
@@ -32,6 +39,7 @@ def ParseStageTables(rawTypes: list, rawStages: dict, rawBadges: dict):
             bonusStep=t.get("bonusStep", 0),
             unavailable=t.get("unavailable", ""),
             note=t.get("note", ""),
+            unitItem=UnitItem(**t["unitItem"]) if t.get("unitItem") else None,
             badge=typeBadges.get(str(t["id"]), ""),
             presetAllowed=bool(t.get("presetAllowed", 1)),
             quickFarm=bool(t.get("quickFarm", 0)),

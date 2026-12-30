@@ -1,5 +1,6 @@
 """The stage picker's team and support fields: the active account's settings, written on Start."""
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -11,8 +12,8 @@ from automaton_gui.screens.stages.FightOptions import SUPPORT_NONE, SUPPORT_NUMB
 from automaton_gui.screens.stages.StageModel import Stage, StageDefaults, StageType
 from automaton_gui.screens.stages.StageSelect import StageLayoutKey, StageSelectGUI
 
-TYPES = [StageType(1, "Calyx")]
-STAGES = {1: [Stage(1, "a"), Stage(2, "b")]}
+TYPES = [StageType(1, "Calyx"), StageType(2, "Ornament")]
+STAGES = {1: [Stage(1, "a"), Stage(2, "b")], 2: [Stage(1, "c")]}
 KEYS = {"team_key": "DefaultTeam", "support_key": "SupportCharacter", "number_key": "SupportNumber"}
 
 
@@ -87,6 +88,37 @@ def test_TheRanges(qapp, config, fieldName, text, isAllowed):
     edit = getattr(_Window(config)._fightOptionsRow, fieldName)
     edit.setText(text)
     assert edit.hasAcceptableInput() == isAllowed
+
+
+@pytest.fixture
+def ownTeam(config):
+    config.fightOptions = {**KEYS, "type_team": {"type": 2, "key": "OrnamentTeam"}}
+    return config
+
+
+@pytest.mark.parametrize(("typeID", "isOwn"), [(1, False), (2, True)])
+def test_ATypeWithItsOwnTeamShowsThatInstead(qapp, ownTeam, typeID, isOwn):
+    row = StageSelectGUI(TYPES, STAGES, StageDefaults(typeID, 1, 60), config=ownTeam)._fightOptionsRow
+    assert row.typeTeam.isHidden() != isOwn
+    assert row.team.isHidden() == isOwn
+
+
+def test_BothTeamsAreSavedApart(qapp, ownTeam):
+    window = _Window(ownTeam)
+    row = window._fightOptionsRow
+    assert row.TypeTeam() == 1
+    row.typeTeam.setText("7")
+    window._Confirm()
+    assert IniRead(ownTeam.accountsFile, "Account1", "OrnamentTeam", "") == "7"
+    assert _Saved(ownTeam) == ["8", "2", "4"]
+    assert _Window(ownTeam)._fightOptionsRow.TypeTeam() == 7
+
+
+def test_WithoutAnOwnTeamNothingMoreIsWritten(qapp, config):
+    window = _Window(config)
+    assert window._fightOptionsRow.typeTeam.isHidden()
+    window._Confirm()
+    assert "Ornament" not in Path(config.accountsFile).read_text(encoding="utf-8")
 
 
 def test_GamesWithoutThemAndPresetPickersHaveNone(qapp, config):
