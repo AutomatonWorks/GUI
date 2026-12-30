@@ -130,6 +130,8 @@ class Setting:
     notes: list = field(default_factory=list)
     # (position in `values` of the first option under it, title), one per ChoiceGroup
     groups: list = field(default_factory=list)
+    # Account settings that must stay on the PC, even when their type is remotely editable.
+    localOnly: bool = False
 
 
 @dataclass(frozen=True)
