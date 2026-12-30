@@ -47,12 +47,12 @@ class OptionsGUI(ResultDialog):
             combo.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             FillCombo(combo, setting)
             combo.setCurrentIndex(IndexOfValue(combo, self._values.get(setting.key, setting.default)))
-            combo.currentIndexChanged.connect(self._SyncFixed)
+            combo.currentIndexChanged.connect(self._SyncRules)
             label = QLabel(setting.label)
             label.setBuddy(combo)
             form.addRow(label, combo)
             self._combos[setting.key] = combo
-        self._SyncFixed()
+        self._SyncRules()
         root.addLayout(form)
         root.addStretch(1)
 
@@ -68,12 +68,16 @@ class OptionsGUI(ResultDialog):
         root.addLayout(buttons)
         self.setCentralWidget(central)
 
-    def _SyncFixed(self) -> None:
+    def _SyncRules(self) -> None:
         for setting in self._settings:
             if setting.fixedWhen:
                 key, value, text = setting.fixedWhen
                 isFixed = str(self._combos[key].currentData()) == str(value)
                 self._combos[setting.key].ShowFixed(text if isFixed else "")
+            if setting.choiceWhen:
+                option, key, value = setting.choiceWhen
+                isOffered = str(self._combos[key].currentData()) == str(value)
+                self._combos[setting.key].Offer(option, isOffered, setting.default)
 
     def OnEnter(self) -> None:
         values = {key: combo.currentData() for key, combo in self._combos.items()}

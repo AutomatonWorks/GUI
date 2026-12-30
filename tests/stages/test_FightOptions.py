@@ -144,6 +144,21 @@ def test_ARowShowsItsFixedTextWhileTheDropdownHoldsTheValue(qapp, tmp_path):
     window.close()
 
 
+def test_AnOptionTiedToAnotherDropdownIsOfferedOnlyOnItsValue(qapp, tmp_path):
+    place = ChoiceSetting("Place", "Place", [[0, "Here"], [1, "There"]], default=0)
+    screen = ChoiceSetting("Screen", "Screen", [[0, "Bag"], [2, "Arena"]], default=0, choiceWhen=(2, "Place", 1))
+    window = AccountManagerGUI(tmp_path / "Accounts.ini", [Group("Run", [place, screen])])
+    placeField, screenField = window._controls["Account0.Place"], window._controls["Account0.Screen"]
+    assert screenField.view().isRowHidden(1)
+    placeField.setCurrentIndex(1)
+    assert not screenField.view().isRowHidden(1)
+    screenField.setCurrentIndex(1)
+    placeField.setCurrentIndex(0)
+    assert screenField.currentData() == 0
+    window._baseline = window._Snapshot()
+    window.close()
+
+
 def test_TheAccountFormDrawsTheNumberBesideTheDropdown(qapp, tmp_path):
     support = ChoiceSetting("SupportCharacter", "Support character", [[0, "None"], [2, "Number"]], default=0)
     number = NumberSetting("SupportNumber", "Support number", default=1, min=1, max=9,
