@@ -85,6 +85,7 @@ def OverlayHotkeyKeys() -> list[Key]:
     return [
         Key("OverlayHK", "End"),
         Key("OverlayHideHK", "+F10"),
+        Key("ResumeQueueHK", "^+Enter"),
         Key("DarkenScreenHK", "+F11", "Covers the game's monitor in black, showing only the running macro, its step and the key to undo it."),
         Key("BossKeyHK", ""),
         Key("MuteGameHK", "!m", "Mutes or unmutes the game in the Windows volume mixer."),

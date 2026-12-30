@@ -101,6 +101,7 @@ def AutomatonControlsTab(conf: IniFile, strings: dict | None = None, assists: tu
             Hk("ReloadHK", "reload_script", "Reload"),
             Hk("ExitHK", "kill_script", "Exit"),
             Hk("PauseHK", "suspend_script", "Pause"),
+            Hk("ResumeQueueHK", "resume_queue", "Resume queue"),
             Hk("MacroMenuHK", "macro_menu", "Macro menu"),
             Hk("OverlayHK", "toggle_overlay", "Minimize status overlay"),
             Hk("OverlayHideHK", "hide_overlay", "Hide status overlay"),
