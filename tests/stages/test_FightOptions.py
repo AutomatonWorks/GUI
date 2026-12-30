@@ -4,10 +4,11 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from PySide6.QtWidgets import QLabel
 
 from automaton_gui.screens.accounts.AccountManager import AccountManagerGUI
 from automaton_gui.screens.settings.schema.IniFile import IniRead
-from automaton_gui.screens.settings.schema.SettingsSchema import ChoiceSetting, Group, NumberSetting
+from automaton_gui.screens.settings.schema.SettingsSchema import BoolSetting, ChoiceSetting, Group, NumberSetting
 from automaton_gui.screens.stages.FightOptions import SUPPORT_NONE, SUPPORT_NUMBER, SUPPORT_REPLACE
 from automaton_gui.screens.stages.StageModel import Stage, StageDefaults, StageType
 from automaton_gui.screens.stages.StageSelect import StageLayoutKey, StageSelectGUI
@@ -155,6 +156,33 @@ def test_AnOptionTiedToAnotherDropdownIsOfferedOnlyOnItsValue(qapp, tmp_path):
     screenField.setCurrentIndex(1)
     placeField.setCurrentIndex(0)
     assert screenField.currentData() == 0
+    window._baseline = window._Snapshot()
+    window.close()
+
+
+def test_TheAccountFormShowsTheStatusOfASwitch(qapp, tmp_path):
+    switch = BoolSetting("Early", "Early", default=0, status=lambda section: f"{section} until Friday")
+    window = AccountManagerGUI(tmp_path / "Accounts.ini", [Group("Run", [switch])])
+    assert "Account0 until Friday" in [label.text() for label in window.findChildren(QLabel)]
+    window.close()
+
+
+def test_ASwitchIsGreyedOutWithATextWhileTheDropdownHoldsTheValue(qapp, tmp_path):
+    bench = ChoiceSetting("Bench", "Bench", [[0, "Disabled"], [1, "Mondstadt"]], default=0)
+    early = BoolSetting("Early", "Early", default=1)
+    condense = BoolSetting("Condense", "Condense", default=0, enabledBy="Early", fixedWhen=("Bench", 0, "No bench"))
+    window = AccountManagerGUI(tmp_path / "Accounts.ini", [Group("Run", [bench], [early], [condense])])
+    [text] = [label for label in window.findChildren(QLabel) if label.text() == "No bench"]
+    controls = window._controls
+    switch = controls["Account0.Condense"]
+    assert (not switch.isEnabled()) and (not text.isHidden())
+    controls["Account0.Bench"].setCurrentIndex(1)
+    assert switch.isEnabled() and text.isHidden()
+    controls["Account0.Early"].setChecked(False)
+    assert (not switch.isEnabled()) and text.isHidden()
+    controls["Account0.Early"].setChecked(True)
+    controls["Account0.Bench"].setCurrentIndex(0)
+    assert (not switch.isEnabled()) and (not text.isHidden())
     window._baseline = window._Snapshot()
     window.close()
 

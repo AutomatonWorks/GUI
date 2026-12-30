@@ -17,11 +17,11 @@ class FieldRules:
                 self._WireShownBy(name, section, s)
             if s.shownWhen:
                 self._WireShownWhen(name, section, s)
-            if s.fixedWhen:
+            if s.fixedWhen and (s.type == SettingType.CHOICE):
                 self._WireFixedWhen(name, section, s)
             if s.choiceWhen:
                 self._WireChoiceWhen(name, section, s)
-            if s.disabledBy or s.enabledBy:
+            if s.disabledBy or s.enabledBy or (s.fixedWhen and (s.type == SettingType.BOOL)):
                 self._WireGreying(name, section, s)
             if s.type == SettingType.CHOICE and (s.onChange is not None or s.required):
                 self._controls[name].currentIndexChanged.connect(self._ChoiceHandler(name, section, s))
@@ -86,13 +86,21 @@ class FieldRules:
         switches = [(self._controls[f"{section}.{key}"], greyingState)
                     for key, greyingState in ((s.disabledBy, True), (s.enabledBy, False)) if key]
 
+        isSwitchFixed = bool(s.fixedWhen) and (s.type == SettingType.BOOL)
+
         def Sync(*_) -> None:
             greyed = any(switch.isChecked() == greyingState for switch, greyingState in switches)
+            if isSwitchFixed:
+                isFixed = str(self._controls[f"{section}.{s.fixedWhen[0]}"].currentData()) == str(s.fixedWhen[1])
+                self._fixedTexts[name].setVisible(isFixed)
+                greyed = greyed or isFixed
             for target in self._rowWidgets[name]:
                 target.setEnabled(not greyed)
 
         for switch, _state in switches:
             switch.toggled.connect(Sync)
+        if isSwitchFixed:
+            self._controls[f"{section}.{s.fixedWhen[0]}"].currentIndexChanged.connect(Sync)
         Sync()
 
     def _ChoiceHandler(self, name: str, section: str, s: Setting) -> Callable[[int], None]:

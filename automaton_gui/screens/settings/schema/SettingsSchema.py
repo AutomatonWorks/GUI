@@ -95,7 +95,7 @@ class Setting:
     # (key, value) of a CHOICE setting in the same section; this row is hidden unless that one holds value
     shownWhen: tuple = ()
     # CHOICE: (key, value, text) of another CHOICE setting in the same section; while that one holds value, this row
-    # is greyed out and shows text, and keeps its own choice
+    # is greyed out and shows text, and keeps its own choice. Also on a BOOL in the account form, text after the switch
     fixedWhen: tuple = ()
     # CHOICE: (option, key, value) of another CHOICE setting in the same section; the option is offered only while that
     # one holds value, and a dropdown that had it picked goes to its default
@@ -126,6 +126,8 @@ class Setting:
     # `stageType`, is saved under `stageKey` at once
     stageKey: str = ""
     stageType: int = 0
+    # BOOL, account form only: takes the account's section and returns the small text shown after the switch
+    status: Callable[[str], str] | None = None
     onChange: OnChange | None = None
     # ROSTER only: the characters, newest first
     roster: list[RosterItem] = field(default_factory=list)

@@ -60,6 +60,7 @@ class AccountForm:
 
     def _AccountForm(self, section: str) -> QWidget:
         content = QWidget()
+        self._fixedTexts: dict[str, QLabel] = {}
         grid = QGridLayout(content)
         grid.setContentsMargins(*FORM_MARGINS)
         grid.setHorizontalSpacing(LABEL_FIELD_GAP)
@@ -102,6 +103,21 @@ class AccountForm:
         for (label, widget), (labelColumn, fieldColumn) in zip(pairs, columns):
             grid.addWidget(label, row, labelColumn, LEFT_ALIGNED)
             grid.addWidget(widget, row, fieldColumn, LEFT_ALIGNED)
+        for shared in rowSettings:
+            if shared.status is not None:
+                self._AddSwitchText(grid, row, shared.status(section))
+            if shared.fixedWhen and (shared.type == SettingType.BOOL):
+                self._fixedTexts[f"{section}.{shared.key}"] = self._AddSwitchText(grid, row, shared.fixedWhen[2])
+
+    @staticmethod
+    def _AddSwitchText(grid: QGridLayout, row: int, text: str) -> QLabel:
+        label = QLabel(text)
+        label.setProperty("subtle", True)
+        policy = label.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        label.setSizePolicy(policy)
+        grid.addWidget(label, row, SECOND_LABEL_COLUMN, 1, 2, LEFT_ALIGNED)
+        return label
 
     @staticmethod
     def _SideBySide(*widgets: QWidget) -> QWidget:
