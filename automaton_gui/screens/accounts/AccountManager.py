@@ -6,6 +6,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QComboBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QMessageBox,
@@ -28,12 +29,13 @@ from automaton_gui.screens.accounts.AccountsFile import (
     DisplayAccountName,
     ExistingAccounts,
 )
+from automaton_gui.screens.accounts.AccountTransfer import AccountTransfer
 from automaton_gui.screens.settings.editor.EditorFields import SettingFields
 from automaton_gui.screens.settings.editor.FieldErrors import FieldErrors
 from automaton_gui.screens.settings.editor.FieldRules import FieldRules
 from automaton_gui.screens.settings.editor.FieldValues import FieldValues
 from automaton_gui.screens.settings.schema.ConfCommon import ACCOUNTS_TITLE
-from automaton_gui.screens.settings.schema.IniFile import DeleteSection, IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, DeleteSection, IniApply, IniRead, IniSections
 from automaton_gui.screens.settings.schema.SettingsSchema import Setting, SettingGroup, SettingType
 
 # AccountManagerGUI ported from guis/AccountManagerGUI.ahk2: up to 10 accounts
@@ -63,11 +65,12 @@ BAR_SPACING = 12
 ACCOUNT_COMBO_MIN_WIDTH = 200
 
 
-class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
+class AccountManagerGUI(AccountTransfer, AccountForm, SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
     accessKeys = True
     winWidth = 920
     winHeight = 700
 
+    @BatchIniReads()
     def __init__(
         self,
         file: str | Path,
@@ -182,6 +185,16 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
         row.addWidget(self._accountCombo)
         row.addWidget(self._addBtn)
         row.addWidget(self._removeBtn)
+        separator = QFrame()
+        separator.setFrameShape(QFrame.Shape.VLine)
+        separator.setFixedHeight(20)
+        row.addWidget(separator)
+        self._importBtn = MakeButton(self.T("account.import", "Import"))
+        self._importBtn.clicked.connect(self._ImportAccount)
+        self._exportBtn = MakeButton(self.T("account.export", "Export"))
+        self._exportBtn.clicked.connect(self._ExportAccount)
+        row.addWidget(self._importBtn)
+        row.addWidget(self._exportBtn)
         row.addStretch(1)
         return bar
 
@@ -210,6 +223,7 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
             accounts.append(self._pendingNew)
         return accounts
 
+    @BatchIniReads()
     def _FillAccountCombo(self, section: str) -> None:
         combo = self._accountCombo
         combo.blockSignals(True)
@@ -230,6 +244,7 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
 
     # Built from scratch for every account shown: the fields are loaded from the file,
     # so _rebuild carries the unsaved edits over itself.
+    @BatchIniReads()
     def _ShowAccount(self, section: str) -> None:
         self._section = section
         self.settings = {}
@@ -265,6 +280,7 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
             return True
         return False
 
+    @BatchIniReads()
     def _ReloadAccounts(self, section: str) -> None:
         self._FillAccountCombo(section)
         self._ShowAccount(self._accountCombo.currentData())
@@ -315,12 +331,18 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
 
     # Ids only go up: a removed account's id is never handed out again, so whatever is keyed
     # by it (its locks) can never end up on a different account.
+    @BatchIniReads()
     def _NextAccountId(self) -> int | None:
-        if len(self._AccountSections()) >= MAX_ACCOUNTS:
+        accounts = self._AccountSections()
+        if len(accounts) >= MAX_ACCOUNTS:
             return None
-        ids = [int(s[len(ACCOUNT_PREFIX):]) for s in self._AccountSections()]
+        ids = [int(s[len(ACCOUNT_PREFIX):]) for s in accounts]
         counter = int(IniRead(self.file, COUNTER_SECTION, COUNTER_KEY, "0") or 0)
         candidate = max([counter, *[i + 1 for i in ids]])
+        # A stage picked before discarding a new account can leave a section without mail.
+        occupied = {name.casefold() for name in IniSections(self.file)}
+        while f"{ACCOUNT_PREFIX}{candidate}".casefold() in occupied:
+            candidate += 1
         return candidate if (candidate <= MAX_ACCOUNT_ID) else None
 
     def _RetireId(self, accountId: int) -> None:
@@ -328,7 +350,9 @@ class AccountManagerGUI(AccountForm, SettingFields, FieldValues, FieldRules, Fie
         IniApply(self.file, {(COUNTER_SECTION, COUNTER_KEY): max(counter, accountId + 1)})
 
     def _RefreshAddEnabled(self) -> None:
-        self._addBtn.setEnabled(self._NextAccountId() is not None)
+        available = self._NextAccountId() is not None
+        self._addBtn.setEnabled(available)
+        self._importBtn.setEnabled(available)
 
     # ---- persistence ----
     # Save writes the changed fields of the shown account in one surgical pass and

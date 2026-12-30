@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QPushButton, QWidget
 
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.screens.accounts.AccountsFile import ExistingAccounts
-from automaton_gui.screens.settings.schema.IniFile import IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniRead
 from automaton_gui.screens.wizard.EditorSteps import AccountsStep, KeysStep, TeamsStep
 from automaton_gui.screens.wizard.GameStep import GAME_EXE_KEY, GENERAL, XXMI_ENABLED_KEY, XXMI_EXE_KEY, GameStep
 from automaton_gui.screens.wizard.WizardStep import StepPage, WizardStep
@@ -51,6 +51,7 @@ class SummaryStep(WizardStep):
         column.addStretch(1)
         return page
 
+    @BatchIniReads()
     def _Rows(self) -> list[tuple[str, str, type]]:
         T = self.ctx.T
         conf = self.ctx.staging.conf
@@ -84,6 +85,7 @@ class SummaryStep(WizardStep):
             rows.append((T("wizard.teams.title", "Teams"), teamsText, TeamsStep))
         return rows
 
+    @BatchIniReads()
     def _ChangedKeys(self) -> int:
         conf = self.ctx.staging.conf
         changed = 0
@@ -94,6 +96,7 @@ class SummaryStep(WizardStep):
                         changed += 1
         return changed
 
+    @BatchIniReads()
     def _EnabledTeams(self) -> int:
         accounts = self.ctx.staging.accounts
         teams = self.ctx.config.stageTeams.teams

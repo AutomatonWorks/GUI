@@ -32,7 +32,7 @@ from automaton_gui.screens.launch.GameWindowBox import GameWindowBox
 from automaton_gui.screens.launch.MacroButton import MacroButton, TeamButton
 from automaton_gui.screens.launch.PresetRow import PresetRowMixin
 from automaton_gui.screens.launch.TeamHover import HoverStyle, HoverStyleOf, TeamArt
-from automaton_gui.screens.settings.schema.IniFile import IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniRead
 from automaton_gui.screens.teams.DefaultTeamRow import DefaultTeamRowMixin
 
 # ---- layout constants (edit these to restyle this screen) ----
@@ -138,6 +138,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, DailiesPartsRowMixin, GuiAp
         else:
             super().Menu()
 
+    @BatchIniReads()
     def Build(self) -> None:
         central = QWidget()
         root = QVBoxLayout(central)
@@ -351,6 +352,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, DailiesPartsRowMixin, GuiAp
         if self._onChooseAccount is not None:
             self._onChooseAccount(slot)
 
+    @BatchIniReads()
     def _RefreshPresetRow(self) -> None:
         super()._RefreshPresetRow()
         self._ReloadDefaultTeam()

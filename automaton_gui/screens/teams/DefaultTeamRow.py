@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel
 from automaton_gui.framework.Widgets import ApplyFont
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.screens.launch.PresetRow import NarrowCombo
-from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 from automaton_gui.screens.stages.StageTeam import ActiveAccountSection
 
 # The "Default team used" row of the launch and macro windows: a label and a
@@ -59,6 +59,7 @@ class DefaultTeamRowMixin:
             return cfg.stageTeams.defaultKey
         return cfg.teamNumberKey
 
+    @BatchIniReads()
     def _ReloadDefaultTeam(self) -> None:
         if self._defaultTeamCombo is None:
             return

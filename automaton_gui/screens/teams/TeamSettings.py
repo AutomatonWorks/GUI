@@ -21,7 +21,7 @@ from automaton_gui.framework.NotchButton import FooterButton
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.accounts.AccountsFile import ACCOUNT_PREFIX, DisplayAccountName, ExistingAccounts
-from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 from automaton_gui.screens.stages.StageTeam import StageTeamsConfig
 from automaton_gui.screens.teams.TeamCard import TeamSettingsCard
 
@@ -49,6 +49,7 @@ class TeamSettingsGUI(GuiApp):
     winWidth = WIN_WIDTH
     winHeight = WIN_HEIGHT
 
+    @BatchIniReads()
     def __init__(
         self,
         file: str | Path,
@@ -163,6 +164,7 @@ class TeamSettingsGUI(GuiApp):
         value = IniRead(self.file, self._section, key, "0").strip() if key else "0"
         return int(value) if value.isdigit() else 0
 
+    @BatchIniReads()
     def _LoadAccount(self) -> None:
         for card in self._cards:
             team = card.team

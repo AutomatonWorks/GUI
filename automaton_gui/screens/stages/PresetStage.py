@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 
 from automaton_gui.framework.Widgets import ElideText
 from automaton_gui.runtime.Game import PRESET_STAGE_KEY, PRESET_TYPE_KEY
-from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 from automaton_gui.screens.stages.StageModel import StageDefaults
 from automaton_gui.screens.stages.StageSelect import StageSelectGUI
 from automaton_gui.screens.stages.StageTeam import StageTeamsConfig, TeamChoiceFor
@@ -20,6 +20,7 @@ from automaton_gui.screens.stages.StageTeam import StageTeamsConfig, TeamChoiceF
 BUTTON_TEXT_PADDING = 30
 
 
+@BatchIniReads()
 def ReadPresetStage(accountsFile: str | Path, section: str) -> tuple[int, int]:
     typeID = int(IniRead(accountsFile, section, PRESET_TYPE_KEY, "0") or 0)
     stageID = int(IniRead(accountsFile, section, PRESET_STAGE_KEY, "0") or 0)
@@ -69,6 +70,7 @@ def SingleTypeStagePicker(
     )
 
 
+@BatchIniReads()
 def PresetStagePicker(
     accountsFile: str | Path,
     section: str,

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QLineEdit, QMessageBox
 
@@ -52,6 +54,23 @@ def test_DropdownListsEveryAccountAndLoadsOnlyTheSelectedOne(qapp, tmp_path):
     assert [combo.itemText(i) for i in range(combo.count())] == ["a", "b"]
     assert combo.currentData() == "Account0"
     assert all(name.startswith("Account0.") for name in editor._controls)
+
+
+def test_SwitchReadsAccountsOnceAndPicksUpExternalEdits(qapp, tmp_path, monkeypatch):
+    editor = _TwoAccounts(tmp_path)
+    IniApply(editor.file, {("Account1", "runs"): 7})
+    reads = []
+    read = Path.read_text
+
+    def Read(path, *args, **kwargs):
+        if path == Path(editor.file):
+            reads.append(path)
+        return read(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", Read)
+    _Pick(editor, "Account1")
+    assert editor.ValueOf("Account1.runs") == 7
+    assert len(reads) == 1
 
 
 def test_CleanSwitchAsksNothing(qapp, tmp_path):

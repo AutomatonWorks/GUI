@@ -9,7 +9,7 @@ from automaton_gui.framework.Widgets import ApplyFont
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.Game import PRESET_SKIP_KEY, PRESET_STAGE_KEY, PRESET_TYPE_KEY
 from automaton_gui.screens.accounts.AccountsFile import ACCOUNT_PREFIX, DisplayAccountName, ExistingAccounts
-from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 from automaton_gui.screens.stages.PresetStage import PresetStagePicker, ReadPresetStage, ShowStageOnButton, StageName
 
 # Shortcuts for what the preset launch modes (4/7) would otherwise make you
@@ -61,6 +61,7 @@ class PresetRowMixin:
     # the macro menu adds the Account switcher button; the launch window has no use for it
     _showAccountSwitcher = False
 
+    @BatchIniReads()
     def _PresetRow(self) -> QHBoxLayout | None:
         cfg = self._config
         if cfg is None or not cfg.accountsFile:
@@ -132,6 +133,7 @@ class PresetRowMixin:
         combo.setCurrentIndex(index)
         combo.blockSignals(False)
 
+    @BatchIniReads()
     def _SyncAccountCombo(self) -> None:
         """Re-reads the account list and the active account, which General settings,
         Account settings or an account switch may have changed while this window was open."""
@@ -149,6 +151,7 @@ class PresetRowMixin:
         if requestRefresh is not None:
             requestRefresh()
 
+    @BatchIniReads()
     def _RefreshPresetRow(self) -> None:
         section = self._CurrentAccountSection()
         if section is None:

@@ -9,7 +9,7 @@ from PySide6.QtWidgets import QGridLayout, QLineEdit, QStyledItemDelegate, QWidg
 from automaton_gui.framework.input.DigitsValidator import DigitsValidator
 from automaton_gui.framework.input.LeadingZeros import DropLeadingZeros
 from automaton_gui.runtime.I18n import T
-from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 from automaton_gui.screens.teams.TeamPicker import COMBO_MIN_HEIGHT, CaptionLabel, CenteredCombo
 
 # The stage picker's team number and support character, for a game that sends `fight_options` in the
@@ -40,6 +40,7 @@ class FightOptions:
     teamType: int = 0
     typeTeamKey: str = ""
 
+    @BatchIniReads()
     def Read(self) -> tuple[int, int, int]:
         """Team, support mode and number; an invalid value reads as its default."""
         return (self._Int(self.teamKey, TEAM_RANGE, 0), self._Int(self.supportKey, (SUPPORT_NONE, SUPPORT_NUMBER), 0),

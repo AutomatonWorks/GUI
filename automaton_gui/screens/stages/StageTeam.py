@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from automaton_gui.screens.accounts.AccountsFile import ACCOUNT_PREFIX
-from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 
 # The stage picker's per-stage team: which teams an account can pick (those with a squad
 # preset slot set), the team each stage remembers, and where both live in Accounts.ini.
@@ -116,6 +116,7 @@ def ActiveAccountSection(confFile: str | Path) -> str:
     return f"{ACCOUNT_PREFIX}{IniRead(confFile, 'General', 'activeAccount', '0') or '0'}"
 
 
+@BatchIniReads()
 def TeamChoiceFor(
     config: StageTeamsConfig, accountsFile: str | Path, section: str, defaultTeam: int | None = None,
 ) -> TeamChoice | None:

@@ -12,7 +12,7 @@ from automaton_gui.config.SharedKeys import GAME_KEYS_SECTION, MODS_TOGGLE_KEY
 from automaton_gui.framework.Widgets import ApplyFont
 from automaton_gui.screens.accounts.AccountsFile import DisplayAccountName
 from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
-from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import Section
 
 BAR_MARGINS = (28, 16, 28, 0)
@@ -77,6 +77,7 @@ class AccountKeybindsEditor(IniEditor):
         self.resize(self.width(), self.height() + max(0, min(barHeight, room)))
 
     # ---- switching ----
+    @BatchIniReads()
     def ShowAccount(self, account: str) -> None:
         """Shows that account's keys; what was changed for the previous one waits for Save."""
         if account == self._account:

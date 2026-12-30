@@ -9,7 +9,7 @@ from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.launch.GameWindowBox import GameWindowBox
 from automaton_gui.screens.settings.GeneralTabs import NATIVE_RESOLUTION, RelistDisplays, ResolutionName
 from automaton_gui.screens.settings.schema.ChoiceGroups import FillCombo, IndexOfValue
-from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import NormalizeChoices
 
 SECTION = "General"
@@ -36,6 +36,7 @@ class LaunchDisplayBox(GameWindowBox):
             field.setToolTip(self._settings[key].help)
         self.Reload()
 
+    @BatchIniReads()
     def Reload(self) -> None:
         display = self._Saved(DISPLAY)
         self._monitor.setCurrentIndex(IndexOfValue(self._monitor, display))

@@ -18,7 +18,7 @@ from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.About import WithVersionFooter
 from automaton_gui.screens.launch.LaunchDisplayBox import LAUNCH_DISPLAY_KEYS, LaunchDisplayBox
 from automaton_gui.screens.launch.PresetRow import PresetRowMixin
-from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 from automaton_gui.screens.teams.DefaultTeamRow import DefaultTeamRowMixin, TeamComboRow
 from automaton_gui.theme.Palettes import HexOf, Mix
 from automaton_gui.theme.Stylesheet import NOT_WORKING_RED, NOT_WORKING_TINT
@@ -150,6 +150,7 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         else:
             super().Menu()
 
+    @BatchIniReads()
     def Build(self) -> None:
         central = QWidget()
         root = QVBoxLayout(central)
@@ -246,6 +247,7 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         if self._onTeamChange is not None:
             self._onTeamChange(teamID)
 
+    @BatchIniReads()
     def _RefreshPresetRow(self) -> None:
         super()._RefreshPresetRow()
         self._ReloadDefaultTeam()
@@ -263,6 +265,7 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         self._teamCombo = combo
         return TeamComboRow(self.T("default_team.label", "Default team used"), combo)
 
+    @BatchIniReads()
     def _PresetReadyToLaunch(self) -> bool:
         """Mirrors PresetStageChosen's own SkipSelect check on the AHK side:
         if the account opted out of the picker and already has a stage

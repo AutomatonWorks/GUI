@@ -32,7 +32,7 @@ from automaton_gui.screens.settings.editor.EditorFields import (
 from automaton_gui.screens.settings.editor.FieldErrors import FieldErrors
 from automaton_gui.screens.settings.editor.FieldRules import FieldRules
 from automaton_gui.screens.settings.editor.FieldValues import FieldValues
-from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import Section, Setting, SettingTab
 
 # ---- layout constants (edit these to restyle this screen) ----
@@ -53,13 +53,14 @@ FIT_FRAME_ALLOWANCE = 4
 class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
     accessKeys = True
 
+    @BatchIniReads()
     def __init__(
         self,
         file: str | Path,
         sections: list[Section] | list[SettingTab],
         columns: int = 1,
         title: str | None = None,
-        validate: Callable[["IniEditor"], dict[str, str]] | None = None,
+        validate: Callable[[IniEditor], dict[str, str]] | None = None,
         strings: dict | None = None,
         onSave: Callable[[], None] | None = None,
         onCancel: Callable[[], None] | None = None,
@@ -266,6 +267,7 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
             self._FitToContent()
 
     # The stored values of `names` again, in the schema's order: the launch display narrows the resolutions after it.
+    @BatchIniReads()
     def ReloadValues(self, names: list[str]) -> None:
         wanted = [name for name in self.settings if name in names]
         for name in wanted:

@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel
 
 from automaton_gui.framework.Widgets import ApplyFont
 from automaton_gui.runtime import GUIConstants as gc
-from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 from automaton_gui.screens.stages.StageTeam import ActiveAccountSection
 
 PARTS_ROW_SPACING = gc.SPACING_ROW
@@ -35,6 +35,7 @@ class DailiesPartsRowMixin:
         self._ReloadDailiesParts()
         return row
 
+    @BatchIniReads()
     def _ReloadDailiesParts(self) -> None:
         if self._partChecks is None:
             return

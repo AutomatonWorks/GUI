@@ -4,7 +4,7 @@ from pathlib import Path
 
 from automaton_gui.config import Inischema
 from automaton_gui.runtime.Game import ACCOUNT_NAME_KEY
-from automaton_gui.screens.settings.schema.IniFile import IniRead
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniRead
 
 # Reads of the accounts file (Accounts.ini) shared by every screen that lists accounts.
 
@@ -12,6 +12,7 @@ ACCOUNT_PREFIX = "Account"
 MAX_ACCOUNT_ID = 99  # AccountSettings.MAX
 
 
+@BatchIniReads()
 def ExistingAccounts(file: str | Path, maxAccount: int = MAX_ACCOUNT_ID) -> list[str]:
     """The [AccountN] sections that actually exist, detected by a present mail key
     (single-key reads, in id order)."""

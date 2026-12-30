@@ -10,6 +10,7 @@ from automaton_gui.screens.launch.GameExe import ExeProblem
 from automaton_gui.screens.settings.AccountKeybinds import AccountKeybindsEditor
 from automaton_gui.screens.settings.editor.ConfigEditor import IniEditor
 from automaton_gui.screens.settings.LaunchDisplayFollow import FollowDisplays
+from automaton_gui.screens.settings.schema.IniFile import BatchIniReads
 from automaton_gui.screens.settings.schema.SharedSettings import DevSection
 
 # The generic parts of the two conf editors (ConfSchemas.ahk2's ConfSchema +
@@ -26,6 +27,7 @@ GAME_EXE_FIELD = "General.game_exe"
 GENERAL_WIDTH = 760
 
 
+@BatchIniReads()
 def GeneralEditor(
     file: str | Path,
     languages: list | None = None,
@@ -72,6 +74,7 @@ def GeneralEditor(
     return editor
 
 
+@BatchIniReads()
 def KeybindsEditor(
     file: str | Path,
     strings: dict | None = None,

@@ -7,8 +7,10 @@ from __future__ import annotations
 
 import configparser
 import os
+import threading
 import time
 from collections.abc import Callable
+from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
 
@@ -16,6 +18,45 @@ from pathlib import Path
 TEMPORARY = ".gui.tmp"
 BUSY_TRIES = 100
 BUSY_PAUSE_S = 0.01
+# A write on another thread invalidates a batch without sharing its mutable parser.
+_reads = threading.local()
+_generation = object()
+
+
+def InvalidateIniReads() -> None:
+    global _generation
+    _generation = object()
+
+
+@contextmanager
+def BatchIniReads():
+    """Share one parse per file until the outermost read operation returns."""
+    if hasattr(_reads, "files"):
+        yield
+        return
+    _reads.files = {}
+    _reads.generation = _generation
+    try:
+        yield
+    finally:
+        del _reads.files, _reads.generation
+
+
+def ReadIniFile(path: str | Path) -> configparser.ConfigParser:
+    """Read-only parser for this operation. Writers always load a fresh copy."""
+    batch = getattr(_reads, "files", None)
+    if batch is None:
+        return LoadIni(path)
+    if _reads.generation is not _generation:
+        batch.clear()
+        _reads.generation = _generation
+    if str(path) not in batch:
+        batch[str(path)] = LoadIni(path)
+    return batch[str(path)]
+
+
+def IniSections(path: str | Path) -> list[str]:
+    return ReadIniFile(path).sections()
 
 
 # Windows refuses to swap a file someone is reading, and to open one being swapped. Both last an instant.
@@ -28,7 +69,7 @@ def _WhenFree[T](action: Callable[[], T]) -> T:
     return action()
 
 
-def _Load(path: str | Path) -> configparser.ConfigParser:
+def LoadIni(path: str | Path) -> configparser.ConfigParser:
     # Values may hold a literal %, and key case is kept as written.
     parser = configparser.ConfigParser(interpolation=None, strict=False)
     parser.optionxform = str
@@ -49,6 +90,7 @@ def _Save(parser: configparser.ConfigParser, path: str | Path) -> None:
     with open(temporary, "w", encoding="utf-8") as handle:
         parser.write(handle, space_around_delimiters=False)
     _WhenFree(partial(os.replace, temporary, path))
+    InvalidateIniReads()
     for fn in _afterWrite:
         fn()
 
@@ -71,7 +113,7 @@ def _Find(names: list[str], wanted: str) -> str | None:
 
 def IniRead(path: str | Path, section: str, key: str, fallback: str = "") -> str:
     """The value of `key`; `fallback` when the file, section or key is missing."""
-    parser = _Load(path)
+    parser = ReadIniFile(path)
     sectionName = _Find(parser.sections(), section)
     if sectionName is None:
         return fallback
@@ -83,7 +125,7 @@ def IniRead(path: str | Path, section: str, key: str, fallback: str = "") -> str
 
 def IniApply(path: str | Path, updates: dict[tuple[str, str], object]) -> None:
     """Writes every {(section, key): value} of `updates` in one rewrite of the file."""
-    parser = _Load(path)
+    parser = LoadIni(path)
     for (section, key), value in updates.items():
         sectionName = _Find(parser.sections(), section)
         if sectionName is None:
@@ -97,7 +139,7 @@ def IniApply(path: str | Path, updates: dict[tuple[str, str], object]) -> None:
 def DeleteSection(path: str | Path, section: str) -> None:
     if not Path(path).is_file():
         return
-    parser = _Load(path)
+    parser = LoadIni(path)
     sectionName = _Find(parser.sections(), section)
     if sectionName is not None:
         parser.remove_section(sectionName)
