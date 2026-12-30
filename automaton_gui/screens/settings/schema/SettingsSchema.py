@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 # a ChoiceGroup among them heads the options after it. Every setting accepts help= shown as a tooltip on its
 # label. PasswordSetting renders masked with a reveal button.
 #
-# The fields, and the required / disabledBy / enabledBy / shownBy / onChange rules, come from one
+# The fields, and the required / disabledBy / enabledBy / shownBy / shownWhen / fixedWhen / onChange rules, come from one
 # engine (editor_fields.py, field_values.py, field_rules.py) that IniEditor and
 # AccountManagerGUI share, so every flag here works on both screens.
 #
@@ -94,6 +94,9 @@ class Setting:
     shownBy: str = ""
     # (key, value) of a CHOICE setting in the same section; this row is hidden unless that one holds value
     shownWhen: tuple = ()
+    # CHOICE: (key, value, text) of another CHOICE setting in the same section; while that one holds value, this row
+    # is greyed out and shows text, and keeps its own choice
+    fixedWhen: tuple = ()
     # NUMBER, account form only: key of a setting earlier in the same row; this field is drawn right after
     # that one's, without its label
     beside: str = ""

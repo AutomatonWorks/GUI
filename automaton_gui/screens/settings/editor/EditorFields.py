@@ -7,7 +7,6 @@ from PySide6.QtCore import QRegularExpression, Qt
 from PySide6.QtGui import QRegularExpressionValidator
 from PySide6.QtWidgets import (
     QCheckBox,
-    QComboBox,
     QDateEdit,
     QDateTimeEdit,
     QFormLayout,
@@ -28,6 +27,7 @@ from automaton_gui.framework.input.HotkeyField import ICON_BUTTON_WIDTH, ICON_RE
 from automaton_gui.framework.ToggleSwitch import ToggleSwitch
 from automaton_gui.framework.Widgets import SectionDivider
 from automaton_gui.screens.roster.RosterField import RosterField
+from automaton_gui.screens.settings.editor.ChoiceCombo import ChoiceCombo
 from automaton_gui.screens.settings.editor.FieldErrors import HideOnEdit
 from automaton_gui.screens.settings.schema.ChoiceGroups import FillCombo
 from automaton_gui.screens.settings.schema.SettingsSchema import Section, Setting, SettingType
@@ -197,7 +197,7 @@ class SettingFields:
             return spin
 
         if s.type == SettingType.CHOICE:
-            combo = QComboBox()
+            combo = ChoiceCombo()
             combo.setPlaceholderText(s.placeholder or self.T("ini_editor.placeholder", "Select an option"))
             FillCombo(combo, s)
             if s.fill:

@@ -6,8 +6,8 @@ from automaton_gui.screens.settings.schema.SettingsSchema import Setting, Settin
 
 
 class FieldRules:
-    """Applies the schema's required / disabledBy / enabledBy / shownBy / shownWhen / onChange flags, shared by IniEditor
-    and AccountManagerGUI. Needs the screen's `settings`, `_controls`, `_rowWidgets`,
+    """Applies the schema's required / disabledBy / enabledBy / shownBy / shownWhen / fixedWhen / onChange flags,
+    shared by IniEditor and AccountManagerGUI. Needs the screen's `settings`, `_controls`, `_rowWidgets`,
     `_rowVisibility`, `_saveBtn` and `_MissingRequired` (FieldValues)."""
 
     def _WireRules(self) -> None:
@@ -17,6 +17,8 @@ class FieldRules:
                 self._WireShownBy(name, section, s)
             if s.shownWhen:
                 self._WireShownWhen(name, section, s)
+            if s.fixedWhen:
+                self._WireFixedWhen(name, section, s)
             if s.disabledBy or s.enabledBy:
                 self._WireGreying(name, section, s)
             if s.type == SettingType.CHOICE and (s.onChange is not None or s.required):
@@ -50,6 +52,19 @@ class FieldRules:
 
         def Sync() -> None:
             setVisible(str(source.currentData()) == str(value))
+
+        source.currentIndexChanged.connect(Sync)
+        Sync()
+
+    def _WireFixedWhen(self, name: str, section: str, s: Setting) -> None:
+        key, value, text = s.fixedWhen
+        source = self._controls[f"{section}.{key}"]
+        label = self._rowWidgets[name][0]
+
+        def Sync() -> None:
+            isFixed = str(source.currentData()) == str(value)
+            label.setEnabled(not isFixed)
+            self._controls[name].ShowFixed(text if isFixed else "")
 
         source.currentIndexChanged.connect(Sync)
         Sync()

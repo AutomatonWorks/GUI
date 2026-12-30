@@ -129,6 +129,21 @@ def test_GamesWithoutThemAndPresetPickersHaveNone(qapp, config):
     assert StageLayoutKey(TYPES, None, False, False, None, config) != withOptions
 
 
+def test_ARowShowsItsFixedTextWhileTheDropdownHoldsTheValue(qapp, tmp_path):
+    place = ChoiceSetting("Place", "Place", [[0, "Here"], [3, "There"]], default=0)
+    screen = ChoiceSetting("Screen", "Screen", [[0, "Bag"], [1, "Map"]], default=0, fixedWhen=("Place", 3, "Fixed"))
+    window = AccountManagerGUI(tmp_path / "Accounts.ini", [Group("Run", [place, screen])])
+    label, field = window._rowWidgets["Account0.Screen"]
+    assert label.isEnabled() and field.isEnabled() and (field.ShownText() == "Bag")
+    window._controls["Account0.Place"].setCurrentIndex(1)
+    assert not (label.isEnabled() or field.isEnabled() or label.isHidden() or field.isHidden())
+    assert (field.ShownText() == "Fixed") and (field.currentData() == 0)
+    window._controls["Account0.Place"].setCurrentIndex(0)
+    assert label.isEnabled() and field.isEnabled() and (field.ShownText() == "Bag")
+    window._baseline = window._Snapshot()
+    window.close()
+
+
 def test_TheAccountFormDrawsTheNumberBesideTheDropdown(qapp, tmp_path):
     support = ChoiceSetting("SupportCharacter", "Support character", [[0, "None"], [2, "Number"]], default=0)
     number = NumberSetting("SupportNumber", "Support number", default=1, min=1, max=9,
