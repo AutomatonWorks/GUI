@@ -81,6 +81,7 @@ class GuiHost:
             "show_alert": self._OpenAlert,
             "show_agent_notice": self._OpenAgentNotice,
             "show_choice": self._OpenChoice,
+            "show_options": self._OpenOptions,
             "show_report": self._OpenReport,
             "show_new_team": self._OpenNewTeam,
             "show_setup_wizard": self._OpenSetupWizard,
@@ -410,6 +411,11 @@ class GuiHost:
             dismissId=data.get("dismiss", ""),
             strings=data.get("strings", {}),
         )
+
+    def _OpenOptions(self, message: Message, reply: Reply) -> QWidget:
+        from automaton_gui.screens.Options import OpenOptionsGui
+
+        return OpenOptionsGui(reply, message.data)
 
     def _OpenReport(self, message: Message, reply: Reply) -> QWidget:
         from automaton_gui.screens.Report import OpenReportGui
