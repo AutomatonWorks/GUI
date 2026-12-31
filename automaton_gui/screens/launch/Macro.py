@@ -65,6 +65,8 @@ class MacroItem:
     portraits: tuple[str, ...] = ()
     tooltip: str = ""
     enabled: bool = True
+    # The macro is not finished yet: its button is red.
+    notWorking: bool = False
 
 
 @dataclass(frozen=True)
@@ -295,6 +297,7 @@ class MacroMenu(PresetRowMixin, DefaultTeamRowMixin, DailiesPartsRowMixin, GuiAp
                 portraits = tuple(single for single in singles if (single is not None))
                 return TeamButton(item.label, TeamArt(strip, portraits, item.tooltip or item.label), self._hoverStyle)
         button = MacroButton(item.label)
+        button.notWorking = item.notWorking
         button.setMinimumHeight(MACRO_BUTTON_MIN_HEIGHT)
         ApplyFont(button, MACRO_BUTTON_FONT_SIZE)
         return button

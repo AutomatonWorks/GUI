@@ -20,8 +20,7 @@ from automaton_gui.screens.launch.LaunchDisplayBox import LAUNCH_DISPLAY_KEYS, L
 from automaton_gui.screens.launch.PresetRow import PresetRowMixin
 from automaton_gui.screens.settings.schema.IniFile import BatchIniReads, IniApply, IniRead
 from automaton_gui.screens.teams.DefaultTeamRow import DefaultTeamRowMixin, TeamComboRow
-from automaton_gui.theme.Palettes import HexOf, Mix
-from automaton_gui.theme.Stylesheet import NOT_WORKING_RED, NOT_WORKING_TINT
+from automaton_gui.theme.Palettes import HexOf
 from automaton_gui.theme.Theme import theme
 
 # ---- layout constants (edit these to restyle this screen) ----
@@ -34,7 +33,6 @@ LAUNCH_BUTTON_FONT_SIZE = 15
 # the drop bonus (x2/x3) after the label: accent text behind a thin rule, no pill
 BADGE_RULE_GAP = 10
 BADGE_RULE_HEIGHT_RATIO = 0.8
-NOT_WORKING_HOVER_TINT = 0.6
 
 # LaunchGUI ported from guis/LaunchGUI.ahk2: the launch-mode picker. A big title,
 # a "click to pick" hint, a team-preset dropdown, and a 1-column grid of flat
@@ -73,15 +71,7 @@ class _LaunchButton(NotchButton):
     def __init__(self, text: str, badge: str = "", notWorking: bool = False) -> None:
         super().__init__(text)
         self._badge = badge
-        self._notWorking = notWorking
-
-    def _PlainFill(self, lit: bool) -> int:
-        if not self._notWorking:
-            return super()._PlainFill(lit)
-        return Mix(theme.palette.surface, NOT_WORKING_RED, NOT_WORKING_HOVER_TINT if lit else NOT_WORKING_TINT)
-
-    def _PlainEdge(self) -> int:
-        return NOT_WORKING_RED if self._notWorking else super()._PlainEdge()
+        self.notWorking = notWorking
 
     def _PaintText(self, painter: QPainter, color: QColor) -> None:
         if not self._badge:
@@ -101,7 +91,7 @@ class _LaunchButton(NotchButton):
         ruleHalf = (QFontMetrics(font).height() * BADGE_RULE_HEIGHT_RATIO) / 2
         painter.setPen(QColor(HexOf(theme.palette.border)))
         painter.drawLine(QPointF(ruleX, middle - ruleHalf), QPointF(ruleX, middle + ruleHalf))
-        painter.setPen(color if self._notWorking else QColor(HexOf(theme.palette.accent)))
+        painter.setPen(color if self.notWorking else QColor(HexOf(theme.palette.accent)))
         painter.setFont(badgeFont)
         painter.drawText(QRectF(ruleX + BADGE_RULE_GAP, 0, badgeWidth, self.height()),
                          int(Qt.AlignmentFlag.AlignCenter), self._badge)

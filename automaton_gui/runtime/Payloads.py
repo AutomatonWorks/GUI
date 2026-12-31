@@ -113,7 +113,7 @@ def ParseMacroSections(data: dict) -> list:
             s.get("columns", 1),
             [
                 MacroItem(it["id"], it["label"], tuple(it.get("portraits", [])), it.get("tooltip", ""),
-                          it.get("enabled", True))
+                          it.get("enabled", True), bool(it.get("notWorking", 0)))
                 for it in s.get("items", [])
             ],
             s.get("rows", []),

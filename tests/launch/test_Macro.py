@@ -6,10 +6,12 @@ from PySide6.QtWidgets import QApplication
 from automaton_gui.App import GuiHost
 from automaton_gui.ipc import Message
 from automaton_gui.preview.Fakes import FAKE_SECTIONS, FakeConfig
+from automaton_gui.runtime.Payloads import ParseMacroSections
 from automaton_gui.screens.accounts.AccountSelect import AccountButton
 from automaton_gui.screens.launch.Macro import MACRO_PORTRAIT_MAX_PX, MacroItem, MacroMenu, MacroSection, OpenMacroGui
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.stages.StageTeam import StageTeamsConfig, TeamOption
+from automaton_gui.theme.Stylesheet import NOT_WORKING_RED
 
 
 def _NoNotify(message):
@@ -44,6 +46,13 @@ def test_ChooseThenCloseDoesNotDoubleReport(qapp):
     assert reply.replies == [
         ("macro_chosen", {"id": _AllItems()[0].id, "run": False})
     ]
+
+
+def test_OnlyTheMacrosSentAsNotWorkingAreRed(qapp):
+    sections = ParseMacroSections({"sections": [{"title": "Combo", "items": [
+        {"id": "mail", "label": "Mail"}, {"id": "farm", "label": "Farm", "notWorking": 1}]}]})
+    window = MacroMenu(sections)
+    assert [button._PlainEdge() == NOT_WORKING_RED for button in window._buttons] == [False, True]
 
 
 def test_EmptySectionHidesWithItsTitle(qapp):

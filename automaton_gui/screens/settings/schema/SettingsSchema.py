@@ -138,6 +138,8 @@ class Setting:
     notes: list = field(default_factory=list)
     # (position in `values` of the first option under it, title), one per ChoiceGroup
     groups: list = field(default_factory=list)
+    # Settings windows only: what the setting belongs to is not finished yet, its label is red
+    notWorking: bool = False
     # Account settings that must stay on the PC, even when their type is remotely editable.
     localOnly: bool = False
 

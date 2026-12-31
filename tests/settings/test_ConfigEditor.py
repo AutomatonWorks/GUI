@@ -294,6 +294,12 @@ def test_ShownByHidesTheRowWhileEmpty(qapp, tmp_path):
     assert not editor._controls["R.use_path"].isHidden()
 
 
+def test_AnUnfinishedSettingHasItsLabelMarked(qapp, tmp_path):
+    editor = IniEditor(tmp_path / "red.conf", [SettingSection(
+        "R", HotkeySetting("DoneHK", "Done"), HotkeySetting("OpenHK", "Open", notWorking=True))])
+    assert [editor._rowWidgets[f"R.{key}"][0].property("notWorking") for key in ("DoneHK", "OpenHK")] == [False, True]
+
+
 # ---- ini IO directly ----
 def test_IniReadIsCaseInsensitive(tmp_path):
     conf = tmp_path / "c.conf"

@@ -83,7 +83,7 @@ class SettingFields:
 
     def _LabelledField(self, name: str, s: Setting) -> tuple[QLabel, QWidget]:
         """The setting's label and field, both carrying its help as a tooltip."""
-        label = QLabel(s.label)
+        label = self._Label(s)
         fieldWidget = self._Field(name, s)
         self._SetBuddy(label, name, s)
         if s.help:
@@ -92,6 +92,12 @@ class SettingFields:
             # a composite field (password, file) keeps its input apart from the container
             self._controls[name].setToolTip(s.help)
         return label, fieldWidget
+
+    @staticmethod
+    def _Label(s: Setting) -> QLabel:
+        label = QLabel(s.label)
+        label.setProperty("notWorking", s.notWorking)
+        return label
 
     # The key fields go without an Alt key: a keybinds page has more of them than there are keys
     def _SetBuddy(self, label: QLabel, name: str, s: Setting) -> None:
@@ -167,7 +173,7 @@ class SettingFields:
             return
 
         fieldWidget = self._Field(name, s)
-        label = QLabel(s.label)
+        label = self._Label(s)
         self._SetBuddy(label, name, s)
         if s.help:
             label.setToolTip(s.help)

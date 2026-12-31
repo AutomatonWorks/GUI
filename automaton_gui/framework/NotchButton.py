@@ -7,6 +7,7 @@ from PySide6.QtWidgets import QPushButton, QWidget
 from automaton_gui.framework.input.AccessKeys import KeyIndex, PaintsAccessKey
 from automaton_gui.framework.input.KeyFocus import HasKeyFocus
 from automaton_gui.theme import HexOf, Mix, theme
+from automaton_gui.theme.Stylesheet import NOT_WORKING_RED, NOT_WORKING_TINT
 
 NOTCH_PX = 18
 # footer buttons (Save, Cancel) are much smaller than the macro menu's, so their notch is too
@@ -20,6 +21,7 @@ FOOTER_BUTTON_MIN_HEIGHT = 32
 # the access key of a button whose text does not contain it
 KEY_BADGE_PX = 22
 KEY_BADGE_FONT_SIZE = 11
+NOT_WORKING_HOVER_TINT = 0.6
 
 
 def _NotchPath(rect: QRectF, notch: int) -> QPainterPath:
@@ -37,6 +39,9 @@ class NotchButton(PaintsAccessKey, QPushButton):
     palette. Hover (or focus by keyboard) lights the edge and a bottom line in the
     accent colour. A primary one is filled with the accent colour instead, and is
     the window's default (Enter) button."""
+
+    # What it starts is not finished yet: the button is red
+    notWorking = False
 
     def __init__(
         self,
@@ -96,10 +101,12 @@ class NotchButton(PaintsAccessKey, QPushButton):
         painter.drawText(badge, int(Qt.AlignmentFlag.AlignCenter), key)
 
     def _PlainFill(self, lit: bool) -> int:
+        if self.notWorking:
+            return Mix(theme.palette.surface, NOT_WORKING_RED, NOT_WORKING_HOVER_TINT if lit else NOT_WORKING_TINT)
         return theme.palette.hover if lit else theme.palette.surface
 
     def _PlainEdge(self) -> int:
-        return theme.palette.border
+        return NOT_WORKING_RED if self.notWorking else theme.palette.border
 
     def _PaintPlain(self, painter: QPainter, outline: QPainterPath, lit: bool) -> int:
         palette = theme.palette

@@ -19,6 +19,8 @@ NOT_WORKING_RED = 0xC42B1C
 DONE_GREEN = 0x3FA66B
 DONE_TINT = 0.4
 NOT_WORKING_TINT = 0.4
+# the red alone is too dark to read as text on the dark themes
+NOT_WORKING_TEXT_MIX = 0.65
 
 
 def _ArrowTriangle(size: int, direction: str) -> QPolygonF:
@@ -104,6 +106,7 @@ class ChromeColors:
     selection: str
     notWorking: str
     notWorkingTint: str
+    notWorkingText: str
     done: str
     doneTint: str
     disabledFg: str
@@ -134,6 +137,7 @@ class ChromeColors:
             selection=HexOf(Mix(p.surface, p.accent, 0.35)),
             notWorking=HexOf(NOT_WORKING_RED),
             notWorkingTint=HexOf(Mix(p.surface, NOT_WORKING_RED, NOT_WORKING_TINT)),
+            notWorkingText=HexOf(Mix(p.text, NOT_WORKING_RED, NOT_WORKING_TEXT_MIX)),
             done=HexOf(DONE_GREEN),
             doneTint=HexOf(Mix(p.surface, DONE_GREEN, DONE_TINT)),
             disabledFg=HexOf(Mix(p.text, p.bg, 0.55)),
@@ -162,6 +166,9 @@ def _BaseRules(c: ChromeColors) -> str:
     }}
     QLabel[role="accent"] {{
         color: {c.accent};
+    }}
+    QLabel[notWorking="true"] {{
+        color: {c.notWorkingText};
     }}"""
 
 
