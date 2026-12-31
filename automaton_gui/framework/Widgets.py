@@ -132,6 +132,8 @@ def TrimTransparent(pixmap: QPixmap, threshold: int = 8) -> QPixmap:
 # Spacing between stacked sprites, as a share of the tallest piece.
 GAP_RATIO = 0.18
 GAP_MIN_PX = 6
+# A piece narrower than this share of the widest one is a detail of the icon beside it.
+DETAIL_RATIO = 0.2
 
 
 def _AlphaColumns(image: QImage, threshold: int) -> list[bool]:
@@ -146,6 +148,19 @@ def _AlphaColumns(image: QImage, threshold: int) -> list[bool]:
             if alpha > threshold:
                 filled[x] = True
     return filled
+
+
+def _JoinDetails(spans: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """The spans with each detail joined to the nearest icon."""
+    widest = max(x1 - x0 + 1 for x0, x1 in spans)
+    icons = [span for span in spans if (span[1] - span[0] + 1) >= (widest * DETAIL_RATIO)]
+    joined = list(icons)
+    for x0, x1 in spans:
+        if (x0, x1) in icons:
+            continue
+        nearest = min(range(len(icons)), key=lambda i: max(icons[i][0] - x1, x0 - icons[i][1]))
+        joined[nearest] = (min(joined[nearest][0], x0), max(joined[nearest][1], x1))
+    return joined
 
 
 def SpritePieces(pixmap: QPixmap, threshold: int = 8) -> list[QPixmap]:
@@ -167,6 +182,8 @@ def SpritePieces(pixmap: QPixmap, threshold: int = 8) -> list[QPixmap]:
     if start is not None:
         spans.append((start, len(filled) - 1))
 
+    if spans:
+        spans = _JoinDetails(spans)
     if len(spans) < 2:
         return [TrimTransparent(pixmap, threshold)]
     return [TrimTransparent(pixmap.copy(x0, 0, x1 - x0 + 1, pixmap.height()), threshold) for x0, x1 in spans]
