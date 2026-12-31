@@ -26,6 +26,9 @@ POPUP_PORTRAIT_PX = 44
 POPUP_ROW_PADDING = 6
 POPUP_TEXT_GAP = 12
 POPUP_VISIBLE_ROWS = 4
+# teams without portraits are plain rows
+TEXT_ROW_HEIGHT = 28
+TEXT_VISIBLE_ROWS = 10
 COMBO_MIN_HEIGHT = 34
 BLOCK_SPACING = 6
 PORTRAITS_TOP_GAP = 6
@@ -50,6 +53,8 @@ class TeamRowDelegate(QStyledItemDelegate):
 
     def sizeHint(self, option, index) -> QSize:
         size = super().sizeHint(option, index)
+        if index.data(PORTRAITS_ROLE) is None:
+            return QSize(size.width(), TEXT_ROW_HEIGHT)
         return QSize(size.width(), POPUP_PORTRAIT_PX + 2 * POPUP_ROW_PADDING)
 
     def paint(self, painter, option, index) -> None:
@@ -132,7 +137,11 @@ class TeamPicker(QWidget):
         self._art = QLabel()
         self._art.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._art.setFixedHeight(portraitPx)
-        layout.addSpacing(PORTRAITS_TOP_GAP)
+        if any(team.images for team in self._teams) or placeholder:
+            layout.addSpacing(PORTRAITS_TOP_GAP)
+        else:
+            self._art.hide()
+            self._combo.setMaxVisibleItems(TEXT_VISIBLE_ROWS)
         layout.addWidget(self._art)
         self._ShowPortraits()
 

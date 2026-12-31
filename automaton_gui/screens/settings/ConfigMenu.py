@@ -223,7 +223,7 @@ def _ConfigurationItems(window, data: ConfigMenuData) -> list[dict]:
             "name": T(strings, "config_menu.account_settings", "Account settings"),
             "factory": lambda: _AccountEditor(window, data, ActiveAccountSection(data.confFile)),
         })
-    if data.accountsFile and data.stageTeams and data.stageTeams.teams:
+    if data.accountsFile and data.stageTeams and data.stageTeams.hasSettings:
         items.append({
             "kind": "team",
             "name": T(strings, "config_menu.team_settings", "Team settings"),

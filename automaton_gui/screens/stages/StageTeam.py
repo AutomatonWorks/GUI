@@ -22,7 +22,8 @@ class TeamOption:
     id: int
     label: str
     images: tuple[str, ...] = ()
-    slotKey: str = ""  # the account key holding the team's squad preset slot; 0 = disabled
+    # the account key holding the team's squad preset slot, 0 = disabled; "" for a team that is always offered
+    slotKey: str = ""
     enabledKey: str = ""  # the account key of "I have this team"
     mindscapeKey: str = ""  # the account key of the main agent's mindscape; shared by teams with the same agent
     mindscapeLabel: str = ""
@@ -51,6 +52,11 @@ class StageTeamsConfig:
     placeholder: str = ""  # art shown where the portraits go until a stage is picked
     defaultKey: str = ""  # the account key of the team the launcher and the macro menu fight with
     confFile: str = ""  # where dev mode is read
+
+    @property
+    def hasSettings(self) -> bool:
+        """False when the teams are only picked per stage: there is nothing to set up about them."""
+        return any(team.slotKey for team in self.teams)
 
     @property
     def teams(self) -> tuple[TeamOption, ...]:
@@ -123,7 +129,7 @@ def TeamChoiceFor(
     """The account's picker data, or None when it has no team to pick (the block hides)."""
     if not config.key or not accountsFile:
         return None
-    teams = [team for team in config.teams if _Slot(accountsFile, section, team.slotKey) > 0]
+    teams = [team for team in config.teams if (not team.slotKey) or (_Slot(accountsFile, section, team.slotKey) > 0)]
     if not teams:
         return None
     saved = DecodeStageTeams(IniRead(accountsFile, section, config.key, ""))
@@ -138,5 +144,5 @@ def TeamChoiceFor(
 
 
 def _Slot(accountsFile: str | Path, section: str, key: str) -> int:
-    value = IniRead(accountsFile, section, key, "0").strip() if key else "0"
+    value = IniRead(accountsFile, section, key, "0").strip()
     return int(value) if value.isdigit() else 0

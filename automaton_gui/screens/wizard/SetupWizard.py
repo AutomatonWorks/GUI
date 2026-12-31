@@ -155,7 +155,7 @@ def OpenSetupWizard(reply: Reply, data: dict, config) -> SetupWizard:
     files = {"conf": config.confFile, "accounts": data.get("accounts_file", "")}
     staging = Staging(files, game_conf.APP_NAME, game_conf.INI_FILES)
     ctx = WizardContext(staging, config, config.strings, modsId=data.get("mods_id", ""))
-    hasTeams = bool(config.stageTeams and config.stageTeams.teams)
+    hasTeams = bool(config.stageTeams and config.stageTeams.hasSettings)
     window = SetupWizard(ctx, reply, hasTeams)
     window.ShowCentered()
     return window

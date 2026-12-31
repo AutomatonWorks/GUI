@@ -22,7 +22,9 @@ from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.runtime.I18n import T
 from automaton_gui.screens.settings.editor.WrappingValue import WrappingValue
 from automaton_gui.screens.stages.FightOptions import FightOptions, FightOptionsFor, FightOptionsRow
+from automaton_gui.screens.stages.RunItemField import RunItemField, RunItemOf
 from automaton_gui.screens.stages.StageAmountPanel import StageAmountPanel
+from automaton_gui.screens.stages.StageAvailability import HasUnavailable, StageAvailability
 from automaton_gui.screens.stages.StageList import GroupedList
 from automaton_gui.screens.stages.StageModel import (
     AMOUNT_RANGE_ENERGY,
@@ -44,6 +46,8 @@ COLUMNS_SPACING = 30
 COLUMN_STRETCH = (47, 43)  # stage list / amount column
 WIN_WIDTH = 960
 WIN_HEIGHT = 618
+# with a run item, whose games have too few types to fill a row
+WIN_WIDTH_RUN_ITEM = 862
 # the preset pickers have no amount block, so they need less height
 WIN_HEIGHT_PRESET = 528
 STAGE_ROWS = 15
@@ -59,11 +63,11 @@ START_BUTTON_FONT_SIZE = 20
 #
 # The stage tables and the saved defaults arrive in the show_stage_select payload. OpenStageSelectGui maps the
 # pick onto the `stage_confirmed` / `stage_cancelled` reply, which carries {typeId, stageId, amount, bonus,
-# maxUnits, quickFarm}. commons has the last word on the rounding and the run breakdown (StageDatabaseCore
+# maxUnits, quickFarm} and itemCount with a run item. commons has the last word on the rounding and the run breakdown (StageDatabaseCore
 # RoundEnergy / SplitEnergy); the live preview runs the same rules on the numbers in the payload.
 
 
-class StageSelectGUI(StageAmountPanel, GuiApp):
+class StageSelectGUI(StageAmountPanel, StageAvailability, GuiApp):
     accessKeys = True
     winWidth = WIN_WIDTH
     winHeight = WIN_HEIGHT
@@ -73,7 +77,8 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         types: list[StageType],
         stages: dict[int, list[Stage]],
         defaults: StageDefaults | None = None,
-        onConfirm: Callable[[int, int, int, bool, int, bool], None] | None = None,
+        # gets the run item's count too, in a game that has one
+        onConfirm: Callable[..., None] | None = None,
         onCancel: Callable[[], None] | None = None,
         config=None,
         placeholder: str = "",
@@ -91,6 +96,8 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
             self.winHeight = WIN_HEIGHT_PRESET
         self._teamPicker: TeamPicker | None = None
         self._fightOptionsRow: FightOptionsRow | None = None
+        self._runItemField: RunItemField | None = None
+        self._stageRows = STAGE_ROWS_PRESET if self._preset else STAGE_ROWS
         # A preset-mode open that is ONLY saving a stage for later (the launch
         # window's "Preset stage" button) rather than about to run it right
         # now: "Start Combat" and "Spends all available energy" are both
@@ -99,7 +106,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
         self._pickOnly = bool(pickOnly)
         self._Load(types, stages, defaults, onConfirm, onCancel, config, placeholder, energy, teamChoice)
         self.layoutKey = StageLayoutKey(
-            self._types, self._energy, self._preset, self._pickOnly, self._teamChoice, config)
+            self._types, self._energy, self._preset, self._pickOnly, self._teamChoice, config, self._stages)
         self._typeChips: TypeChips | None = None
         self._stageList: QListWidget | None = None
         self._amount: QLineEdit | None = None
@@ -188,10 +195,11 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
 
         columns = QHBoxLayout()
         columns.setSpacing(COLUMNS_SPACING)
-        self._stageList = GroupedList(STAGE_ROWS_PRESET if self._preset else STAGE_ROWS)
+        self._stageList = GroupedList(self._stageRows)
         stageColumn = QVBoxLayout()
         # the list grows up to its whole-row cap; what is left stays under it
         stageColumn.addWidget(self._stageList, 1)
+        self._AddUnavailableToggle(stageColumn)
         stageColumn.addStretch(0)
         columns.addLayout(stageColumn, COLUMN_STRETCH[0])
         columns.addLayout(self._AmountColumn(), COLUMN_STRETCH[1])
@@ -222,12 +230,20 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
 
     def OnBuilt(self) -> None:
         # the window is as wide as the chip row, so the chips end flush with Start
-        self.resize(self._typeChips.SingleRowWidth() + ROOT_MARGINS[0] + ROOT_MARGINS[2], self.height())
+        margins = ROOT_MARGINS[0] + ROOT_MARGINS[2]
+        width = self._typeChips.SingleRowWidth()
+        if self._runItemField is not None:
+            width = max(width, WIN_WIDTH_RUN_ITEM - margins)
+            self._typeChips.SpreadOver(width)
+        self.resize(width + margins, self.height())
         self._ApplyDefaults(False)
 
     # A reload may land on the type already picked, which emits no change, so it runs the change
     # itself to refill the stage list and the amount from the new payload.
     def _ApplyDefaults(self, forceTypeChange: bool) -> None:
+        self._HideUnavailable()
+        if self._runItemField is not None:
+            self._runItemField.SetValue(RunItemOf(self._types).count)
         self._SelectTypeById(self._defaults.typeID)
         if forceTypeChange and self._CurrentTypeId():
             self._OnTypeChanged(self._CurrentTypeId())
@@ -279,7 +295,8 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
     def _AmountFor(self, stageType: StageType) -> str:
         if stageType.id in self._amounts:
             return self._amounts[stageType.id]
-        if stageType.defaultAmount:
+        # with an item to pay for the runs, 0 energy is an amount too
+        if stageType.defaultAmount or (stageType.runItem is not None):
             return str(stageType.defaultAmount)
         if stageType.unit in self._lastAmountByUnit:
             return self._lastAmountByUnit[stageType.unit]
@@ -312,12 +329,13 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
 
     def _PopulateStages(self, typeID: int) -> None:
         self._stageList.clear()
+        self._FitToggle(typeID)
         group = ""
-        for stage in self._stages.get(typeID, []):
+        for stage in self._ListedStages(typeID):
             if stage.group and stage.group != group:
                 self._stageList.AddGroupHeader(stage.group)
             group = stage.group
-            self._stageList.AddRow(stage.label or stage.name, stage.id, stage.badge)
+            self._stageList.AddRow(stage.label or stage.name, stage.id, self._BadgeFor(stage))
 
     # ---- selection helpers ----
     def _SelectTypeById(self, typeID: int) -> None:
@@ -335,7 +353,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
 
     def _CurrentType(self) -> StageType | None:
         typeID = self._CurrentTypeId()
-        return self._TypeById(typeID) if typeID else None
+        return self._WithStageBlock(self._TypeById(typeID)) if typeID else None
 
     def _CurrentTypeId(self) -> int:
         return self._typeChips.CurrentId()
@@ -368,7 +386,9 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
     # still blocks a run but not a pick.
     def _Blocked(self) -> bool:
         stageType = self._CurrentType()
-        return not self._preset and stageType is not None and bool(stageType.unavailable)
+        if self._preset or (stageType is None):
+            return False
+        return bool(stageType.unavailable) or self._SpendsNothing()
 
     # ---- confirm / cancel ----
     # Enter goes straight to confirm once a type AND a stage are chosen; until then
@@ -405,6 +425,7 @@ class StageSelectGUI(StageAmountPanel, GuiApp):
                 self._BonusChoice(),
                 self._maxUnits,  # only Optimize sets it; stored as the setting the run reads
                 self._QuickFarmChoice(),
+                *(() if (self._runItemField is None) else (self._RunItemCount(),)),
             )
         self.close()
 
@@ -435,7 +456,7 @@ def PickerTypes(types, preset: bool) -> list[StageType]:
     return [stageType for stageType in types if stageType.presetAllowed]
 
 
-def StageLayoutKey(types, energy, preset: bool, pickOnly: bool, teamChoice, config) -> tuple:
+def StageLayoutKey(types, energy, preset: bool, pickOnly: bool, teamChoice, config, stages=None) -> tuple:
     """What the window's widgets are built from; two payloads with the same key build the same window."""
     energy = energy or EnergyConfig()
     chips = tuple((stageType.id, stageType.name, stageType.badge, stageType.notWorking, bool(stageType.unavailable))
@@ -443,13 +464,15 @@ def StageLayoutKey(types, energy, preset: bool, pickOnly: bool, teamChoice, conf
     teams = None if (teamChoice is None) else (tuple(teamChoice.teams), teamChoice.placeholder)
     strings = tuple(sorted(config.strings.items())) if (config is not None) else None
     hasFightOptions = (not preset) and (FightOptionsFromConfig(config) is not None)
-    return (bool(preset), bool(pickOnly), chips, tuple(energy.facts), energy.stepper, energy.bonus.state, teams, strings,
+    item = RunItemOf(types)
+    itemField = None if (item is None) else (item.label, item.maxCount)
+    return (itemField, HasUnavailable(stages or {}), bool(preset), bool(pickOnly), chips, tuple(energy.facts), energy.stepper, energy.bonus.state, teams, strings,
             hasFightOptions)
 
 
 def _ReplyCallbacks(reply: Reply):
     def OnConfirm(typeID: int, stageID: int, amount: int, bonusOn: bool,
-                   maxUnits: int, quickFarm: bool) -> None:
+                   maxUnits: int, quickFarm: bool, itemCount: int | None = None) -> None:
         reply("stage_confirmed", {
                 "typeId": typeID,
                 "stageId": stageID,
@@ -457,6 +480,7 @@ def _ReplyCallbacks(reply: Reply):
                 "bonus": 1 if bonusOn else 0,
                 "maxUnits": maxUnits,
                 "quickFarm": 1 if quickFarm else 0,
+                **({} if (itemCount is None) else {"itemCount": itemCount}),
             },
         )
 
@@ -488,7 +512,7 @@ def OpenStageSelectGui(
     show: bool = True,
 ) -> StageSelectGUI:
     """Show the StageSelectGUI (or only build it, show=False) and map its outcome onto the WM_COPYDATA catalog:
-    a confirm replies `stage_confirmed {typeId, stageId, amount, bonus, maxUnits, quickFarm}`,
+    a confirm replies `stage_confirmed {typeId, stageId, amount, bonus, maxUnits, quickFarm}` (and itemCount with a run item),
     dismissal replies `stage_cancelled {}`. AHK does the energy math + confirm
     MsgBox on receiving the reply (that logic stays AHK-side)."""
     onConfirm, onCancel = _ReplyCallbacks(reply)

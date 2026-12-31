@@ -17,6 +17,7 @@ def ParseStageTables(rawTypes: list, rawStages: dict, rawBadges: dict):
         AMOUNT_RANGE_ENERGY,
         BONUS_HIDDEN,
         ENERGY,
+        RunItem,
         Stage,
         StageType,
         UnitItem,
@@ -40,6 +41,8 @@ def ParseStageTables(rawTypes: list, rawStages: dict, rawBadges: dict):
             unavailable=t.get("unavailable", ""),
             note=t.get("note", ""),
             unitItem=UnitItem(**t["unitItem"]) if t.get("unitItem") else None,
+            runItem=RunItem(**t["runItem"]) if t.get("runItem") else None,
+            fixedAmount=bool(t.get("fixedAmount", 0)),
             badge=typeBadges.get(str(t["id"]), ""),
             presetAllowed=bool(t.get("presetAllowed", 1)),
             quickFarm=bool(t.get("quickFarm", 0)),
@@ -50,7 +53,8 @@ def ParseStageTables(rawTypes: list, rawStages: dict, rawBadges: dict):
     ]
     stages = {
         int(k): [Stage(s["id"], s["name"], s.get("icon", ""), s.get("maxUnits", 0),
-                       stageBadges.get(f"{k}:{s['id']}", ""), s.get("group", ""), s.get("label", ""))
+                       stageBadges.get(f"{k}:{s['id']}", ""), s.get("group", ""), s.get("label", ""),
+                       s.get("unavailable", ""), s.get("status", ""))
                   for s in v]
         for k, v in rawStages.items()
     }

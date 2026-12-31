@@ -289,7 +289,7 @@ class GuiHost:
         preset = bool(data.get("preset", 0))
         perf.Lap("parse payload and config")
         cached = self._stageSelect
-        key = StageLayoutKey(types, energy, preset, False, TeamChoiceFromConfig(config), config)
+        key = StageLayoutKey(types, energy, preset, False, TeamChoiceFromConfig(config), config, stages)
         if (cached is not None) and (not cached.isVisible()) and (cached.layoutKey == key):
             window = ReuseStageSelectGui(cached, reply, types, stages, defaults, config, placeholder, energy)
             perf.Lap("reload and show window")

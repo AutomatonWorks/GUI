@@ -33,6 +33,17 @@ class UnitItem:
 
 
 @dataclass(frozen=True)
+class RunItem:
+    # An item that pays for a whole run by itself (a Genshin Condensed Resin): it gets its own field beside the energy.
+    label: str
+    # What the runs line calls it.
+    runLabel: str
+    maxCount: int
+    # What the field starts at.
+    count: int = 0
+
+
+@dataclass(frozen=True)
 class StageType:
     id: int
     name: str
@@ -54,6 +65,10 @@ class StageType:
     note: str = ""
     # Shown above the units and in the runs it pays for; None when the type has none.
     unitItem: UnitItem | None = None
+    # None when no item can pay for a run of the type.
+    runItem: RunItem | None = None
+    # The amount is shown but cannot be changed (one claim at a set price).
+    fixedAmount: bool = False
     badge: str = ""  # drop-bonus pill ("x2"/"x3"), empty for none
     # False for the types the game's preset run cannot farm; the preset pickers leave them out.
     presetAllowed: bool = True
@@ -100,6 +115,10 @@ class Stage:
     # the list shows for the stage under it, when the full name would repeat the group.
     group: str = ""
     label: str = ""
+    # Why the stage cannot run right now; the list hides it until "Show unavailable stages" is on.
+    unavailable: str = ""
+    # A badge the list shows only while the unavailable stages are listed too.
+    status: str = ""
 
 
 @dataclass(frozen=True)

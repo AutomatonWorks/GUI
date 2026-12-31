@@ -48,6 +48,14 @@ def RunsSummary(runs: list[int]) -> str:
     return f"{len(runs)} ({_Stretches(runs)})" if runs else "0"
 
 
+def RunItemSummary(count: int, label: str, runs: list[int]) -> str:
+    """RunsSummary led by the runs an item pays for: 6 (2 condensed, 4 x 40)."""
+    if count == 0:
+        return RunsSummary(runs)
+    parts = [f"{count}{NO_BREAK_SPACE}{label}"] + ([_Stretches(runs)] if runs else [])
+    return f"{count + len(runs)} ({", ".join(parts)})"
+
+
 def ItemRunsSummary(runs: list[int], step: int, item: UnitItem, iconPx: int) -> str:
     """RunsSummary as rich text, where the first runs show what pays for them: 2 (3 x icon + 3 x 40, 1 x 240)."""
     if (not runs) or (item.count <= 0):

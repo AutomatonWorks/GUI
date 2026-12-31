@@ -114,6 +114,13 @@ class TypeChips(QWidget):
         margins = self._layout.contentsMargins()
         return chips + gaps + margins.left() + margins.right()
 
+    def SpreadOver(self, width: int) -> None:
+        """Equal chips that fill `width` on one line."""
+        count = len(self._chips)
+        size, left = divmod(width - (CHIP_SPACING * (count - 1)), count)
+        for index, chip in enumerate(self._chips):
+            chip.setFixedWidth(size + (1 if (index < left) else 0))
+
     def Chip(self, index: int) -> TypeChip:
         return self._chips[index]
 

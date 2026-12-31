@@ -24,6 +24,16 @@ from automaton_gui.runtime import Game as game_conf
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.screens.settings.editor.WrappingValue import WrappingValue
 from automaton_gui.screens.stages.FightOptions import FightOptionsRow
+from automaton_gui.screens.stages.RunItemField import (
+    COMPACT_BUTTON_GAP,
+    COMPACT_BUTTON_WIDTH,
+    COMPACT_FIELD_WIDTH,
+    COMPACT_FIELDS_GAP,
+    COMPACT_ROW_WIDTH,
+    RunItemField,
+    RunItemOf,
+    StepButtons,
+)
 from automaton_gui.screens.stages.StageModel import (
     AMOUNT_RANGE_ENERGY,
     BONUS_CHOOSE,
@@ -34,10 +44,17 @@ from automaton_gui.screens.stages.StageModel import (
     FACT_RUNS,
     FACT_SPENT,
     FACT_UNITS,
+    RunItem,
     StageType,
     UnitItem,
 )
-from automaton_gui.screens.stages.StagePreview import ItemRunsSummary, OptimalRuns, RunsSummary, SpentAndRuns
+from automaton_gui.screens.stages.StagePreview import (
+    ItemRunsSummary,
+    OptimalRuns,
+    RunItemSummary,
+    RunsSummary,
+    SpentAndRuns,
+)
 from automaton_gui.screens.teams.TeamPicker import CaptionLabel, TeamPicker
 
 # ---- layout constants (edit these to restyle the amount column) ----
@@ -61,7 +78,6 @@ TEAM_PORTRAIT_PX_PRESET = 96
 AMOUNT_FIELD_FONT_SIZE = 24
 AMOUNT_FIELD_MIN_HEIGHT = 46
 AMOUNT_FIELD_WIDTH = 200
-STEPPER_FONT_SIZE = 18
 FACT_SPACING = 2
 FACT_NAME_GAP = 12
 # bonus text and the spent / units / runs lines all read as one
@@ -131,10 +147,15 @@ class StageAmountPanel:
         fields = QVBoxLayout()
         fields.setSpacing(AMOUNT_COLUMN_SPACING)
         self._amountTitle = CaptionLabel(self.T("stage_select.energy", "Energy"))
-        fields.addWidget(self._amountTitle)
         self._amount = self._AmountField()
         self._amountTitle.setBuddy(self._amount)
-        fields.addLayout(self._AmountRow())
+        runItem = RunItemOf(self._types)
+        if runItem is None:
+            fields.addWidget(self._amountTitle)
+            # each button is twice as wide as it is tall
+            fields.addLayout(self._AmountRow(AMOUNT_FIELD_MIN_HEIGHT))
+        else:
+            fields.addLayout(self._CompactAmounts(runItem))
         fields.addSpacing(BONUS_TOP_GAP)
         fields.addLayout(self._BonusRow())
         fields.addWidget(self._QuickFarmToggle())
@@ -245,34 +266,57 @@ class StageAmountPanel:
     def _HideAmountInputs(self) -> None:
         for widget in (self._amountTitle, self._amount, self._stepper, self._breakdown,
                        self._optimize, self._bonusCheck, self._bonusText,
-                       self._bonusLabel):
+                       self._bonusLabel, self._runItemField):
             if widget is not None:
                 widget.setVisible(False)
 
     # The amount field, with the +/- stepper on its right when the game asks for one:
-    # + over -, each half the field's height and twice as wide as it is tall.
-    def _AmountRow(self) -> QHBoxLayout:
+    # + over -, each half the field's height.
+    def _AmountRow(self, buttonWidth: int) -> QHBoxLayout:
         row = QHBoxLayout()
         row.setSpacing(AMOUNT_COLUMN_SPACING)
         row.addWidget(self._amount)
 
-        self._stepper = QWidget()
-        buttons = QVBoxLayout(self._stepper)
-        buttons.setContentsMargins(0, 0, 0, 0)
-        buttons.setSpacing(0)
         buttonHeight = AMOUNT_FIELD_MIN_HEIGHT // 2
-        for text, direction in (("+", 1), ("-", -1)):
-            button = QPushButton(text)
-            button.setFixedSize(2 * buttonHeight, buttonHeight)
-            button.setAutoRepeat(True)
-            ApplyFont(button, STEPPER_FONT_SIZE, bold=True)
-            button.clicked.connect(lambda _c=False, d=direction: self._StepAmount(d))
-            buttons.addWidget(button)
+        self._stepper = StepButtons(buttonWidth, buttonHeight, self._StepAmount)
         row.addWidget(self._stepper)
         if self._energy.stepper:
             self._amount.setFixedHeight(2 * buttonHeight)
         self._stepper.setVisible(False)
         return row
+
+    # The energy and the item that pays for whole runs, side by side.
+    def _CompactAmounts(self, item: RunItem) -> QHBoxLayout:
+        self._amount.setFixedSize(COMPACT_FIELD_WIDTH, AMOUNT_FIELD_MIN_HEIGHT)
+        energy = QVBoxLayout()
+        energy.setSpacing(AMOUNT_COLUMN_SPACING)
+        energy.addWidget(self._amountTitle)
+        energyRow = self._AmountRow(COMPACT_BUTTON_WIDTH)
+        energyRow.setSpacing(COMPACT_BUTTON_GAP)
+        energy.addLayout(energyRow)
+        self._runItemField = RunItemField(item, AMOUNT_FIELD_MIN_HEIGHT, AMOUNT_FIELD_FONT_SIZE, AMOUNT_COLUMN_SPACING)
+        self._runItemField.changed.connect(self._RefreshInputs)
+        self._runItemField.field.returnPressed.connect(self.OnEnter)
+        row = QHBoxLayout()
+        row.setSpacing(COMPACT_FIELDS_GAP)
+        row.addLayout(energy)
+        row.addWidget(self._runItemField)
+        row.addStretch(1)
+        return row
+
+    # Runs the item pays for, 0 for a type it cannot pay
+    def _RunItemCount(self) -> int:
+        stageType = self._CurrentType()
+        if self._preset or (stageType is None) or (stageType.runItem is None):
+            return 0
+        return self._runItemField.Value()
+
+    # Neither the energy nor the item pays for a run; without an item the game rounds the amount up itself
+    def _SpendsNothing(self) -> bool:
+        stageType = self._CurrentType()
+        if self._preset or (stageType is None) or (stageType.runItem is None):
+            return False
+        return (self._AmountValue() < stageType.step) and (self._RunItemCount() == 0)
 
     # + goes to the next multiple of the step above the value, - to the next one
     # below, both kept inside the type's range.
@@ -374,8 +418,21 @@ class StageAmountPanel:
             return   # both would un-hide what _AmountColumn just hid
         stageType = self._CurrentType()
         self._quickFarm.setVisible((stageType is not None) and stageType.quickFarm)
+        if stageType is not None:
+            self._RefreshAmountLocks(stageType)
         self._RefreshBonus()
         self._RefreshBreakdown()
+        if self._runItemField is not None:
+            self._RefreshStart()
+
+    def _RefreshAmountLocks(self, stageType: StageType) -> None:
+        canRun = not stageType.unavailable
+        self._amount.setReadOnly(stageType.fixedAmount)
+        self._amount.setEnabled(canRun)
+        self._stepper.setEnabled(canRun and (not stageType.fixedAmount))
+        if self._runItemField is not None:
+            self._runItemField.setVisible(stageType.runItem is not None)
+            self._runItemField.setEnabled(canRun)
 
     def _RefreshBreakdown(self) -> None:
         stageType = self._CurrentType()
@@ -395,7 +452,7 @@ class StageAmountPanel:
         self._itemRow.setVisible(item is not None)
         # what the item pays for makes the runs longer: they get the room under the - and + too
         steps = 0 if (item is None) else (AMOUNT_COLUMN_SPACING + self._stepper.sizeHint().width())
-        self._breakdown.setFixedWidth(AMOUNT_FIELD_WIDTH + steps)
+        self._breakdown.setFixedWidth(COMPACT_ROW_WIDTH if self._runItemField else (AMOUNT_FIELD_WIDTH + steps))
         if item is not None:
             self._itemName.setText(item.label)
             self._itemCount.setText(str(item.count))
@@ -405,6 +462,8 @@ class StageAmountPanel:
             FACT_RUNS: RunsSummary(runs) if (item is None) else ItemRunsSummary(
                 runs, stageType.step, *self._InlineItem(item)),
         }
+        if stageType.runItem is not None:
+            values[FACT_RUNS] = RunItemSummary(self._RunItemCount(), stageType.runItem.runLabel, runs)
         for fact, label in self._factValues.items():
             label.setText(values[fact])
 
