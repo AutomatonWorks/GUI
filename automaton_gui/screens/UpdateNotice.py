@@ -1,7 +1,8 @@
 """The update strip under the launch and macro menus: what automaton_commons' AppUpdater reports (a newer release, its
 download, a failed install), with What's new and Update. The macro side sends the ready texts (update_status); an
 Update click goes back as the update_install notification. Strips already on screen follow every new status.
-Help > Check for updates asks for a new lookup and shows the line that comes back in a notice."""
+Help > Check for updates asks for a new lookup and shows the line that comes back in a notice, with Update
+when there is a newer release."""
 
 from __future__ import annotations
 
@@ -29,6 +30,11 @@ def SetStatus(status: dict | None, notify: Notify) -> None:
     _status, _notify = status, notify
     for strip in list(_strips):
         strip.Refresh()
+
+
+def _RequestInstall() -> None:
+    if _notify is not None:
+        _notify(Message(type=INSTALL_NOTIFY))
 
 
 class UpdateStrip(QWidget):
@@ -71,7 +77,7 @@ class UpdateStrip(QWidget):
     def _Install(self) -> None:
         if _notify is not None:
             self._updateButton.setEnabled(False)
-            _notify(Message(type=INSTALL_NOTIFY))
+            _RequestInstall()
 
 
 # Help > Check for updates: True from the click until the answer, so the menu shows it is looking
@@ -88,12 +94,20 @@ def StartCheck(onCheck: Callable[[], None]) -> None:
     onCheck()
 
 
-def ShowCheckResult(text: str, strings: dict | None = None) -> QWidget:
-    """The macro side's answer (update_check_result) in a single-OK notice."""
+def ShowCheckResult(text: str, strings: dict | None = None, updateButton: str = "") -> QWidget:
+    """The macro side's answer (update_check_result); `updateButton` is empty when there is nothing to install."""
     global _checking
     _checking = False
-    from automaton_gui.screens.Confirm import ConfirmGUI
+    from automaton_gui.screens.Confirm import ChoiceGUI
 
-    notice = ConfirmGUI(game_conf.APP_NAME, text, okOnly=True, strings=strings)
+    buttons = [{"id": "ok", "label": (strings or {}).get("common.ok", "OK"), "primary": not updateButton}]
+    if updateButton:
+        buttons.insert(0, {"id": "update", "label": updateButton, "primary": True})
+
+    def OnChoice(choice: str) -> None:
+        if choice == "update":
+            _RequestInstall()
+
+    notice = ChoiceGUI(game_conf.APP_NAME, text, buttons, "ok", OnChoice, strings=strings)
     notice.ShowCentered()
     return notice

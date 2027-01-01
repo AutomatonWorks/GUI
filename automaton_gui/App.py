@@ -225,7 +225,9 @@ class GuiHost:
     def _OnUpdateCheckResult(self, message: Message, reply: Reply) -> None:
         from automaton_gui.screens import UpdateNotice
 
-        self._Track(UpdateNotice.ShowCheckResult(message.data.get("text", ""), message.data.get("strings", {})))
+        data = message.data
+        self._Track(UpdateNotice.ShowCheckResult(data.get("text", ""), data.get("strings", {}),
+                                                 data.get("update_button", "")))
 
     def _ShownMacroMenu(self):
         from automaton_gui.screens.launch.Macro import MacroMenu
