@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QPalette
+from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QListWidget,
@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
     QStyleOptionViewItem,
 )
 
-from automaton_gui.framework.Widgets import BADGE_GAP, ApplyFont, PaintBadge
+from automaton_gui.framework.Widgets import BADGE_GAP, ApplyFont, PaintBadge, TagWidth
 from automaton_gui.runtime import GUIConstants as gc
 from automaton_gui.theme.Palettes import HexOf, Mix
 from automaton_gui.theme.Theme import theme
@@ -25,6 +25,7 @@ LIST_FONT_SIZE = gc.FONT_LIST
 # half-row dangling. The list is height-capped to ROWS * ROW_H + frame
 # (a free-stretching list shows a partial last row).
 LIST_ROW_HEIGHT = 28
+LIST_ROW_PADDING = 4
 LIST_VISIBLE_ROWS = 11
 GROUP_HEADER_TINT = 0.18  # how far the header band leans from the list surface toward the accent
 GROUP_HEADER_FONT_SIZE = gc.FONT_LIST - 1
@@ -64,7 +65,7 @@ class GroupedList(QListWidget):
         super().__init__()
         self._headerGesture = False
         ApplyFont(self, LIST_FONT_SIZE)
-        self.setStyleSheet(f"QListWidget::item {{ height: {LIST_ROW_HEIGHT}px; padding: 0px 4px; }}")
+        self.setStyleSheet(f"QListWidget::item {{ height: {LIST_ROW_HEIGHT}px; padding: 0px {LIST_ROW_PADDING}px; }}")
         self.setMaximumHeight(LIST_ROW_HEIGHT * visibleRows + 2)
         self.setItemDelegate(BadgeDelegate(self))
 
@@ -73,6 +74,16 @@ class GroupedList(QListWidget):
         item.setData(Qt.ItemDataRole.UserRole, itemId)
         item.setData(BADGE_ROLE, badge)
         self.addItem(item)
+
+    def WidthFor(self, rows: list[tuple[str, str]]) -> int:
+        """The width that shows every (text, badge) row in full beside the scroll bar."""
+        self.ensurePolished()
+        metrics = QFontMetrics(self.font())
+        badges = [(BADGE_GAP + TagWidth(badge, self.font())) if badge else 0 for _text, badge in rows]
+        widest = max((metrics.horizontalAdvance(text) + badge for (text, _), badge in zip(rows, badges, strict=True)), default=0)
+        textMargin = self.style().pixelMetric(QStyle.PixelMetric.PM_FocusFrameHMargin, None, self) + 1
+        sides = 2 * (LIST_ROW_PADDING + textMargin + self.frameWidth())
+        return widest + sides + self.verticalScrollBar().sizeHint().width()
 
     def AddGroupHeader(self, text: str) -> None:
         header = QListWidgetItem(text)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -47,7 +47,7 @@ COLUMN_STRETCH = (47, 43)  # stage list / amount column
 WIN_WIDTH = 960
 WIN_HEIGHT = 618
 # with a run item, whose games have too few types to fill a row
-WIN_WIDTH_RUN_ITEM = 862
+WIN_WIDTH_RUN_ITEM = 862  # at least
 # the preset pickers have no amount block, so they need less height
 WIN_HEIGHT_PRESET = 528
 STAGE_ROWS = 15
@@ -166,6 +166,7 @@ class StageSelectGUI(StageAmountPanel, StageAvailability, GuiApp):
             self._bonusCheck.blockSignals(True)
             self._bonusCheck.setChecked(self._bonus.checked)
             self._bonusCheck.blockSignals(False)
+        self._FitStageNames()
         self._ApplyDefaults(True)
 
     # The shared config menu bar (Configuration/Locks/Theme/Help, ported from
@@ -230,13 +231,31 @@ class StageSelectGUI(StageAmountPanel, StageAvailability, GuiApp):
 
     def OnBuilt(self) -> None:
         # the window is as wide as the chip row, so the chips end flush with Start
-        margins = ROOT_MARGINS[0] + ROOT_MARGINS[2]
-        width = self._typeChips.SingleRowWidth()
-        if self._runItemField is not None:
-            width = max(width, WIN_WIDTH_RUN_ITEM - margins)
-            self._typeChips.SpreadOver(width)
-        self.resize(width + margins, self.height())
+        self.resize(self._typeChips.SingleRowWidth() + ROOT_MARGINS[0] + ROOT_MARGINS[2], self.height())
+        self._FitStageNames()
         self._ApplyDefaults(False)
+
+    # Few chips leave the list too narrow for its longest name, so there the names set the width
+    def _FitStageNames(self) -> None:
+        if (self._runItemField is None) or (self.centralWidget() is None):
+            return
+        rows = [(stage.label or stage.name, stage.badge or stage.status)
+                for stages in self._stages.values() for stage in stages]
+        self._stageList.setMinimumWidth(self._stageList.WidthFor(rows))
+        layout = self.centralWidget().layout()
+        # an open window still holds the old sizes, in the columns and as its own minimum
+        for stale in (layout, self.layout()):
+            stale.invalidate()
+            stale.activate()
+        width = max(WIN_WIDTH_RUN_ITEM, layout.minimumSize().width())
+        self._typeChips.SpreadOver(width - ROOT_MARGINS[0] - ROOT_MARGINS[2])
+        self.resize(width, self.height())
+
+    # Themes differ in their font
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange):
+            QTimer.singleShot(0, self, self._FitStageNames)
 
     # A reload may land on the type already picked, which emits no change, so it runs the change
     # itself to refill the stage list and the amount from the new payload.

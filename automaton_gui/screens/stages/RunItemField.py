@@ -54,6 +54,10 @@ class RunItemField(QWidget):
     def __init__(self, item: RunItem, height: int, fontSize: int, captionSpacing: int) -> None:
         super().__init__()
         self._maxCount = item.maxCount
+        # a type without the item hides it, and the columns must not move for that
+        policy = self.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)
+        self.setSizePolicy(policy)
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(captionSpacing)

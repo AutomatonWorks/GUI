@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from html import escape
+from math import ceil
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen, QPixmap
@@ -76,21 +77,35 @@ def ApplyFont(widget: QWidget, size: int | None = None, *, bold: bool = False,
     widget.setFont(font)
 
 
+def _BadgeSize(text: str, font: QFont) -> tuple[float, float]:
+    metrics = QFontMetrics(font)
+    height = metrics.height() + 2 * BADGE_PAD_Y
+    # the round ends swallow a fixed padding at larger sizes
+    return metrics.horizontalAdvance(text) + 2 * max(BADGE_PAD_X, height * BADGE_PAD_X_RATIO), height
+
+
+def _TagFont(font: QFont) -> QFont:
+    tag = QFont(font)
+    tag.setPointSize(BADGE_FONT_SIZE)
+    tag.setBold(True)
+    return tag
+
+
+def TagWidth(text: str, font: QFont) -> int:
+    """The width of the small bold tag PaintBadge draws beside text in `font`."""
+    return ceil(_BadgeSize(text, _TagFont(font))[0])
+
+
 def PaintBadge(painter: QPainter, left: float, centerY: float, text: str, color: QColor,
                 font: QFont | None = None) -> None:
     """The outlined x2/x3 pill. Given the neighbouring text's `font`, it shares
     that text's size and baseline; without one it is a small bold tag."""
     painter.save()
     if font is None:
-        font = painter.font()
-        font.setPointSize(BADGE_FONT_SIZE)
-        font.setBold(True)
+        font = _TagFont(painter.font())
     painter.setFont(font)
-    metrics = QFontMetrics(font)
-    height = metrics.height() + 2 * BADGE_PAD_Y
-    # the round ends swallow a fixed padding at larger sizes
-    padX = max(BADGE_PAD_X, height * BADGE_PAD_X_RATIO)
-    rect = QRectF(left, centerY - height / 2, metrics.horizontalAdvance(text) + 2 * padX, height)
+    width, height = _BadgeSize(text, font)
+    rect = QRectF(left, centerY - height / 2, width, height)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setPen(QPen(color, 1.2))
     painter.setBrush(Qt.BrushStyle.NoBrush)

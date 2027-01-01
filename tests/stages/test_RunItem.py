@@ -195,3 +195,14 @@ def test_TheChipsFillTheRow(Window):
     row = WIN_WIDTH_RUN_ITEM - ROOT_MARGINS[0] - ROOT_MARGINS[2]
     assert sum(chip.width() for chip in chips) + (CHIP_SPACING * (len(chips) - 1)) == row
     assert len({chip.y() for chip in chips}) == 1
+
+
+def test_TheWindowGrowsToItsLongestStage(Window):
+    window = Window()
+    assert window.width() == WIN_WIDTH_RUN_ITEM
+    name = "Nighttime Whispers in the Echoing Woods " * 3
+    window.Reload(_Types(), {**STAGES, 1: [Stage(1, name)]}, FIRST, None, None, None, "", ENERGY)
+    assert window.width() > WIN_WIDTH_RUN_ITEM
+    assert window._stageList.minimumWidth() > window._stageList.fontMetrics().horizontalAdvance(name)
+    window.Reload(_Types(), STAGES, FIRST, None, None, None, "", ENERGY)
+    assert window.width() == WIN_WIDTH_RUN_ITEM
