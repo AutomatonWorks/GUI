@@ -9,6 +9,7 @@ from automaton_gui.preview.Fakes import FAKE_SECTIONS, FakeConfig
 from automaton_gui.runtime.Payloads import ParseMacroSections
 from automaton_gui.screens.accounts.AccountSelect import AccountButton
 from automaton_gui.screens.launch.Macro import MACRO_PORTRAIT_MAX_PX, MacroItem, MacroMenu, MacroSection, OpenMacroGui
+from automaton_gui.screens.settings.ConfigMenu import _GeneralSettingsSaved
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.stages.StageTeam import StageTeamsConfig, TeamOption
 from automaton_gui.theme.Stylesheet import NOT_WORKING_RED
@@ -29,6 +30,15 @@ def test_OpenMacroGuiRepliesChosen(qapp, signal, run):
     getattr(window._buttons[1], signal).emit()
     item = _AllItems()[1]
     assert reply.replies == [("macro_chosen", {"id": item.id, "run": run})]
+
+
+def test_SavingGeneralSettingsAsksForTheMacrosAgain(qapp, tmp_path):
+    # dev mode decides which buttons there are
+    asked = []
+    config = FakeConfig(confFile=str(tmp_path / "game.conf"))
+    window = MacroMenu(FAKE_SECTIONS, config=config, onRefresh=lambda: asked.append("sections"))
+    _GeneralSettingsSaved(window, config)
+    assert asked == ["sections"]
 
 
 def test_DismissRepliesGuiClosed(qapp):

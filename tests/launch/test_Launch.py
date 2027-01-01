@@ -6,7 +6,7 @@ from automaton_gui.preview.Fakes import FAKE_OPTIONS, FAKE_STAGES, FAKE_TEAMS, F
 from automaton_gui.runtime.Game import PRESET_SKIP_KEY, PRESET_STAGE_KEY, PRESET_TYPE_KEY
 from automaton_gui.runtime.Payloads import ParseLaunchOptions
 from automaton_gui.screens.launch import PresetRow
-from automaton_gui.screens.launch.Launch import LaunchGUI, OpenLaunchGui
+from automaton_gui.screens.launch.Launch import LaunchGUI, LaunchItem, OpenLaunchGui
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.theme.Stylesheet import NOT_WORKING_RED
 
@@ -16,6 +16,23 @@ def test_OnlyTheModesSentAsNotWorkingAreRed(qapp):
         {"id": "open", "label": "Open"}, {"id": "farm", "label": "Farm", "notWorking": 1}]})
     window = LaunchGUI(options)
     assert [button._PlainEdge() == NOT_WORKING_RED for button in window._buttons] == [False, True]
+
+
+def test_UnfinishedModesFollowDevModeLive(qapp, tmp_path, monkeypatch):
+    conf = tmp_path / "game.conf"
+    IniApply(conf, {("Dev", "Dev"): "0"})
+    options = [LaunchItem("open", "Open"), LaunchItem("farm", "Farm", notWorking=True)]
+    window = LaunchGUI(options, config=FakeConfig(confFile=str(conf)))
+    monkeypatch.setattr(window, "isActiveWindow", lambda: True)
+
+    def _ShownAfterSaving(dev: str) -> list[str]:
+        IniApply(conf, {("Dev", "Dev"): dev})
+        window.changeEvent(QEvent(QEvent.Type.ActivationChange))
+        return [button.text() for button in window._buttons if button.isVisibleTo(window)]
+
+    assert [button.text() for button in window._buttons if button.isVisibleTo(window)] == ["Open"]
+    assert _ShownAfterSaving("1") == ["Open", "Farm"]
+    assert _ShownAfterSaving("0") == ["Open"]
 
 
 def test_TeamPreselectAndChange(qapp):

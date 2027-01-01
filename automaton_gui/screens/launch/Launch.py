@@ -54,7 +54,7 @@ class LaunchItem:
     # the game sets this, Python never hardcodes the mode keys (see _select).
     preset: bool = False
     badge: str = ""  # drop-bonus pill ("x2"/"x3"), empty for none
-    # The mode is not finished yet: its button is red.
+    # The mode is not finished yet: its button is red and only there in dev mode.
     notWorking: bool = False
 
 
@@ -181,6 +181,7 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
             button.clicked.connect(lambda checked=False, mode=item.id: self._Select(mode))
             self._buttons.append(button)
             root.addWidget(button, 1)
+        self._SyncUnfinishedModes()
 
         displayButton = QPushButton() if (self._config is not None) else None
         self.setCentralWidget(WithVersionFooter(central, displayButton))
@@ -197,11 +198,18 @@ class LaunchGUI(PresetRowMixin, DefaultTeamRowMixin, GuiApp):
         if self._displayBox is not None:
             self._displayBox.Reload()
 
+    def _SyncUnfinishedModes(self) -> None:
+        devMode = (self._config is not None) and (IniRead(self._config.confFile, "Dev", "Dev", "0").strip() == "1")
+        for button in self._buttons:
+            if button.notWorking:
+                button.setVisible(devMode)
+
     # General settings opened from the tray saves without telling this window
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
         if (event.type() == QEvent.Type.ActivationChange) and self.isActiveWindow():
             self.SyncLaunchDisplay()
+            self._SyncUnfinishedModes()
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if self._displayBox is not None:

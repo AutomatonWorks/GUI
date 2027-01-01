@@ -175,6 +175,9 @@ def _SettingsSaved(data: ConfigMenuData) -> None:
 # after a General settings save or it'd keep showing the old selection.
 def _GeneralSettingsSaved(window, data: ConfigMenuData) -> None:
     _SettingsSaved(data)
+    requestRefresh = getattr(window, "RequestRefresh", None)
+    if requestRefresh is not None:
+        requestRefresh()
     sync = getattr(window, "_SyncAccountCombo", None)
     if sync is not None:
         sync()
