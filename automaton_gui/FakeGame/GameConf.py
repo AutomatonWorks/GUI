@@ -23,6 +23,8 @@ from automaton_gui.screens.settings.schema.SharedSettings import AutomatonContro
 
 APP_NAME = "Fake-Automaton"
 GAME_EXE_NAMES = ("FakeGame.exe",)
+# the game's id in HoYoPlay, to find its executable; "" for a game that is not there
+HOYOPLAY_ID = ""
 
 INI_FILES = LoadSchema(FindSchema(__file__)).FILES
 CONF = INI_FILES["conf"]

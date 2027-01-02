@@ -5,8 +5,13 @@ import os
 import zipfile
 
 import pytest
+from PySide6.QtCore import QPoint, Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QTabWidget
+from ShownWindow import Shown
 
 from automaton_gui.config import BackupArchive, Inischema
+from automaton_gui.framework.input.HotkeyField import HotkeyEdit
 from automaton_gui.preview.Fakes import FakeConfig
 from automaton_gui.runtime import Game as game_conf
 from automaton_gui.screens.accounts.AccountsFile import ExistingAccounts
@@ -19,6 +24,7 @@ from automaton_gui.screens.wizard.SetupWizard import CANCELLED, FINISHED, OpenSe
 from automaton_gui.screens.wizard.Staging import Staging
 from automaton_gui.screens.wizard.SummaryStep import SummaryStep
 from automaton_gui.screens.wizard.WelcomeStep import WelcomeStep
+from automaton_gui.system import HoYoPlay
 
 TEAMS = (TeamOption(1, "Sunna team", (), "SlotA", "HaveA", "MindSunna", "Sunna"),)
 TEAM_CONFIG = StageTeamsConfig(key="StageTeams", allTeams=TEAMS, defaultKey="DefaultTeam")
@@ -134,6 +140,35 @@ def test_BackLeavesTheGameStepWithoutAValidPath(wizard, path):
     assert isinstance(_Step(wizard), WelcomeStep)
     wizard.Next()
     assert _Step(wizard)._game.Text() == path
+
+
+def test_TheGamePathStartsAsTheInstalledGame(wizard, tmp_path, monkeypatch):
+    monkeypatch.setattr(HoYoPlay, "InstalledExe", lambda *_: _GameExe(tmp_path))
+    wizard.Next()
+    assert _Step(wizard)._game.Text() == _GameExe(tmp_path)
+    assert wizard._nextBtn.isEnabled()
+
+
+def test_ASavedGamePathIsNotReplacedByTheInstalledGame(wizard, tmp_path, monkeypatch):
+    monkeypatch.setattr(HoYoPlay, "InstalledExe", lambda *_: _GameExe(tmp_path))
+    IniApply(wizard.ctx.staging.conf, {("General", "game_exe"): "C:/Other/FakeGame.exe"})
+    wizard.Next()
+    assert _Step(wizard)._game.Text() == "C:/Other/FakeGame.exe"
+
+
+def test_ChangingTabsSelectsNoKeyField(qapp, wizard):
+    Shown(qapp, wizard)
+    wizard.GoTo(KeysStep)
+    qapp.processEvents()
+    left = Qt.MouseButton.LeftButton
+    first = next(edit for edit in wizard.findChildren(HotkeyEdit) if edit.isVisible())
+    QTest.mouseClick(first, left, pos=QPoint(20, 10))
+    assert first.listening
+    bar = wizard.findChild(QTabWidget).tabBar()
+    QTest.mouseClick(bar, left, pos=bar.tabRect(1).center())
+    assert bar.currentIndex() == 1
+    assert QApplication.focusWidget() is bar
+    assert not any(edit.listening for edit in wizard.findChildren(HotkeyEdit))
 
 
 def test_AnAccountWithoutMailOrPasswordIsSaved(wizard, tmp_path):

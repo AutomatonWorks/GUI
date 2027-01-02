@@ -12,6 +12,7 @@ from automaton_gui.screens.settings.LaunchDisplayFollow import FollowDisplays
 from automaton_gui.screens.settings.schema.IniFile import IniApply, IniRead
 from automaton_gui.screens.settings.schema.SettingsSchema import LabeledSection
 from automaton_gui.screens.wizard.WizardStep import StepPage, WizardStep
+from automaton_gui.system import HoYoPlay
 
 GENERAL = "General"
 GAME_EXE_KEY = "game_exe"
@@ -84,7 +85,8 @@ class GameStep(WizardStep):
         exeFilter = T("common.exe_filter", "Executable (*.exe)")
         self._game = PathField(T("wizard.game.exe", "Game executable"),
                                T("wizard.game.exe_hint", "Required."), browse, exeFilter, self.ctx.onChanged)
-        self._game.SetText(self._Read(GAME_EXE_KEY))
+        installed = HoYoPlay.InstalledExe(game_conf.HOYOPLAY_ID, game_conf.GAME_EXE_NAMES)
+        self._game.SetText(self._Read(GAME_EXE_KEY) or installed)
         column.addWidget(self._game)
         self._xxmi = None
         if self.ctx.modsId:

@@ -310,6 +310,25 @@ def _FocusBy(field, reason):
     QApplication.sendEvent(field.edit, QFocusEvent(QEvent.Type.FocusIn, reason))
 
 
+def test_FocusMovedByQtKeepsTheKeyShown(qapp):
+    field = HotkeyField(default="~F5")
+    field.SetValue("~F5")
+    shown = field.edit.text()
+    for reason in (Qt.FocusReason.OtherFocusReason, Qt.FocusReason.ActiveWindowFocusReason):
+        _FocusBy(field, reason)
+        assert not field.edit.listening
+        assert field.edit.text() == shown
+
+
+def test_ComingBackToTheWindowResumesListening(qapp):
+    field = HotkeyField(default="~F5")
+    _FocusBy(field, Qt.FocusReason.MouseFocusReason)
+    QApplication.sendEvent(field.edit, QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.ActiveWindowFocusReason))
+    assert not field.edit.listening
+    _FocusBy(field, Qt.FocusReason.ActiveWindowFocusReason)
+    assert field.edit.listening
+
+
 @pytest.mark.parametrize("reason", [Qt.FocusReason.TabFocusReason, Qt.FocusReason.MouseFocusReason])
 
 
@@ -400,7 +419,7 @@ def test_GameKeyMenuOffersOnlyWhatTheFieldTakes(qapp):
 
 def test_CaptureAdvancesToTheNextFieldWhichSkipsWithTab(qapp):
     window, fields = _Row(qapp)
-    fields[0].edit.setFocus(Qt.FocusReason.MouseFocusReason)
+    QTest.mouseClick(fields[0].edit, Qt.MouseButton.LeftButton)
     _Tap(fields[0].edit, VK_F5)
     assert fields[0].value() == "~F5"
     assert fields[1].edit.hasFocus()
@@ -422,7 +441,7 @@ def test_CaptureRunsDownAColumnBeforeTheNext(qapp):
     editor.activateWindow()
     QTest.qWaitForWindowActive(editor)
     names = {field.edit: name for name, field in editor._controls.items()}
-    editor._controls["Keys.a"].edit.setFocus(Qt.FocusReason.MouseFocusReason)
+    QTest.mouseClick(editor._controls["Keys.a"].edit, Qt.MouseButton.LeftButton)
     order = [names[QApplication.focusWidget()]]
     for vk in (VK_F5, VK_F6, VK_K, VK_1):
         _Tap(QApplication.focusWidget(), vk)

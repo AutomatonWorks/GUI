@@ -146,6 +146,8 @@ class IniEditor(SettingFields, FieldValues, FieldRules, FieldErrors, GuiApp):
         if self._tabbed:
             self._tabWidget = QTabWidget()
             self._tabWidget.setDocumentMode(True)
+            # a clicked tab takes the focus, or Qt hands it to the first field of the new page
+            self._tabWidget.tabBar().setFocusPolicy(Qt.FocusPolicy.StrongFocus)
             for label, cols in self._pages:
                 # && so Qt shows a literal & instead of taking it as a mnemonic
                 self._tabWidget.addTab(self._Page(cols, self._below[label]), label.replace("&", "&&"))

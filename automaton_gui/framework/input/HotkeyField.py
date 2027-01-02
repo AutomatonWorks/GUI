@@ -27,6 +27,9 @@ MOUSE_BUTTON_NUMBERS = {
 }
 # Keys a field cannot take by pressing them: Tab and Shift+Tab move between fields, a bare right-click opens this menu
 KEY_MENU_HOTKEYS = (Hotkeys.Hotkey("Tab"), Hotkeys.Hotkey("Tab", "+"), Hotkeys.Hotkey("RButton"))
+# Qt also moves the focus by itself, to the first field of a page just shown: that must not hide the field's key
+LISTENING_REASONS = (Qt.FocusReason.MouseFocusReason, Qt.FocusReason.TabFocusReason,
+                     Qt.FocusReason.BacktabFocusReason, Qt.FocusReason.ShortcutFocusReason)
 
 SWAP_NOTE_MS = 3000
 
@@ -51,6 +54,7 @@ class HotkeyEdit(QLineEdit):
         self._allowModifiers = allowModifiers
         self._value = ""
         self._listening = False
+        self._resumesListening = False
         self._keyMenuPending = False
         self._capture = Hotkeys.Capture()
         self.setReadOnly(True)
@@ -171,11 +175,13 @@ class HotkeyEdit(QLineEdit):
     def focusInEvent(self, event) -> None:
         super().focusInEvent(event)
         reason = event.reason()
-        if reason != Qt.FocusReason.PopupFocusReason:
+        returnsToWindow = (reason == Qt.FocusReason.ActiveWindowFocusReason) and self._resumesListening
+        if (reason in LISTENING_REASONS) or returnsToWindow:
             self.StartListening()
 
     def focusOutEvent(self, event) -> None:
         super().focusOutEvent(event)
+        self._resumesListening = self._listening
         self.StopListening()
 
     # Qt only asks this for a bare Tab or Shift+Tab; Ctrl/Alt+Tab always reach keyPressEvent.
